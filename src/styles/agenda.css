@@ -55,3 +55,22 @@
  .ufAgendaWeekHeader,.ufAgendaTimeline{grid-template-columns:48px repeat(7,minmax(100px,1fr));min-width:790px}
 }
 @media(max-width:380px){.ufAgendaDateNav{grid-template-columns:38px 56px 38px minmax(0,1fr)}.ufAgendaRange{font-size:10px}}
+
+/* A presença pode ser registada num toque; correções e faltas ficam nas opções. */
+.ufAgendaPerson>div{min-width:0}
+.ufAgendaAttendanceActions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:0 1 194px;min-width:0;flex-wrap:wrap}
+.ufAgendaAttendanceActions button{max-width:none;min-width:0;padding:8px 9px;font-size:12px;line-height:1.2;text-align:center;white-space:normal}
+.ufAgendaAttendanceActions .ufAgendaMarkPresent{flex:1 1 118px;background:var(--y);border-color:var(--y);color:#080808;font-weight:700}
+.ufAgendaAttendanceActions .ufAgendaAttendanceMore{flex:0 0 auto}
+.ufAgendaAttendanceActions .ufAgendaAttendanceBadge{padding:8px 10px;border:1px solid rgba(57,213,139,.4);border-radius:9px;color:#39d58b;font-size:12px;font-weight:700}
+.ufAgendaAttendanceError{flex-basis:100%;color:#ff8585!important;font-size:11px!important;text-align:right;overflow-wrap:anywhere}
+.ufAgendaAttendanceActions button:disabled{opacity:.65;cursor:wait}
+@media(max-width:760px){
+ .ufAgendaAttendanceActions{flex-basis:182px;gap:5px}
+ .ufAgendaAttendanceActions button{padding:8px 7px;font-size:11px}
+ .ufAgendaAttendanceActions .ufAgendaMarkPresent{flex-basis:112px}
+}
+@media(max-width:380px){
+ .ufAgendaAttendanceActions{flex-basis:174px}
+ .ufAgendaAttendanceActions .ufAgendaMarkPresent{flex-basis:106px}
+}
