@@ -87,6 +87,34 @@ export function AttendanceForm({row,name,packs,duration,onClose,onSaved,initialS
  </FormDialog>;
 }
 
+
+function DeleteSessionDialog({session,members,participants,kindLabel,onClose,onSaved}){
+ const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ const blocked=members.some(a=>['present','absent'].includes(a.status)||a.deduct);
+ const local=localDateTime(session.starts_at);
+ const end=localDateTime(new Date(new Date(session.starts_at).getTime()+Number(session.duration)*60000));
+ async function remove(){
+  if(busy||blocked)return;
+  setBusy(true);setError('');
+  try{
+   await agendaRpc('pt_delete_session',{p_session:session.id,p_version:session.version});
+   onSaved('Sessão removida. O pack, os créditos e os pagamentos não foram alterados.');
+  }catch(err){setError(err?.message||'Não foi possível eliminar a sessão.');}
+  finally{setBusy(false);}
+ }
+ return <Dialog title="Eliminar sessão" onClose={()=>!busy&&onClose()}>
+  <div className="ufPaymentFields">
+   <p><strong>{local.slice(11,16)} — {end.slice(11,16)}</strong> · {kindLabel} · {session.duration} min</p>
+   <p>{participants.join(' + ')}</p>
+   <p>A sessão e os respetivos registos de presença serão removidos da Agenda. O pack associado, o saldo e os pagamentos ficam inalterados.</p>
+   <p>Para preservar o histórico, não é possível eliminar sessões com presenças ou faltas efetivas, nem com créditos já utilizados.</p>
+   {blocked&&<p className="ufAgendaDeleteBlocked" role="status">Esta sessão tem uma presença, falta ou crédito utilizado. Corrige esse registo antes de eliminar.</p>}
+   {error&&<p className="ufPaymentError" role="alert">{error}</p>}
+  </div>
+  <footer><button type="button" disabled={busy} onClick={onClose}>Cancelar</button><button type="button" className="ufAgendaDeleteConfirm" disabled={busy||blocked} onClick={remove}>{busy?'A eliminar…':'Eliminar sessão'}</button></footer>
+ </Dialog>;
+}
+
 function AttendanceActions({row,name,onMore,onSaved}){
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  async function markPresent(){
@@ -205,7 +233,7 @@ export default function AgendaModule(){
     </div>:<>
      <div className="ufAgendaDays">{weekDays.map((date,i)=>{const has=weekEvents.some(s=>s.sessionDate===date);return <button key={date} aria-pressed={day===date} aria-label={fullDays[i]+' '+shortDate(date)} onClick={()=>setDay(date)}><small>{shortDays[i]}</small><strong>{Number(date.slice(8,10))}</strong><span aria-hidden="true">{has?'•':' '}</span></button>;})}</div>
      <h2 className="ufAgendaDayTitle">{new Date(day+'T12:00:00Z').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})}{day===todayValue?' · Hoje':''}</h2>
-     <div className="ufAgendaSessions">{daySessions.length?daySessions.map(s=>{const members=s.members;return <article key={s.id}><header><div><strong>{s.local.slice(11)} — {localDateTime(new Date(new Date(s.starts_at).getTime()+s.duration*60000)).slice(11)}</strong><p>{eventKind(s)} · {s.duration} min</p>{s.location&&<small>{s.location}</small>}</div>{manager&&<button disabled={members.some(a=>a.status!=='booked')} title="Para editar, as presenças têm de estar Por registar" onClick={()=>setDialog({type:'session',session:s})}>Editar</button>}</header>{members.map(a=>{const pack=snapshot.packs.find(p=>p.id===a.pack_id);return <div key={a.student_id} className="ufAgendaPerson"><div><b>{students.find(st=>st.id===a.student_id)?.name||'Aluno'}</b><small>{attendanceLabels[a.status]}{pack?(' · '+(a.deduct?'1 sessão utilizada':'Nenhuma sessão utilizada')+' · '+pack.title):' · Sem pack'}</small></div>{manager&&<AttendanceActions row={a} name={students.find(st=>st.id===a.student_id)?.name||'Aluno'} onMore={()=>setDialog({type:'attendance',row:a})} onSaved={saved}/>}</div>;})}</article>;}):<p className="ufPaymentEmpty">Sem sessões neste dia.</p>}</div>
+     <div className="ufAgendaSessions">{daySessions.length?daySessions.map(s=>{const members=s.members;return <article key={s.id}><header><div><strong>{s.local.slice(11)} — {localDateTime(new Date(new Date(s.starts_at).getTime()+s.duration*60000)).slice(11)}</strong><p>{eventKind(s)} · {s.duration} min</p>{s.location&&<small>{s.location}</small>}</div>{manager&&<div className="ufAgendaSessionActions"><button disabled={members.some(a=>a.status!=='booked')} title="Para editar, as presenças têm de estar Por registar" onClick={()=>setDialog({type:'session',session:s})}>Editar</button><button type="button" className="ufAgendaDeleteSession" aria-label={`Eliminar sessão das ${s.local.slice(11,16)} com ${eventNames(s)}`} onClick={()=>setDialog({type:'delete-session',session:s,members})}>Eliminar</button></div>}</header>{members.map(a=>{const pack=snapshot.packs.find(p=>p.id===a.pack_id);return <div key={a.student_id} className="ufAgendaPerson"><div><b>{students.find(st=>st.id===a.student_id)?.name||'Aluno'}</b><small>{attendanceLabels[a.status]}{pack?(' · '+(a.deduct?'1 sessão utilizada':'Nenhuma sessão utilizada')+' · '+pack.title):' · Sem pack'}</small></div>{manager&&<AttendanceActions row={a} name={students.find(st=>st.id===a.student_id)?.name||'Aluno'} onMore={()=>setDialog({type:'attendance',row:a})} onSaved={saved}/>}</div>;})}</article>;}):<p className="ufPaymentEmpty">Sem sessões neste dia.</p>}</div>
     </>}
    </>:<>
     <div className="ufPaymentHeading"><h2>Packs de sessões</h2>{manager&&<button className="primary" onClick={()=>setDialog({type:'pack'})}>+ Novo pack</button>}</div>
@@ -213,6 +241,7 @@ export default function AgendaModule(){
    </>}
   </>}
   {dialog?.type==='session'&&<SessionForm session={dialog.session} attendance={snapshot.attendance} students={students} packs={packOptions} sessions={snapshot.sessions} date={day} onClose={()=>setDialog(null)} onSaved={saved}/>}
+  {dialog?.type==='delete-session'&&<DeleteSessionDialog session={dialog.session} members={dialog.members} participants={dialog.members.map(a=>students.find(st=>st.id===a.student_id)?.name||'Aluno')} kindLabel={dialog.session.kind==='group'&&dialog.members.length===2?'Treino duo':sessionKinds[dialog.session.kind]} onClose={()=>setDialog(null)} onSaved={saved}/>}
   {dialog?.type==='attendance'&&<AttendanceForm row={dialog.row} name={students.find(s=>s.id===dialog.row.student_id)?.name||'Presença'} packs={snapshot.packs} duration={snapshot.sessions.find(s=>s.id===dialog.row.session_id)?.duration||60} onClose={()=>setDialog(null)} onSaved={saved}/>}
   {dialog?.type==='pack'&&<PackForm students={students} packs={snapshot.packs} payments={payments} template={dialog.template} onClose={()=>setDialog(null)} onSaved={saved}/>}
    {dialog?.type==='pack-partner'&&<PackPartnerForm pack={dialog.pack} students={students} onClose={()=>setDialog(null)} onSaved={saved}/>}
