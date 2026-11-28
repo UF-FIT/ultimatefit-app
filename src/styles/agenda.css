@@ -74,3 +74,11 @@
  .ufAgendaAttendanceActions{flex-basis:174px}
  .ufAgendaAttendanceActions .ufAgendaMarkPresent{flex-basis:106px}
 }
+
+/* Remoção de sessões erradas, separada da edição e protegida por confirmação. */
+.ufAgendaSessionActions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.ufAgendaSessionActions button{max-width:none;padding:8px 10px;font-size:12px}
+.ufAgendaSessionActions .ufAgendaDeleteSession{color:#ff9a9a;border-color:rgba(255,120,120,.36)}
+.ufAgendaDeleteConfirm{background:#4a1d1d!important;border-color:#a44848!important;color:#fff!important;font-weight:700}
+.ufAgendaDeleteBlocked{padding:10px 12px;border-left:3px solid #ef7070;border-radius:8px;background:rgba(239,112,112,.08);color:#ffb3b3}
+@media(max-width:760px){.ufAgendaSessionActions{gap:5px}.ufAgendaSessionActions button{padding:8px 7px;font-size:11px}}
