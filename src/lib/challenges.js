@@ -107,6 +107,18 @@ export async function saveChallengeRecord(participantId, recordDate, value) {
   return data;
 }
 
+export async function joinChallenge(challengeId) {
+  const { data, error } = await supabase.rpc('join_challenge', { target_challenge_id: challengeId });
+  if (error) throw error;
+  return data;
+}
+
+export async function canManageChallengeParticipants() {
+  const { data, error } = await supabase.rpc('can_manage_challenges_global');
+  if (error) return false;
+  return Boolean(data);
+}
+
 export async function fetchChallengeLeaderboard(challengeId) {
   const { data, error } = await supabase.rpc('challenge_leaderboard', { target_challenge_id: challengeId });
   if (error) throw error;
