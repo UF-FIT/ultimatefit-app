@@ -4,7 +4,7 @@ import {CalendarDays,Users,Plus,Check,X,MessageCircle,Cake,TrendingUp,AlertCircl
 import {useApp} from '../contexts/AppContext';
 import {AttendanceForm,SessionForm} from './AgendaModule';
 import {localDateTime,sessionKinds,attendanceLabels} from '../lib/agenda';
-import {today,money} from '../lib/payments';
+import {today,money,ensureMonthlyPayments} from '../lib/payments';
 import {loadTeacherDashboard,dashboardSummary,studentHighlights} from '../lib/teacherDashboard';
 import {loadStudioDashboardSummary} from '../lib/studio';
 import '../styles/teacher-dashboard.css';
@@ -19,7 +19,7 @@ export default function TeacherDashboard({onNavigate}){
  const [model,setModel]=useState(empty),[loading,setLoading]=useState(true),[error,setError]=useState(''),[revision,setRevision]=useState(0),[dialog,setDialog]=useState(null),[notice,setNotice]=useState(''),[day,setDay]=useState(today());
  const [studioSummary,setStudioSummary]=useState(null),[studioError,setStudioError]=useState('');
  useEffect(()=>{const refresh=()=>{setDay(today());setRevision(n=>n+1);};window.addEventListener('focus',refresh);const timer=setInterval(()=>setDay(today()),60000);return()=>{window.removeEventListener('focus',refresh);clearInterval(timer);};},[]);
- useEffect(()=>{let alive=true;setLoading(true);setError('');loadTeacherDashboard(currentUser.id,day).then(result=>{if(alive)setModel(result);}).catch(err=>{if(alive){setModel(empty);setError(err.message||'Não foi possível carregar o Dashboard.');}}).finally(()=>{if(alive)setLoading(false);});return()=>{alive=false;};},[currentUser.id,day,revision]);
+ useEffect(()=>{let alive=true;setLoading(true);setError('');ensureMonthlyPayments(currentUser.id,day.slice(0,7)).then(()=>loadTeacherDashboard(currentUser.id,day)).then(result=>{if(alive)setModel(result);}).catch(err=>{if(alive){setModel(empty);setError(err.message||'Não foi possível carregar o Dashboard.');}}).finally(()=>{if(alive)setLoading(false);});return()=>{alive=false;};},[currentUser.id,day,revision]);
  useEffect(()=>{if(currentUser.role!=='admin'&&currentUser.systemRole!=='owner'){setStudioSummary(null);setStudioError('');return;}let alive=true;setStudioError('');loadStudioDashboardSummary(currentUser.id,day.slice(0,7)).then(value=>{if(alive)setStudioSummary(value);}).catch(err=>{if(alive){setStudioSummary(null);setStudioError(err.message||'Não foi possível carregar os valores do estúdio.');}});return()=>{alive=false;};},[currentUser.id,currentUser.role,currentUser.systemRole,day,revision]);
  const students=data.students.filter(s=>s.trainerIds?.includes(currentUser.id)&&!s.deletedAt);
  const active=students.filter(s=>s.active&&!s.archivedAt&&s.status!=='archived');

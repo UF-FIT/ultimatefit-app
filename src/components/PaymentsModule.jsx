@@ -1,7 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useApp} from '../contexts/AppContext';
-import {cents,fetchPayments,fetchPaymentDuos,fetchCompletedPackSessions,money,paymentKinds,paymentMethods,paymentRpc,paymentState,stateLabels,today} from '../lib/payments';
+import {cents,fetchPayments,fetchPaymentDuos,fetchCompletedPackSessions,money,paymentKinds,paymentMethods,paymentRpc,paymentState,stateLabels,today,ensureMonthlyPayments} from '../lib/payments';
 import '../styles/payments.css';
 
 const monthLabel=month=>new Date(month+'-01T12:00:00').toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
@@ -284,6 +284,8 @@ export default function PaymentsModule(){
  useEffect(()=>{
   let active=true;setLoading(true);
   paymentRpc('payment_access').then(async mode=>{
+   const created=mode==='manage'?await ensureMonthlyPayments(currentUser.id):0;
+   if(active&&created)setNotice(created===1?'1 mensalidade deste mês foi criada automaticamente.':created+' mensalidades deste mês foram criadas automaticamente.');
    const payments=mode==='none'?{payments:[],billing:[]}:await fetchPayments();
    const duoData=mode==='manage'?await fetchPaymentDuos():{duos:[],settlements:[]};
    if(active){setAccess(mode);setRecords({...payments,...duoData});}
