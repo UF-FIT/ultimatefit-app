@@ -1,4 +1,4 @@
-import React,{lazy,Suspense,useEffect,useMemo,useState} from 'react';
+import React,{Fragment,lazy,Suspense,useEffect,useMemo,useState} from 'react';
 import {useLocation,useNavigate} from 'react-router-dom';
 import {AppProvider,useApp} from './contexts/AppContext';
 import {AuthProvider,useAuth} from './contexts/AuthContext';
@@ -31,6 +31,20 @@ const adminNav=[['dashboard','Dashboard',Home],['profile','O meu perfil',User],[
 const ownerNav=[...adminNav.slice(0,3),['studio','Gestão do Estúdio',Building2],...adminNav.slice(3)];
 const trainerNav=adminNav.filter(x=>x[0]!=='settings');
 const studentNav=[['dashboard','Início',Home],['plans','Treino',Dumbbell],['nutrition','Nutrição',Apple],['assessments','Avaliações',ClipboardList],['challenges','Desafios',Flag],['activities','Atividades',CalendarDays],['profile','Perfil',User]];
+// Secções do menu lateral para a equipa (o aluno mantém a lista simples).
+const staffNavSections=[
+ ['Geral',['dashboard','profile']],
+ ['Alunos e treino',['students','agenda','plans','nutrition','challenges','activities','exercises']],
+ ['Estúdio',['studio','payments','settings']],
+];
+function groupNav(nav,role){
+ if(role==='aluno')return [{title:'',items:nav}];
+ const used=new Set();
+ const groups=staffNavSections.map(([title,keys])=>{const items=keys.map(k=>nav.find(([key])=>key===k)).filter(Boolean);items.forEach(([key])=>used.add(key));return {title,items};}).filter(g=>g.items.length);
+ const rest=nav.filter(([key])=>!used.has(key));
+ if(rest.length)groups.push({title:'Outros',items:rest});
+ return groups;
+}
 
 const cx=(...a)=>a.filter(Boolean).join(' ');
 function Card({children,className=''}){return <div className={cx('card',className)}>{children}</div>}
@@ -140,7 +154,7 @@ function Shell(){
  const baseNav=currentUser.role==='admin'?ownerNav:currentUser.role==='professor'?trainerNav:studentNav;
  const nav=[...baseNav.filter(([key])=>currentUser.role!=='aluno'||key!=='assessments'||assessmentPreference!=='not_applicable'),...(['manage','read'].includes(agendaAccess)?[['agenda','Agenda',CalendarDays]]:[]),...(['manage','read'].includes(paymentAccess)?[['payments','Pagamentos',FileText]]:[])];
  return <div className="appShell" data-assessment-preference={currentUser.role==='aluno'?assessmentPreference:undefined}>
-  <aside className="sidebar"><Logo/><div className="navList">{nav.map(([key,label,Icon])=><button key={key} className={(page===key||(page==='assessments'&&key==='students'))?'active':''} onClick={()=>navigate(key)}><Icon size={18}/>{label}</button>)}</div></aside>
+  <aside className="sidebar"><Logo/><div className="navList">{groupNav(nav,currentUser.role).map(({title,items})=><Fragment key={title||'main'}>{title&&<div className="navSection" role="presentation">{title}</div>}{items.map(([key,label,Icon])=><button key={key} className={(page===key||(page==='assessments'&&key==='students'))?'active':''} onClick={()=>navigate(key)}><Icon size={18}/>{label}</button>)}</Fragment>)}</div></aside>
   <main className="main"><header className="topbar"><div className="mobileLogo"><Logo/></div><div className="userTools"><button className="profileShortcut" onClick={()=>navigate('profile')} title="Abrir o meu perfil"><div className="userIdentity"><b>{currentUser.name}</b><small>{currentUser.roleLabel}</small></div><div className="avatar">{currentUser.avatarThumbUrl||currentUser.avatarUrl?<img src={currentUser.avatarThumbUrl||currentUser.avatarUrl} alt={currentUser.name}/>:currentUser.name.split(' ').map(x=>x[0]).slice(0,2).join('')}</div></button><button className="logoutButton" onClick={signOut} title="Terminar sessão"><LogOut size={18}/></button></div></header>
   <div className="content"><PageRouter page={page} context={pageContext} onNavigate={navigate}/></div>
   <footer className="appCopyrightFooter">© {new Date().getFullYear()} Ultimate Fit. Todos os direitos reservados.</footer>

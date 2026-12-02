@@ -11,7 +11,7 @@ Aplicação privada ULTIMATE FIT com Supabase Auth, gestão de equipa e alunos, 
 - Consulta posterior do PAR-Q no perfil.
 - A primeira avaliação só pode ser publicada depois da conclusão do PAR-Q.
 
-Ver `INSTALL_UPDATE_V5B1.txt` para a ordem de instalação.
+Ver `docs/historico/INSTALL_UPDATE_V5B1.txt` para a ordem de instalação.
 
 ## Update 5B.2 — Perfil completo do aluno
 
@@ -20,4 +20,11 @@ O perfil individual passa a centralizar Avaliação Física, Objetivos, PAR-Q, P
 ## Update 5C — Planos de treino
 
 A aplicação passa a usar planos e biblioteca de exercícios reais no Supabase.
-Consultar `INSTALL_UPDATE_V5C.txt` antes de publicar.
+Consultar `docs/historico/INSTALL_UPDATE_V5C.txt` antes de publicar.
+
+## Organização
+
+- `docs/HIERARQUIA_E_PERMISSOES.md` — perfis e permissões.
+- `docs/historico/` — notas de instalação e resumos das versões anteriores (V4–V5D).
+- `supabase/migrations/` — alterações à base de dados, por ordem.
+- `tests/` — testes automáticos (`npm test`), corridos em cada PR pelo GitHub Actions.
