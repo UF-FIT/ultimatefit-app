@@ -34,7 +34,7 @@
   .mobileMoreMenuIcon {
     width: 30px;
     height: 30px;
-    border: 2px solid #ffd908;
+    border: 2px solid #facc15;
     border-radius: 50%;
     display: inline-flex;
     flex-direction: column;
@@ -53,8 +53,8 @@
   }
 
   .mobileMoreMenuButton[aria-expanded="true"] .mobileMoreMenuIcon {
-    background: rgba(255, 217, 8, 0.14);
-    color: #ffd908;
+    background: rgba(250,204,21, 0.14);
+    color: #facc15;
   }
 
   .mobileNavOverflowPanel {
@@ -71,7 +71,7 @@
     gap: 8px;
     padding: 12px;
     border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 16px;
+    border-radius: 0;
     background: rgba(13, 13, 14, 0.98);
     box-shadow: 0 20px 55px rgba(0, 0, 0, 0.55);
     backdrop-filter: blur(18px);
@@ -101,7 +101,7 @@
   .mobileNavOverflowItem {
     appearance: none;
     border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 12px;
+    border-radius: 0;
     background: rgba(255, 255, 255, 0.035);
     color: #c7c7ca;
     min-height: 58px;
@@ -123,9 +123,9 @@
   }
 
   .mobileNavOverflowItem.active {
-    color: #ffd908;
-    border-color: rgba(255, 217, 8, 0.38);
-    background: rgba(255, 217, 8, 0.08);
+    color: #facc15;
+    border-color: rgba(250,204,21, 0.38);
+    background: rgba(250,204,21, 0.08);
   }
 }
 

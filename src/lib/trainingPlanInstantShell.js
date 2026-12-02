@@ -27,10 +27,10 @@ function ensureStyles() {
     .trainingSessionView.ufCollapsed{padding:0!important;overflow:hidden!important}
     .trainingSessionView.ufCollapsed .trainingSessionTitle{margin:0!important;padding:16px 18px!important;min-height:76px!important;align-items:center!important}
     .trainingSessionView.ufCollapsed .trainingSessionTitle p{display:none!important}
-    .ufAccordionChevron{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:1px solid #2a2a2e;border-radius:8px;background:#0b0b0d;color:#fff;display:grid;place-items:center;font-size:22px;line-height:1;pointer-events:none}
+    .ufAccordionChevron{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:1px solid #2a2a2e;border-radius:0;background:#0b0b0d;color:#fff;display:grid;place-items:center;font-size:22px;line-height:1;pointer-events:none}
     .ufAccordionHeader{position:relative!important;padding-right:48px!important}
     .ufSessionTags{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
-    .ufSessionTags span{padding:3px 7px;border-radius:999px;background:rgba(255,217,8,.08);border:1px solid rgba(255,217,8,.18);color:#bdb673;font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.025em}
+    .ufSessionTags span{padding:3px 7px;border-radius:999px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.18);color:#bdb673;font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.025em}
   `;
   document.head.appendChild(style);
 }

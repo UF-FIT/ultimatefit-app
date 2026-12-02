@@ -36,6 +36,7 @@ import './styles/email-communications.css';
 import './styles/backoffice-email-communications.css';
 import './styles/mobile-visual-scale.css';
 import './styles/mobile-sections-scale.css';
+import './styles/brand-site-alignment.css';
 import './lib/studentDirectoryCardEnhancer';
 import { startDashboardAttentionEnhancer } from './lib/dashboardAttentionEnhancer';
 import { startTrainingVolumeEnhancer } from './lib/trainingVolumeEnhancer';

@@ -22,7 +22,7 @@
   font-weight:900!important;
   line-height:1.2!important;
   letter-spacing:.12em!important;
-  color:var(--y,#ffd908)!important;
+  color:var(--y,#facc15)!important;
 }
 .automaticStretchingPlanOption b{
   display:none!important;
@@ -83,15 +83,15 @@
   transition:transform .18s ease!important;
 }
 .automaticStretchingPlanOption .switchControl input:checked+span{
-  background:var(--y,#ffd908)!important;
-  border-color:var(--y,#ffd908)!important;
+  background:var(--y,#facc15)!important;
+  border-color:var(--y,#facc15)!important;
 }
 .automaticStretchingPlanOption .switchControl input:checked+span::after{
   transform:translateX(20px)!important;
   background:#080808!important;
 }
 .automaticStretchingPlanOption .switchControl input:focus-visible+span{
-  outline:2px solid rgba(255,217,8,.7)!important;
+  outline:2px solid rgba(250,204,21,.7)!important;
   outline-offset:3px!important;
 }
 .automaticStretchingPlanOption .switchControl strong{

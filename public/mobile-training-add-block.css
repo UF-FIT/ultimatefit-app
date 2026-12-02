@@ -56,9 +56,9 @@
     max-height:54px!important;
     margin:0!important;
     padding:0 14px!important;
-    border:1px dashed rgba(255,217,8,.42)!important;
-    border-radius:7px!important;
-    background:rgba(255,217,8,.025)!important;
+    border:1px dashed rgba(250,204,21,.42)!important;
+    border-radius:0!important;
+    background:rgba(250,204,21,.025)!important;
     color:#a7a7ad!important;
     font-family:'Montserrat',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;
     font-size:14px!important;
@@ -73,7 +73,7 @@
   }
   .exercisePickerOpen svg{
     flex:0 0 auto!important;
-    color:var(--y,#ffd908)!important;
+    color:var(--y,#facc15)!important;
   }
   .exercisePickerOpen span{
     display:block!important;
@@ -104,8 +104,8 @@
   }
   .manualExerciseInput input:focus{
     outline:none!important;
-    border-color:rgba(255,217,8,.72)!important;
-    box-shadow:0 0 0 2px rgba(255,217,8,.06)!important;
+    border-color:rgba(250,204,21,.72)!important;
+    box-shadow:0 0 0 2px rgba(250,204,21,.06)!important;
   }
 
   /* Do not allow the only exercise row in a block to be removed: it would leave the block unusable.

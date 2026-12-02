@@ -27,7 +27,7 @@
     width: 101px;
     height: 101px;
     min-width: 101px;
-    border-radius: 19px;
+    border-radius: 0;
     align-self: start;
   }
 
@@ -104,15 +104,15 @@
     padding: 11px;
     flex: 0 0 46px;
     border: 1px solid rgba(255,255,255,.13);
-    border-radius: 13px;
+    border-radius: 0;
     background: #171719;
-    color: #ffd908;
+    color: #facc15;
     stroke-width: 2.1;
   }
 
   .studentProfilePage .profileQuickActions button:first-child svg {
-    border-color: rgba(255,217,8,.5);
-    background: rgba(255,217,8,.08);
+    border-color: rgba(250,204,21,.5);
+    background: rgba(250,204,21,.08);
   }
 
   .studentProfilePage .profileQuickActions button:last-child svg {
@@ -132,7 +132,7 @@
   }
 
   .studentProfilePage .profileQuickActions button:first-child span {
-    color: #ffd908;
+    color: #facc15;
   }
 
   .studentProfilePage .profileQuickActions button:disabled {
@@ -166,14 +166,14 @@
     min-height: 74px;
     padding: 10px;
     gap: 8px;
-    border-radius: 14px;
+    border-radius: 0;
   }
 
   .studentProfilePage .profileHubIcon {
     width: 36px;
     height: 36px;
     min-width: 36px;
-    border-radius: 10px;
+    border-radius: 0;
   }
 
   .studentProfilePage .profileHubIcon svg {
@@ -279,7 +279,7 @@
     flex-direction: column;
     overflow: hidden;
     border: 1px solid rgba(255,255,255,.14);
-    border-radius: 22px;
+    border-radius: 0;
     background: #111113;
     box-shadow: 0 24px 70px rgba(0,0,0,.55);
   }
@@ -296,7 +296,7 @@
   .uf-student-details-modal-head span {
     display: block;
     margin-bottom: 3px;
-    color: #ffd908;
+    color: #facc15;
     font-size: 10px;
     font-weight: 900;
     letter-spacing: .12em;
@@ -313,7 +313,7 @@
     height: 40px;
     flex: 0 0 40px;
     border: 1px solid rgba(255,255,255,.13);
-    border-radius: 12px;
+    border-radius: 0;
     background: #19191c;
     color: #fff;
     font-size: 27px;
@@ -345,7 +345,7 @@
     min-height: 64px;
     padding: 10px;
     border: 1px solid rgba(255,255,255,.10);
-    border-radius: 11px;
+    border-radius: 0;
     background: #0b0b0d;
   }
 
@@ -374,8 +374,8 @@
     width: 100%;
     min-height: 46px;
     border: 0;
-    border-radius: 12px;
-    background: #ffd908;
+    border-radius: 0;
+    background: #facc15;
     color: #070707;
     font-size: 14px;
     font-weight: 900;

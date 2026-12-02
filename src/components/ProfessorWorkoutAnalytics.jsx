@@ -186,8 +186,8 @@ export default function ProfessorWorkoutAnalytics({ studentId }) {
                 <LineChart data={selectedExercise?.points || []} margin={{ top:8, right:2, left:-18, bottom:0 }}>
                   <XAxis dataKey="label" tick={{ fill:'#777', fontSize:10 }} tickLine={false} axisLine={false}/>
                   <YAxis yAxisId="load" tick={{ fill:'#777', fontSize:10 }} tickLine={false} axisLine={false}/>
-                  <Tooltip contentStyle={{ background:'#101012', border:'1px solid #303034', borderRadius:10 }} labelStyle={{ color:'#fff' }}/>
-                  <Line yAxisId="load" type="monotone" dataKey="load" name="Carga máxima (kg)" stroke="#ffd908" strokeWidth={3} connectNulls/>
+                  <Tooltip contentStyle={{ background:'#101012', border:'1px solid #303034', borderRadius:0 }} labelStyle={{ color:'#fff' }}/>
+                  <Line yAxisId="load" type="monotone" dataKey="load" name="Carga máxima (kg)" stroke="#facc15" strokeWidth={3} connectNulls/>
                 </LineChart>
               </ResponsiveContainer>
               <div className="ufProfessorWorkoutLegend"><span><i className="load"></i>Carga máxima</span></div>

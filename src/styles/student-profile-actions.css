@@ -32,7 +32,7 @@
     min-width: 64px !important;
     min-height: 64px !important;
     align-self: center !important;
-    border-radius: 18px !important;
+    border-radius: 0 !important;
     overflow: hidden !important;
   }
 
@@ -81,7 +81,7 @@
     margin: auto 0 0 !important;
     padding: 8px 10px !important;
     border: 1px solid #343434 !important;
-    border-radius: 8px !important;
+    border-radius: 0 !important;
     background: #0b0b0d !important;
     color: #fff !important;
     display: inline-flex !important;
@@ -121,7 +121,7 @@
   min-height: 48px;
   padding: 12px 14px;
   border: 1px solid #343434;
-  border-radius: 8px;
+  border-radius: 0;
   background: #09090b;
   color: #fff;
   font: inherit;
@@ -130,8 +130,8 @@
 
 .studentPasswordForm input:focus {
   outline: none;
-  border-color: #ffd908;
-  box-shadow: 0 0 0 2px rgba(255, 217, 8, .12);
+  border-color: #facc15;
+  box-shadow: 0 0 0 2px rgba(250,204,21, .12);
 }
 
 .studentPasswordMessage {

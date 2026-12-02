@@ -25,13 +25,13 @@ function ensureStyle() {
       .trainingExerciseView .trainingExerciseCopy{flex:1;min-width:0}
       .trainingExerciseView .ufInlineLoad{margin-left:auto!important;width:auto!important;grid-column:auto!important;grid-template-columns:repeat(3,104px)!important;flex:0 0 auto}
     }
-    .ufInlineLoadCell.current{border-color:rgba(255,216,0,.75)!important;background:rgba(255,216,0,.08)!important}
-    .ufInlineLoadCell.current input{height:34px!important;border:1px solid rgba(255,216,0,.75)!important;border-radius:6px!important;background:#17150b!important;padding:0 8px!important;cursor:text!important}
+    .ufInlineLoadCell.current{border-color:rgba(250,204,21,.75)!important;background:rgba(250,204,21,.08)!important}
+    .ufInlineLoadCell.current input{height:34px!important;border:1px solid rgba(250,204,21,.75)!important;border-radius:0!important;background:#17150b!important;padding:0 8px!important;cursor:text!important}
     .ufInlineLoadCell.current input::placeholder{color:#cbbb62!important;font-size:10px!important}
-    .ufInlineLoadCell.current input:focus{outline:none!important;border-color:#ffda00!important;box-shadow:0 0 0 3px rgba(255,216,0,.13)!important}
+    .ufInlineLoadCell.current input:focus{outline:none!important;border-color:#facc15!important;box-shadow:0 0 0 3px rgba(250,204,21,.13)!important}
     .ufInlineLoadCell.current:has(input:not(:disabled))::after{content:'EDITAR';font-size:7px;font-weight:900;letter-spacing:.06em;color:#d7c55d;margin-top:2px}
-    .ufExerciseDoneButton{width:100%;height:34px;margin:5px 0 10px;border:1px solid rgba(255,216,0,.30);border-radius:7px;background:rgba(255,216,0,.08);color:#ffda00;font:inherit;font-size:11px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
-    .ufExerciseDoneButton:hover{background:rgba(255,216,0,.15);border-color:rgba(255,216,0,.55)}
+    .ufExerciseDoneButton{width:100%;height:34px;margin:5px 0 10px;border:1px solid rgba(250,204,21,.30);border-radius:0;background:rgba(250,204,21,.08);color:#facc15;font:inherit;font-size:11px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+    .ufExerciseDoneButton:hover{background:rgba(250,204,21,.15);border-color:rgba(250,204,21,.55)}
     .ufExerciseDoneButton.done{background:rgba(27,123,69,.16);border-color:rgba(71,210,129,.38);color:#59da92;cursor:default}
     .ufExerciseDoneButton.error{background:rgba(140,26,26,.15);border-color:rgba(255,86,86,.55);color:#ff8c8c}
     .ufInlineLoadCell.current.done{border-color:rgba(71,210,129,.42)!important;background:rgba(27,123,69,.12)!important}
