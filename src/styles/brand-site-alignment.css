@@ -186,3 +186,28 @@ nav.bottomNav button small {
     flex: 0 0 auto !important;
   }
 }
+
+/* ---------- Botões: cantos retos em toda a app ---------- */
+/* Rede de segurança para regras antigas; só os pontos de navegação continuam redondos. */
+button,
+.primary,
+.secondary,
+[role="button"],
+a.button,
+input[type="button"],
+input[type="submit"] {
+  border-radius: 0 !important;
+}
+.ufProgressDots button { border-radius: 50% !important; }
+
+/* Desafios no telemóvel: ícone por cima do texto, para "Consistência" caber inteira */
+@media (max-width: 760px) {
+  .challengeSelectHero .challengeBenefits > span {
+    flex-direction: column !important;
+    gap: 6px !important;
+    white-space: normal !important;
+    text-align: center;
+    font-size: 11px !important;
+    letter-spacing: .04em;
+  }
+}

@@ -11,7 +11,7 @@
 .studentDirectoryCardMeta span,.studentDirectoryCardMeta b{display:block}
 .studentDirectoryCardMeta span{margin:0 0 2px;color:#777b83;font-size:7px;font-weight:700;line-height:1.05;text-transform:uppercase;letter-spacing:.045em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .studentDirectoryCardMeta b{color:#fff;font-size:10px;font-weight:800;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.studentDirectoryStatus{display:inline-flex!important;align-items:center;justify-content:flex-start;width:100%;min-height:20px;padding:3px 7px;border-radius:999px;font-size:9px!important;text-transform:uppercase;letter-spacing:.02em}
+.studentDirectoryStatus{display:inline-flex!important;align-items:center;justify-content:flex-start;width:100%;min-height:20px;padding:3px 7px;border-radius:0;font-size:9px!important;text-transform:uppercase;letter-spacing:.02em}
 .studentDirectoryStatus.active{color:#68e6a1!important;background:rgba(25,160,94,.15);border:1px solid rgba(39,205,121,.38)}
 .studentDirectoryStatus.inactive{color:#d2d2d6!important;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.13)}
 .studentDirectoryStatus.archived{color:#f3c565!important;background:rgba(245,158,11,.09);border:1px solid rgba(245,158,11,.25)}

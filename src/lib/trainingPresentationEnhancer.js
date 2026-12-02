@@ -22,7 +22,7 @@ function ensureStyles() {
     .trainingSessionView.ufCollapsed .trainingSessionTitle p{display:none!important}
     .trainingSessionView.ufCollapsed .trainingSessionTitle h2{margin-bottom:0!important}
     .ufSessionTags{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
-    .ufSessionTags span{padding:3px 7px;border-radius:999px;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.18);color:#bdb673;font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.025em}
+    .ufSessionTags span{padding:3px 7px;border-radius:0;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.18);color:#bdb673;font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.025em}
     .trainingSessionView:not(.ufCollapsed) .ufSessionTags{display:none}
     .ufLineGraph{display:block!important;height:auto!important;min-height:210px!important;padding:10px 12px 4px!important;overflow:hidden!important}
     .ufLineGraph svg{display:block;width:100%;height:178px;overflow:visible}

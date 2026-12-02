@@ -46,7 +46,7 @@
 .studioMemberMain strong,.studioRecordDetails strong{display:block;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
 .studioMemberMain small,.studioMemberStatus small,.studioRecordDetails small{display:block;margin-top:4px;color:#92929a;font-size:11px;line-height:1.4}
 .studioMemberStatus{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
-.studioTextStatus{display:inline-flex;align-items:center;border-radius:999px;padding:5px 8px;background:rgba(255,255,255,.07);color:#b8b8bf;font-size:10px;font-weight:750;white-space:nowrap}
+.studioTextStatus{display:inline-flex;align-items:center;border-radius:0;padding:5px 8px;background:rgba(255,255,255,.07);color:#b8b8bf;font-size:10px;font-weight:750;white-space:nowrap}
 .studioTextStatus.paid{background:rgba(56,181,126,.13);color:#7fdbb0}
 .studioTextStatus.pending{background:rgba(250,204,21,.1);color:#f2d747}
 .studioTextStatus.muted{background:rgba(255,255,255,.06);color:#92929a}
@@ -271,7 +271,7 @@
 .studioComparison>div>span{color:#aaaab0;font-size:12px}
 .studioComparison>div>span small{color:#77777e;font-size:10px}
 .studioComparison>div>strong{font-size:13px}
-.studioComparisonTrack{grid-column:1/-1;height:9px;border-radius:99px;background:#202124;overflow:hidden}
+.studioComparisonTrack{grid-column:1/-1;height:9px;border-radius:0;background:#202124;overflow:hidden}
 .studioComparisonTrack i{display:block;height:100%;border-radius:inherit}
 .studioComparisonTrack i.income{background:#42d985}
 .studioComparisonTrack i.expense{background:#f46f76}
