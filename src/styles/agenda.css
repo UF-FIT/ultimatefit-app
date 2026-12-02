@@ -86,3 +86,6 @@
 .ufAgendaAttendanceActions .ufAgendaAttendanceBadge.isCancelled{border-color:rgba(255,255,255,.18);color:#a1a1aa}
 .ufAgendaDayTitle,.ufAgendaRange{text-transform:none!important}
 .ufAgendaDayTitle::first-letter,.ufAgendaRange::first-letter{text-transform:uppercase}
+/* Botão "Marcar presença" do mesmo tamanho que os restantes */
+.ufAgendaAttendanceActions{flex:0 0 auto!important}
+.ufAgendaAttendanceActions .ufAgendaMarkPresent{flex:0 0 auto!important;width:auto!important;padding:8px 12px}
