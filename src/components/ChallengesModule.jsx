@@ -6,9 +6,9 @@ import {
 import { useApp } from '../contexts/AppContext';
 import BrandLogo from './BrandLogo';
 import {
-  challengeDays, challengeProgress, challengeStatusLabel, fetchChallengeLeaderboard,
-  fetchChallengeRecords, fetchChallenges, saveChallenge, saveChallengeRecord,
-  setChallengeParticipants,
+  canManageChallengeParticipants, challengeDays, challengeProgress, challengeStatusLabel,
+  fetchChallengeLeaderboard, fetchChallengeRecords, fetchChallenges, joinChallenge,
+  saveChallenge, saveChallengeRecord, setChallengeParticipants,
 } from '../lib/challenges';
 
 function fmtDate(value) {
@@ -29,10 +29,11 @@ function buildDates(start, end) {
 }
 function tone(status) { return status === 'active' ? 'green' : status === 'draft' ? 'yellow' : 'gray'; }
 
-function ChallengeCard({ challenge, onOpen }) {
+function ChallengeCard({ challenge, onOpen, joined }) {
   const count = (challenge.challenge_participants || []).filter(item => item.status === 'active').length;
+  const studentBadge = joined === true ? <span className="badge green">Inscrito</span> : joined === false ? <span className="badge yellow">Aceitar desafio</span> : null;
   return <article className="challengeChoiceCard" onClick={() => onOpen(challenge.id)}>
-    <div className="challengeChoiceTop"><span className={`badge ${tone(challenge.status)}`}>{challengeStatusLabel(challenge.status)}</span><Flag size={22}/></div>
+    <div className="challengeChoiceTop"><span className={`badge ${tone(challenge.status)}`}>{challengeStatusLabel(challenge.status)}</span>{studentBadge}<Flag size={22}/></div>
     <h2>{challenge.title}</h2>
     <p>{challenge.description || 'Desafio do estúdio.'}</p>
     <div className="challengeChoiceMeta"><span><CalendarDays size={15}/>{fmtDate(challenge.start_date)} → {fmtDate(challenge.end_date)}</span><span><Target size={15}/>{Number(challenge.target_total).toLocaleString('pt-PT')} {challenge.unit}</span></div>
@@ -149,7 +150,29 @@ function StudentChallenge({ challenge, participant, onBack }) {
   </div>;
 }
 
-function StaffChallengeDetail({ challenge, students, canManage, onBack, onEdit, onReload }) {
+function JoinChallenge({ challenge, onBack, onJoined }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const today = isoDate(new Date());
+  const open = challenge.status === 'active' && challenge.end_date >= today;
+  async function join() {
+    setBusy(true); setError('');
+    try { await joinChallenge(challenge.id); await onJoined(); }
+    catch (err) { setError(err.message || 'Não foi possível fazer a inscrição.'); }
+    finally { setBusy(false); }
+  }
+  return <div className="challengeDetailPage">
+    <button className="backButton" onClick={onBack}><ArrowLeft size={17}/>Escolher outro desafio</button>
+    <section className="challengeHero"><div><span className="eyebrow">{open ? 'INSCRIÇÕES ABERTAS' : challengeStatusLabel(challenge.status).toUpperCase()}</span><h1>{challenge.title}</h1><p>{challenge.description || 'Desafio do estúdio.'}</p><div className="challengeHeroMeta"><span><CalendarDays size={16}/>{fmtDate(challenge.start_date)} → {fmtDate(challenge.end_date)}</span><span><Target size={16}/>{Number(challenge.target_total).toLocaleString('pt-PT')} {challenge.unit}</span>{challenge.daily_target != null && <span><Flag size={16}/>{Number(challenge.daily_target).toLocaleString('pt-PT')} {challenge.unit} por dia</span>}</div></div>{challenge.prize_text && <div className="challengePrize"><Trophy/><span>{challenge.prize_text}</span></div>}</section>
+    {challenge.rules && <section className="card pad"><div className="panelTitle"><div><h2>Regras</h2></div></div><p style={{ whiteSpace: 'pre-line' }}>{challenge.rules}</p></section>}
+    {error && <div className="errorBanner">{error}</div>}
+    {open
+      ? <button className="primary" onClick={join} disabled={busy}><CheckCircle2 size={17}/>{busy ? 'A inscrever…' : 'Aceitar desafio'}</button>
+      : <div className="emptyMini">Este desafio já não está aberto a inscrições.</div>}
+  </div>;
+}
+
+function StaffChallengeDetail({ challenge, students, canManage, canEnroll, onBack, onEdit, onReload }) {
   const [leaderboard, setLeaderboard] = useState([]);
   const [error, setError] = useState('');
   useEffect(() => { fetchChallengeLeaderboard(challenge.id).then(setLeaderboard).catch(err => setError(err.message)); }, [challenge.id, challenge.challenge_participants?.length]);
@@ -157,7 +180,7 @@ function StaffChallengeDetail({ challenge, students, canManage, onBack, onEdit, 
   return <div className="challengeDetailPage"><div className="challengeDetailActions"><button className="backButton" onClick={onBack}><ArrowLeft size={17}/>Voltar aos desafios</button>{canManage && <button className="secondary" onClick={onEdit}><Pencil size={16}/>Editar desafio</button>}</div>
     <section className="challengeHero"><div><span className="eyebrow">{challengeStatusLabel(challenge.status).toUpperCase()}</span><h1>{challenge.title}</h1><p>{challenge.description || 'Sem descrição.'}</p><div className="challengeHeroMeta"><span><CalendarDays size={16}/>{fmtDate(challenge.start_date)} → {fmtDate(challenge.end_date)}</span><span><Target size={16}/>{Number(challenge.target_total).toLocaleString('pt-PT')} {challenge.unit}</span><span><Users size={16}/>{activeParticipants.length} participantes</span></div></div>{challenge.prize_text && <div className="challengePrize"><Trophy/><span>{challenge.prize_text}</span></div>}</section>
     {error && <div className="errorBanner">{error}</div>}
-    <div className="grid two challengeAdminGrid">{canManage && <ParticipantsEditor challenge={challenge} students={students} onSaved={onReload}/>}<Leaderboard rows={leaderboard}/></div>
+    <div className="grid two challengeAdminGrid">{canEnroll && <ParticipantsEditor challenge={challenge} students={students} onSaved={onReload}/>}<Leaderboard rows={leaderboard}/></div>
   </div>;
 }
 
@@ -170,6 +193,8 @@ export default function ChallengesModule({ context = {}, onNavigate }) {
   const [editing, setEditing] = useState(false);
   const [creating, setCreating] = useState(false);
   const canManage = currentUser.role === 'admin';
+  const [trainerCanEnroll, setTrainerCanEnroll] = useState(false);
+  const canEnroll = canManage || trainerCanEnroll;
   const student = currentUser.role === 'aluno' ? data.students.find(item => item.userId === currentUser.id) : null;
   const profileStudent = context?.studentId ? data.students.find(item => item.id === context.studentId) : null;
 
@@ -180,6 +205,13 @@ export default function ChallengesModule({ context = {}, onNavigate }) {
     finally { setLoading(false); }
   }
   useEffect(() => { reload(); }, [currentUser.id]);
+  useEffect(() => {
+    let active = true;
+    if (currentUser.role !== 'professor') { setTrainerCanEnroll(false); return undefined; }
+    canManageChallengeParticipants().then(value => { if (active) setTrainerCanEnroll(value); });
+    return () => { active = false; };
+  }, [currentUser.id, currentUser.role]);
+  const isJoined = challenge => Boolean(student) && (challenge.challenge_participants || []).some(item => item.student_id === student.id && item.status === 'active');
   useEffect(() => { setSelectedId(context?.challengeId || ''); }, [context?.challengeId]);
 
   const openChallenge = id => { setSelectedId(id); onNavigate?.('challenges', { challengeId:id }); };
@@ -188,7 +220,8 @@ export default function ChallengesModule({ context = {}, onNavigate }) {
   const visible = useMemo(() => {
     if (currentUser.role === 'aluno') {
       if (!student) return [];
-      return challenges.filter(challenge => ['active', 'completed'].includes(challenge.status) && (challenge.challenge_participants || []).some(item => item.student_id === student.id && item.status === 'active'));
+      // Desafios ativos ficam visíveis para inscrição; os concluídos só para quem participou.
+      return challenges.filter(challenge => challenge.status === 'active' || (challenge.status === 'completed' && isJoined(challenge)));
     }
     if (profileStudent) return challenges.filter(challenge => (challenge.challenge_participants || []).some(item => item.student_id === profileStudent.id && item.status === 'active'));
     return challenges;
@@ -199,15 +232,17 @@ export default function ChallengesModule({ context = {}, onNavigate }) {
   if (selected) {
     if (currentUser.role === 'aluno') {
       const participant = (selected.challenge_participants || []).find(item => item.student_id === student?.id && item.status === 'active');
-      return participant ? <StudentChallenge challenge={selected} participant={participant} onBack={closeChallenge}/> : <div className="emptyState card pad"><Flag size={36}/><h2>Desafio indisponível</h2><p>Este desafio já não está atribuído à tua conta.</p><button className="secondary" onClick={closeChallenge}>Voltar</button></div>;
+      if (participant) return <StudentChallenge challenge={selected} participant={participant} onBack={closeChallenge}/>;
+      if (student) return <JoinChallenge challenge={selected} onBack={closeChallenge} onJoined={reload}/>;
+      return <div className="emptyState card pad"><Flag size={36}/><h2>Desafio indisponível</h2><p>Este desafio não está disponível para a tua conta.</p><button className="secondary" onClick={closeChallenge}>Voltar</button></div>;
     }
-    return <StaffChallengeDetail challenge={selected} students={data.students} canManage={canManage} onBack={closeChallenge} onEdit={() => setEditing(true)} onReload={reload}/>;
+    return <StaffChallengeDetail challenge={selected} students={data.students} canManage={canManage} canEnroll={canEnroll} onBack={closeChallenge} onEdit={() => setEditing(true)} onReload={reload}/>;
   }
 
   return <>
     <div className="heading"><div><h1>{profileStudent ? `Desafios · ${profileStudent.name}` : 'Desafios'}</h1><p>{currentUser.role === 'aluno' ? 'Regista o teu progresso, acompanha o ranking e supera-te dia após dia.' : profileStudent ? 'Desafios atualmente atribuídos a este aluno.' : 'Cria desafios, atribui alunos e acompanha o ranking no mesmo sistema de login.'}</p></div>{canManage && <button className="primary" onClick={() => setCreating(true)}><Plus size={17}/>Novo desafio</button>}</div>
     <section className="challengeSelectHero"><BrandLogo className="challengeBrand"/><span className="eyebrow">DESAFIOS</span><h2>ESCOLHE O <span>DESAFIO.</span></h2><p>Compromisso, foco e consistência. Uma única conta para toda a plataforma.</p><div className="challengeBenefits"><span><CheckCircle2/>Compromisso</span><span><Target/>Foco</span><span><RefreshCw/>Consistência</span></div></section>
     {error && <div className="errorBanner">{error}</div>}
-    {loading ? <div className="card pad loadingCard"><div className="loader"/><p>A carregar desafios…</p></div> : visible.length ? <div className="challengeChoiceGrid">{visible.map(challenge => <ChallengeCard key={challenge.id} challenge={challenge} onOpen={openChallenge}/>)}</div> : <div className="emptyState card pad"><Flag size={38}/><h2>{currentUser.role === 'aluno' ? 'Sem desafios atribuídos' : 'Ainda não existem desafios'}</h2><p>{currentUser.role === 'aluno' ? 'Quando o estúdio te atribuir um desafio, aparecerá aqui automaticamente.' : 'Cria o primeiro desafio. Já não é necessário um login ou PIN separado.'}</p>{canManage && <button className="primary" onClick={() => setCreating(true)}><Plus size={17}/>Criar primeiro desafio</button>}</div>}
+    {loading ? <div className="card pad loadingCard"><div className="loader"/><p>A carregar desafios…</p></div> : visible.length ? <div className="challengeChoiceGrid">{visible.map(challenge => <ChallengeCard key={challenge.id} challenge={challenge} onOpen={openChallenge} joined={currentUser.role === 'aluno' ? isJoined(challenge) : undefined}/>)}</div> : <div className="emptyState card pad"><Flag size={38}/><h2>{currentUser.role === 'aluno' ? 'Sem desafios disponíveis' : 'Ainda não existem desafios'}</h2><p>{currentUser.role === 'aluno' ? 'Quando o estúdio lançar um novo desafio, aparecerá aqui para te inscreveres.' : 'Cria o primeiro desafio. Já não é necessário um login ou PIN separado.'}</p>{canManage && <button className="primary" onClick={() => setCreating(true)}><Plus size={17}/>Criar primeiro desafio</button>}</div>}
   </>;
 }
