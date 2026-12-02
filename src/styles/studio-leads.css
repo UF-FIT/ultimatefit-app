@@ -1,0 +1,45 @@
+.studioLeads{display:grid;gap:14px;min-width:0}
+.studioLeadsKpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.studioLeadsKpis>button,.studioLeadsKpis>div{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:13px 14px;border:1px solid var(--line,#2d2e32);border-radius:14px;background:var(--card,#111214);color:inherit;font:inherit;text-align:left}
+.studioLeadsKpis>button{cursor:pointer}
+.studioLeadsKpis>button.active{border-color:var(--y,#ffd908)}
+.studioLeadsKpis strong{font-size:22px;line-height:1.1}
+.studioLeadsKpis span{color:#9a9aa1;font-size:11px;font-weight:650}
+.studioLeadsFilters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:8px;padding:0 18px 14px}
+.studioLeadsFilters select,.studioLeadsSearch{min-height:40px;border:1px solid #37383d;border-radius:10px;background:#080809;color:#f4f4f6;font:inherit;font-size:12px}
+.studioLeadsFilters select{padding:8px 10px;min-width:0}
+.studioLeadsSearch{display:flex;align-items:center;gap:8px;padding:0 10px;color:#8d8d94}
+.studioLeadsSearch input{flex:1;min-width:0;border:0;background:transparent;color:#f4f4f6;font:inherit;outline:none}
+.studioLeads .studioNotice{margin:0 18px 12px}
+.studioLeadsList{display:grid}
+.studioLeadRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid rgba(255,255,255,.09)}
+.studioLeadMain{display:grid;gap:4px;min-width:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.studioLeadName{display:flex;align-items:center;gap:8px;min-width:0}
+.studioLeadName strong{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studioLeadMain small{color:#9a9aa1;font-size:11px}
+.studioLeadMain p{margin:0;color:#c3c3c8;font-size:12px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.studioLeadActions{display:flex;gap:6px}
+.studioLeadActions a.studioIconButton{text-decoration:none}
+.studioLeadStatus{flex:0 0 auto;border-radius:999px;padding:3px 8px;font-size:10px;font-weight:750;background:rgba(255,255,255,.07);color:#b8b8bf}
+.studioLeadStatus.new{background:rgba(255,217,8,.14);color:#f2d747}
+.studioLeadStatus.contacted{background:rgba(96,165,250,.14);color:#93c5fd}
+.studioLeadStatus.trial_scheduled{background:rgba(167,139,250,.15);color:#c4b5fd}
+.studioLeadStatus.follow_up{background:rgba(251,146,60,.14);color:#fdba74}
+.studioLeadStatus.enrolled{background:rgba(56,181,126,.13);color:#7fdbb0}
+.studioLeadStatus.lost{background:rgba(255,255,255,.06);color:#8a8a91}
+.studioLeadFieldset{border:0;margin:0;padding:0;min-width:0}
+.studioFormGrid textarea{width:100%;min-width:0;padding:10px 11px;border:1px solid #37383d;border-radius:10px;background:#080809;color:#f4f4f6;font:inherit;font-size:13px;resize:vertical}
+.studioLeadInterests{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;color:#c7c7cc;font-size:12px;font-weight:650}
+.studioLeadInterests>span{width:100%}
+.studioFormGrid .studioLeadInterests .studioCheckField{padding-top:0}
+.studioModal form>footer .studioDangerButton{margin-right:auto;display:inline-flex;align-items:center;gap:6px;border-color:#5c2a25;color:#ffb5aa}
+@media (max-width:760px){
+ .studioLeadsKpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .studioLeadsKpis>button,.studioLeadsKpis>div{padding:10px 11px}
+ .studioLeadsKpis strong{font-size:18px}
+ .studioLeadsFilters{grid-template-columns:1fr 1fr;padding:0 14px 12px}
+ .studioLeadsSearch{grid-column:1/-1}
+ .studioLeadRow{grid-template-columns:1fr;padding:12px 14px}
+ .studioLeadActions{justify-content:flex-start}
+ .studioLeads .studioNotice{margin:0 14px 12px}
+}
