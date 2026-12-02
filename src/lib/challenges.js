@@ -124,3 +124,39 @@ export async function fetchChallengeLeaderboard(challengeId) {
   if (error) throw error;
   return data || [];
 }
+
+export async function fetchChallengeParticipantCounts() {
+  const { data, error } = await supabase.rpc('challenge_participant_counts');
+  if (error) return {};
+  return Object.fromEntries((data || []).map(row => [row.challenge_id, Number(row.participants || 0)]));
+}
+
+// Separadores da lista da equipa.
+export function challengeTab(status) {
+  if (status === 'active') return 'active';
+  if (status === 'draft') return 'draft';
+  return 'done';
+}
+
+// Posição no calendário do desafio: antes, durante (dia N de M) ou depois.
+export function challengeTimeline(challenge, today) {
+  const total = challengeDays(challenge);
+  if (!total) return { phase: 'unknown', total: 0, day: 0, percent: 0, label: '' };
+  const start = new Date(`${challenge.start_date}T12:00:00Z`);
+  const end = new Date(`${challenge.end_date}T12:00:00Z`);
+  const now = new Date(`${today}T12:00:00Z`);
+  const dayMs = 86400000;
+  if (now < start) {
+    const n = Math.round((start - now) / dayMs);
+    return { phase: 'upcoming', total, day: 0, percent: 0, label: n === 1 ? 'Começa amanhã' : `Começa daqui a ${n} dias` };
+  }
+  if (now > end) {
+    const n = Math.round((now - end) / dayMs);
+    const months = Math.floor(n / 30);
+    const label = n === 1 ? 'Terminou ontem' : months >= 1 ? `Terminou há ${months} ${months === 1 ? 'mês' : 'meses'}` : `Terminou há ${n} dias`;
+    return { phase: 'ended', total, day: total, percent: 100, label };
+  }
+  const day = Math.round((now - start) / dayMs) + 1;
+  const left = total - day;
+  return { phase: 'running', total, day, percent: Math.round((day / total) * 100), label: left === 0 ? 'Último dia' : left === 1 ? 'Falta 1 dia' : `Faltam ${left} dias` };
+}

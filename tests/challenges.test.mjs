@@ -30,3 +30,21 @@ test('a inscrição autónoma só aceita o próprio aluno e desafios ativos', ()
   assert.match(sql, /target_end < current_date/);
   assert.match(sql, /revoke all on function public\.join_challenge\(uuid\) from public, anon/);
 });
+
+const extra = loadPure('src/lib/challenges.js', ['challengeTab', 'challengeTimeline']);
+
+test('separadores: ativos, concluídos (inclui arquivados) e rascunhos', () => {
+  assert.equal(extra.challengeTab('active'), 'active');
+  assert.equal(extra.challengeTab('draft'), 'draft');
+  assert.equal(extra.challengeTab('completed'), 'done');
+  assert.equal(extra.challengeTab('archived'), 'done');
+});
+
+test('linha temporal do desafio', () => {
+  const c = {start_date: '2026-12-01', end_date: '2026-12-30'};
+  assert.equal(extra.challengeTimeline(c, '2026-11-29').label, 'Começa daqui a 2 dias');
+  const running = extra.challengeTimeline(c, '2026-12-12');
+  assert.equal(running.phase, 'running'); assert.equal(running.day, 12); assert.equal(running.label, 'Faltam 18 dias');
+  assert.equal(extra.challengeTimeline(c, '2026-12-30').label, 'Último dia');
+  assert.equal(extra.challengeTimeline({start_date: '2026-08-07', end_date: '2026-08-31'}, '2026-12-02').label, 'Terminou há 3 meses');
+});

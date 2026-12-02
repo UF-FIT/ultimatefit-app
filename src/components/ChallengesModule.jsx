@@ -1,15 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft, CalendarDays, CheckCircle2, Flag, Medal, Pencil, Plus, RefreshCw,
+  ArrowLeft, CalendarDays, CheckCircle2, ChevronRight, Copy, Flag, Medal, Pencil, Plus, RefreshCw,
   Save, Target, Trophy, Users,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
-import BrandLogo from './BrandLogo';
 import {
   canManageChallengeParticipants, challengeDays, challengeProgress, challengeStatusLabel,
-  fetchChallengeLeaderboard, fetchChallengeRecords, fetchChallenges, joinChallenge,
+  challengeTab, challengeTimeline, fetchChallengeLeaderboard, fetchChallengeParticipantCounts,
+  fetchChallengeRecords, fetchChallenges, joinChallenge,
   saveChallenge, saveChallengeRecord, setChallengeParticipants,
 } from '../lib/challenges';
+import '../styles/challenges-v2.css';
 
 function fmtDate(value) {
   if (!value) return '—';
@@ -29,16 +30,172 @@ function buildDates(start, end) {
 }
 function tone(status) { return status === 'active' ? 'green' : status === 'draft' ? 'yellow' : 'gray'; }
 
-function ChallengeCard({ challenge, onOpen, joined }) {
-  const count = (challenge.challenge_participants || []).filter(item => item.status === 'active').length;
-  const studentBadge = joined === true ? <span className="badge green">Inscrito</span> : joined === false ? <span className="badge yellow">Aceitar desafio</span> : null;
-  return <article className="challengeChoiceCard" onClick={() => onOpen(challenge.id)}>
-    <div className="challengeChoiceTop"><span className={`badge ${tone(challenge.status)}`}>{challengeStatusLabel(challenge.status)}</span>{studentBadge}<Flag size={22}/></div>
-    <h2>{challenge.title}</h2>
-    <p>{challenge.description || 'Desafio do estúdio.'}</p>
-    <div className="challengeChoiceMeta"><span><CalendarDays size={15}/>{fmtDate(challenge.start_date)} → {fmtDate(challenge.end_date)}</span><span><Target size={15}/>{Number(challenge.target_total).toLocaleString('pt-PT')} {challenge.unit}</span></div>
-    <div className="challengeChoiceFooter"><span>{challengeDays(challenge)} dias</span><span>{count} participante{count === 1 ? '' : 's'}</span></div>
+function todayLisbon() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+function shortDate(value) {
+  if (!value) return '—';
+  return new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: '2-digit' }).format(new Date(`${value}T12:00:00`));
+}
+function num(value) { return Number(value || 0).toLocaleString('pt-PT'); }
+function plural(n, one, many) { return `${n} ${n === 1 ? one : many}`; }
+const tagTone = { active: 'isActive', draft: 'isDraft', completed: '', archived: '' };
+
+function ChallengeStrip() {
+  return <section className="ufChStrip" aria-label="Aceita o desafio">
+    <strong>ACEITA O <span>DESAFIO.</span></strong>
+    <div><i><CheckCircle2/>Compromisso</i><i><Target/>Foco</i><i><RefreshCw/>Consistência</i></div>
+  </section>;
+}
+
+function ChallengeMeta({ challenge }) {
+  return <div className="ufChMeta">
+    <span><Target/>{num(challenge.target_total)} {challenge.unit}{challenge.daily_target != null ? ` · ${num(challenge.daily_target)}/dia` : ''}</span>
+    <span><CalendarDays/>{shortDate(challenge.start_date)} → {shortDate(challenge.end_date)} · {challengeDays(challenge)} dias</span>
+  </div>;
+}
+
+function StaffCard({ challenge, count, today, canManage, onOpen, onDuplicate }) {
+  const timeline = challengeTimeline(challenge, today);
+  return <article className="ufChCard">
+    <button type="button" className="ufChCardMain" onClick={() => onOpen(challenge.id)}>
+      <div className="ufChCardTop"><span className={`ufChTag ${tagTone[challenge.status] || ''}`}>{challengeStatusLabel(challenge.status)}</span><ChevronRight/></div>
+      <h3>{challenge.title}</h3>
+      <ChallengeMeta challenge={challenge}/>
+      <div className="ufChBar" aria-hidden="true"><i style={{ width: `${timeline.percent}%` }}/></div>
+      <div className="ufChFoot"><span>{timeline.phase === 'running' ? `Dia ${timeline.day} de ${timeline.total} · ${timeline.label}` : timeline.label}</span><span>{plural(count, 'participante', 'participantes')}</span></div>
+    </button>
+    <div className="ufChActions">
+      <button type="button" className="secondary" onClick={() => onOpen(challenge.id)}><Trophy size={15}/>Ver ranking</button>
+      {canManage && <button type="button" className="secondary" onClick={() => onDuplicate(challenge)}><Copy size={15}/>Duplicar</button>}
+    </div>
   </article>;
+}
+
+function StaffChallengeList({ challenges, counts, canManage, title, subtitle, onOpen, onCreate, onDuplicate }) {
+  const today = todayLisbon();
+  const groups = useMemo(() => {
+    const g = { active: [], done: [], draft: [] };
+    challenges.forEach(c => g[challengeTab(c.status)].push(c));
+    return g;
+  }, [challenges]);
+  const [tab, setTab] = useState(() => groups.active.length ? 'active' : groups.done.length ? 'done' : 'active');
+  const enrolled = groups.active.reduce((sum, c) => sum + (counts[c.id] || 0), 0);
+  const list = groups[tab];
+  const tabs = [['active', 'Ativos'], ['done', 'Concluídos'], ['draft', 'Rascunhos']];
+  return <div className="ufCh">
+    <header className="ufChHead"><div><h1>{title}</h1><p>{subtitle}</p></div>{canManage && <button type="button" className="primary" onClick={onCreate}><Plus size={16}/>Novo</button>}</header>
+    <ChallengeStrip/>
+    <div className="ufChStats">
+      <div className="isHighlight"><b>{groups.active.length}</b><span>Ativos</span></div>
+      <div><b>{enrolled}</b><span>Inscritos</span></div>
+      <div><b>{groups.done.length}</b><span>Concluídos</span></div>
+    </div>
+    <div className="ufChTabs" role="tablist">{tabs.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? 'isOn' : ''} onClick={() => setTab(key)}>{label}<em>{groups[key].length}</em></button>)}</div>
+    {list.length
+      ? <div className="ufChList">{list.map(c => <StaffCard key={c.id} challenge={c} count={counts[c.id] ?? (c.challenge_participants || []).filter(p => p.status === 'active').length} today={today} canManage={canManage} onOpen={onOpen} onDuplicate={onDuplicate}/>)}</div>
+      : <div className="ufChEmpty"><b>{tab === 'active' ? 'Sem desafios ativos' : tab === 'draft' ? 'Sem rascunhos' : 'Ainda não há desafios concluídos'}</b><span>{tab === 'active' ? 'Lança um desafio e os alunos podem aceitá-lo na app.' : tab === 'draft' ? 'Os desafios em preparação aparecem aqui antes de serem ativados.' : 'Os desafios terminados ficam aqui com o ranking final.'}</span></div>}
+    {canManage && tab !== 'done' && <button type="button" className="primary ufChFull" onClick={onCreate}><Plus size={16}/>Criar desafio</button>}
+  </div>;
+}
+
+function useChallengeStanding(challenge, participant, studentId) {
+  const [state, setState] = useState({ records: [], leaderboard: [], loaded: false });
+  async function load() {
+    const [records, leaderboard] = await Promise.all([
+      participant ? fetchChallengeRecords(participant.id) : Promise.resolve([]),
+      fetchChallengeLeaderboard(challenge.id).catch(() => []),
+    ]);
+    setState({ records, leaderboard, loaded: true });
+  }
+  useEffect(() => { load().catch(() => setState(s => ({ ...s, loaded: true }))); }, [challenge.id, participant?.id]);
+  const index = state.leaderboard.findIndex(row => row.student_id === studentId);
+  const mine = index >= 0 ? state.leaderboard[index] : null;
+  const total = mine ? Number(mine.total_value || 0) : state.records.reduce((sum, r) => sum + Number(r.value || 0), 0);
+  return { ...state, total, rank: index >= 0 ? index + 1 : null, reload: load };
+}
+
+function MyChallengeCard({ challenge, participant, studentId, count, onOpen }) {
+  const today = todayLisbon();
+  const timeline = challengeTimeline(challenge, today);
+  const standing = useChallengeStanding(challenge, participant, studentId);
+  const todayRecord = standing.records.find(r => r.record_date === today);
+  const [value, setValue] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  useEffect(() => { setValue(todayRecord ? String(todayRecord.value) : ''); }, [todayRecord?.value]);
+  const progress = challengeProgress(standing.total, challenge.target_total);
+  const canRecord = timeline.phase === 'running';
+  async function save(event) {
+    event.preventDefault();
+    setBusy(true); setMessage('');
+    try { await saveChallengeRecord(participant.id, today, value || 0); await standing.reload(); setMessage('Registo de hoje guardado.'); }
+    catch (err) { setMessage(err.message || 'Não foi possível guardar.'); }
+    finally { setBusy(false); }
+  }
+  return <article className="ufChMine">
+    <button type="button" className="ufChCardMain" onClick={() => onOpen(challenge.id)}>
+      <div className="ufChCardTop"><span className="ufChTag isRunning">{timeline.phase === 'running' ? `Em curso · dia ${timeline.day} de ${timeline.total}` : timeline.label}</span><ChevronRight/></div>
+      <h3>{challenge.title}</h3>
+      <div className="ufChScore">
+        <b>{num(standing.total)}<small> / {num(challenge.target_total)}</small></b>
+        <div><b>{standing.rank ? `${standing.rank}.º` : '—'}</b><span>no ranking</span></div>
+      </div>
+      <div className="ufChBar" aria-hidden="true"><i style={{ width: `${progress}%` }}/></div>
+      <div className="ufChFoot"><span>{progress} %{challenge.daily_target != null ? ` · meta de hoje: ${num(challenge.daily_target)}` : ''}</span><span>{plural(count, 'participante', 'participantes')}</span></div>
+    </button>
+    {canRecord && <form className="ufChQuick" onSubmit={save}>
+      <input type="number" inputMode="decimal" min="0" step="0.01" aria-label={`Registo de hoje (${challenge.unit})`} placeholder={`Registo de hoje (${challenge.unit})`} value={value} onChange={e => setValue(e.target.value)}/>
+      <button className="primary" disabled={busy || value === ''}>{busy ? 'A guardar…' : todayRecord ? 'Atualizar' : 'Guardar'}</button>
+    </form>}
+    {message && <p className="ufChMessage" role="status">{message}</p>}
+  </article>;
+}
+
+function AvailableCard({ challenge, count, onOpen, onJoined }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function join() {
+    setBusy(true); setError('');
+    try { await joinChallenge(challenge.id); await onJoined(); }
+    catch (err) { setError(err.message || 'Não foi possível fazer a inscrição.'); setBusy(false); }
+  }
+  return <article className="ufChCard">
+    <button type="button" className="ufChCardMain" onClick={() => onOpen(challenge.id)}>
+      <div className="ufChCardTop"><span className="ufChTag isOpen">Inscrições abertas</span><ChevronRight/></div>
+      <h3>{challenge.title}</h3>
+      <ChallengeMeta challenge={challenge}/>
+      <div className="ufChFoot"><span>{challenge.prize_text ? <><Trophy size={13}/> {challenge.prize_text}</> : 'Desafio do estúdio'}</span><span>{count ? `${count} já ${count === 1 ? 'aceitou' : 'aceitaram'}` : 'Sê o primeiro'}</span></div>
+    </button>
+    {error && <p className="ufChMessage isError" role="alert">{error}</p>}
+    <button type="button" className="primary ufChFull" onClick={join} disabled={busy}><CheckCircle2 size={16}/>{busy ? 'A inscrever…' : 'Aceitar desafio'}</button>
+  </article>;
+}
+
+function FinishedRow({ challenge, participant, studentId, onOpen }) {
+  const standing = useChallengeStanding(challenge, participant, studentId);
+  return <button type="button" className="ufChRow" onClick={() => onOpen(challenge.id)}>
+    <div><b>{challenge.title}</b><span>{challengeStatusLabel(challenge.status)}{standing.rank ? ` · ${standing.rank}.º lugar` : ''} · {num(standing.total)} {challenge.unit}</span></div>
+    <ChevronRight/>
+  </button>;
+}
+
+function StudentChallengeList({ challenges, student, counts, onOpen, onReload }) {
+  const today = todayLisbon();
+  const mine = p => (p.challenge_participants || []).find(x => x.student_id === student.id && x.status === 'active');
+  const running = challenges.filter(c => c.status === 'active' && mine(c));
+  const available = challenges.filter(c => c.status === 'active' && !mine(c) && c.end_date >= today);
+  const finished = challenges.filter(c => c.status === 'completed' && mine(c));
+  return <div className="ufCh">
+    <header className="ufChHead"><div><h1>Desafios</h1><p>Aceita, regista todos os dias e sobe no ranking.</p></div></header>
+    {!running.length && <ChallengeStrip/>}
+    {running.length > 0 && <section><h2 className="ufChSection">{running.length === 1 ? 'O meu desafio' : 'Os meus desafios'}</h2><div className="ufChList">{running.map(c => <MyChallengeCard key={c.id} challenge={c} participant={mine(c)} studentId={student.id} count={counts[c.id] || 0} onOpen={onOpen}/>)}</div></section>}
+    <section><h2 className="ufChSection">Disponíveis para aceitar</h2>
+      {available.length ? <div className="ufChList">{available.map(c => <AvailableCard key={c.id} challenge={c} count={counts[c.id] || 0} onOpen={onOpen} onJoined={onReload}/>)}</div>
+        : <div className="ufChEmpty"><b>{running.length ? 'Já aceitaste todos os desafios ativos' : 'Sem desafios disponíveis'}</b><span>Quando o estúdio lançar um novo desafio, aparece aqui para aceitares.</span></div>}
+    </section>
+    {finished.length > 0 && <section><h2 className="ufChSection">Terminados</h2><div className="ufChRows">{finished.map(c => <FinishedRow key={c.id} challenge={c} participant={mine(c)} studentId={student.id} onOpen={onOpen}/>)}</div></section>}
+  </div>;
 }
 
 function ChallengeForm({ challenge, onCancel, onSaved }) {
@@ -61,7 +218,7 @@ function ChallengeForm({ challenge, onCancel, onSaved }) {
   }
   return <div className="challengeFormPage">
     <button className="backButton" onClick={onCancel}><ArrowLeft size={17}/>Voltar aos desafios</button>
-    <div className="heading"><div><h1>{challenge ? 'Editar desafio' : 'Novo desafio'}</h1><p>O desafio ficará ligado às mesmas contas da aplicação.</p></div></div>
+    <div className="heading"><div><h1>{challenge?.id ? 'Editar desafio' : 'Novo desafio'}</h1><p>O desafio ficará ligado às mesmas contas da aplicação.</p></div></div>
     <form className="card pad challengeForm" onSubmit={submit}>
       {error && <div className="errorBanner wide">{error}</div>}
       <label className="wide">Título *<input name="title" defaultValue={challenge?.title || ''} required/></label>
@@ -192,6 +349,8 @@ export default function ChallengesModule({ context = {}, onNavigate }) {
   const [selectedId, setSelectedId] = useState(context?.challengeId || '');
   const [editing, setEditing] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [duplicate, setDuplicate] = useState(null);
+  const [counts, setCounts] = useState({});
   const canManage = currentUser.role === 'admin';
   const [trainerCanEnroll, setTrainerCanEnroll] = useState(false);
   const canEnroll = canManage || trainerCanEnroll;
@@ -200,7 +359,10 @@ export default function ChallengesModule({ context = {}, onNavigate }) {
 
   async function reload() {
     setLoading(true); setError('');
-    try { setChallenges(await fetchChallenges()); }
+    try {
+      const [rows, totals] = await Promise.all([fetchChallenges(), fetchChallengeParticipantCounts()]);
+      setChallenges(rows); setCounts(totals);
+    }
     catch (err) { setError(err.message || 'Não foi possível carregar os desafios. Confirma a Migração 006.'); }
     finally { setLoading(false); }
   }
@@ -228,7 +390,7 @@ export default function ChallengesModule({ context = {}, onNavigate }) {
   }, [challenges, currentUser.role, student?.id, profileStudent?.id]);
   const selected = visible.find(item => item.id === selectedId) || challenges.find(item => item.id === selectedId);
 
-  if (creating || editing) return <ChallengeForm challenge={editing ? selected : null} onCancel={() => { setCreating(false); setEditing(false); }} onSaved={async saved => { await reload(); setSelectedId(saved.id); setCreating(false); setEditing(false); onNavigate?.('challenges', { challengeId:saved.id }); }}/>;
+  if (creating || editing || duplicate) return <ChallengeForm key={duplicate ? 'dup' : editing ? 'edit' : 'new'} challenge={editing ? selected : duplicate} onCancel={() => { setCreating(false); setEditing(false); setDuplicate(null); }} onSaved={async saved => { await reload(); setSelectedId(saved.id); setCreating(false); setEditing(false); setDuplicate(null); onNavigate?.('challenges', { challengeId:saved.id }); }}/>;
   if (selected) {
     if (currentUser.role === 'aluno') {
       const participant = (selected.challenge_participants || []).find(item => item.student_id === student?.id && item.status === 'active');
@@ -239,10 +401,21 @@ export default function ChallengesModule({ context = {}, onNavigate }) {
     return <StaffChallengeDetail challenge={selected} students={data.students} canManage={canManage} canEnroll={canEnroll} onBack={closeChallenge} onEdit={() => setEditing(true)} onReload={reload}/>;
   }
 
-  return <>
-    <div className="heading"><div><h1>{profileStudent ? `Desafios · ${profileStudent.name}` : 'Desafios'}</h1><p>{currentUser.role === 'aluno' ? 'Regista o teu progresso, acompanha o ranking e supera-te dia após dia.' : profileStudent ? 'Desafios atualmente atribuídos a este aluno.' : 'Cria desafios, atribui alunos e acompanha o ranking no mesmo sistema de login.'}</p></div>{canManage && <button className="primary" onClick={() => setCreating(true)}><Plus size={17}/>Novo desafio</button>}</div>
-    <section className="challengeSelectHero"><BrandLogo className="challengeBrand"/><span className="eyebrow">DESAFIOS</span><h2>ACEITA O <span>DESAFIO.</span></h2><div className="challengeBenefits"><span><CheckCircle2/>Compromisso</span><span><Target/>Foco</span><span><RefreshCw/>Consistência</span></div></section>
-    {error && <div className="errorBanner">{error}</div>}
-    {loading ? <div className="card pad loadingCard"><div className="loader"/><p>A carregar desafios…</p></div> : visible.length ? <div className="challengeChoiceGrid">{visible.map(challenge => <ChallengeCard key={challenge.id} challenge={challenge} onOpen={openChallenge} joined={currentUser.role === 'aluno' ? isJoined(challenge) : undefined}/>)}</div> : <div className="emptyState card pad"><Flag size={38}/><h2>{currentUser.role === 'aluno' ? 'Sem desafios disponíveis' : 'Ainda não existem desafios'}</h2><p>{currentUser.role === 'aluno' ? 'Quando o estúdio lançar um novo desafio, aparecerá aqui para te inscreveres.' : 'Cria o primeiro desafio. Já não é necessário um login ou PIN separado.'}</p>{canManage && <button className="primary" onClick={() => setCreating(true)}><Plus size={17}/>Criar primeiro desafio</button>}</div>}
-  </>;
+  const duplicateFrom = challenge => setDuplicate({
+    title: `${challenge.title} (nova edição)`, description: challenge.description, unit: challenge.unit,
+    target_total: challenge.target_total, daily_target: challenge.daily_target, status: 'draft',
+    prize_text: challenge.prize_text, rules: challenge.rules, start_date: '', end_date: '',
+  });
+
+  if (error) return <div className="ufCh"><header className="ufChHead"><div><h1>Desafios</h1></div></header><div className="errorBanner">{error}</div></div>;
+  if (loading) return <div className="card pad loadingCard"><div className="loader"/><p>A carregar desafios…</p></div>;
+  if (currentUser.role === 'aluno') {
+    if (!student) return <div className="ufChEmpty"><b>Perfil de aluno indisponível</b><span>Fala com o estúdio para ativar a tua conta.</span></div>;
+    return <StudentChallengeList challenges={visible} student={student} counts={counts} onOpen={openChallenge} onReload={reload}/>;
+  }
+  return <StaffChallengeList
+    challenges={visible} counts={counts} canManage={canManage && !profileStudent}
+    title={profileStudent ? `Desafios · ${profileStudent.name}` : 'Desafios'}
+    subtitle={profileStudent ? 'Desafios em que este aluno está inscrito.' : 'Cria, inscreve alunos e acompanha o ranking.'}
+    onOpen={openChallenge} onCreate={() => setCreating(true)} onDuplicate={duplicateFrom}/>;
 }

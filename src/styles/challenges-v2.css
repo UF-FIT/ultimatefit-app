@@ -1,0 +1,105 @@
+/* ULTIMATE FIT — Desafios (layout compacto, equipa e aluno) */
+.ufCh { display: flex; flex-direction: column; gap: 14px; max-width: 1100px; }
+.ufCh section { display: flex; flex-direction: column; gap: 10px; }
+
+/* Cabeçalho */
+.ufChHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ufChHead h1 { margin: 0 !important; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 34px !important; letter-spacing: .04em; line-height: 1 !important; }
+.ufChHead p { margin: 4px 0 0 !important; color: #8b8b93; font-size: 13px !important; line-height: 1.35; }
+.ufChHead .primary { flex: 0 0 auto; width: auto !important; height: auto !important; min-height: 0 !important; padding: 9px 14px !important; font-size: 12px !important; gap: 6px; }
+
+/* Faixa "Aceita o desafio" */
+.ufChStrip { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; background: #0b0b0b; border: 1px solid #1f1f1f; border-left: 3px solid var(--y); }
+.ufChStrip strong { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 22px; letter-spacing: .04em; white-space: nowrap; color: #fff; }
+.ufChStrip strong span { color: var(--y); }
+.ufChStrip > div { display: flex; gap: 14px; }
+.ufChStrip i { font-style: normal; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #a1a1aa; }
+.ufChStrip svg { width: 16px; height: 16px; color: var(--y); flex: 0 0 auto; }
+
+/* Números */
+.ufChStats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ufChStats > div { background: #0b0b0b; border: 1px solid #1f1f1f; padding: 10px 12px; }
+.ufChStats b { display: block; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 30px; line-height: 1; color: #fff; }
+.ufChStats .isHighlight b { color: var(--y); }
+.ufChStats span { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8b8b93; }
+
+/* Separadores */
+.ufChTabs { display: flex; border-bottom: 1px solid #1f1f1f; }
+.ufChTabs button { flex: 1; background: none !important; border: 0 !important; padding: 10px 4px !important; color: #71717a !important; font-size: 13px !important; font-weight: 700; box-shadow: none; cursor: pointer; }
+.ufChTabs button em { font-style: normal; margin-left: 5px; color: #52525b; }
+.ufChTabs button.isOn { color: #fff !important; box-shadow: inset 0 -2px 0 var(--y); }
+.ufChTabs button.isOn em { color: var(--y); }
+
+/* Listas e cartões */
+.ufChList { display: grid; gap: 10px; }
+@media (min-width: 900px) { .ufChList { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ufChCard, .ufChMine { display: flex; flex-direction: column; gap: 10px; background: #0b0b0b; border: 1px solid #1f1f1f; padding: 12px; }
+.ufChMine { border-color: var(--y); }
+.ufChCardMain { all: unset; display: flex; flex-direction: column; gap: 6px; cursor: pointer; min-width: 0; }
+.ufChCardMain:focus-visible { outline: 2px solid var(--y); outline-offset: 4px; }
+.ufChCardTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ufChCardTop > svg { width: 18px; height: 18px; color: #52525b; flex: 0 0 auto; }
+.ufChCard h3, .ufChMine h3 { margin: 0; font-size: 16px; font-weight: 800; line-height: 1.25; color: #fff; }
+
+.ufChTag { display: inline-block; padding: 3px 7px; border: 1px solid #333; color: #a1a1aa; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.ufChTag.isActive, .ufChTag.isOpen { border-color: rgba(74, 222, 128, .45); color: #4ade80; }
+.ufChTag.isDraft, .ufChTag.isRunning { border-color: rgba(250, 204, 21, .5); color: var(--y); }
+
+.ufChMeta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: #8b8b93; }
+.ufChMeta span { display: inline-flex; align-items: center; gap: 5px; }
+.ufChMeta svg { width: 13px; height: 13px; color: var(--y); flex: 0 0 auto; }
+
+.ufChBar { height: 5px; background: #1f1f1f; margin-top: 4px; }
+.ufChBar i { display: block; height: 100%; background: var(--y); }
+.ufChFoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: #a1a1aa; }
+.ufChFoot span:first-child { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+
+.ufChActions { display: flex; gap: 6px; }
+.ufChActions .secondary { flex: 1; justify-content: center; padding: 8px !important; font-size: 11px !important; gap: 6px; }
+
+.ufChScore { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 2px; }
+.ufChScore > b { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 36px; line-height: 1; color: #fff; }
+.ufChScore > b small { font-size: 18px; color: #8b8b93; }
+.ufChScore > div { text-align: right; }
+.ufChScore > div b { display: block; font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 30px; line-height: 1; color: var(--y); }
+.ufChScore > div span { font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #8b8b93; }
+
+.ufChQuick { display: flex; gap: 6px; }
+.ufChQuick input { flex: 1; min-width: 0; background: #111 !important; border: 1px solid #2a2a2a !important; color: #fff; padding: 10px 11px; font-size: 14px; }
+.ufChQuick .primary { flex: 0 0 auto; padding: 0 16px !important; font-size: 12px !important; }
+
+.ufChFull { width: 100% !important; justify-content: center; padding: 12px !important; font-size: 13px !important; }
+.ufChMessage { margin: 0; font-size: 12px; color: #4ade80; }
+.ufChMessage.isError { color: #ff8585; }
+
+.ufChSection { margin: 4px 0 0 !important; font-family: Montserrat, sans-serif !important; font-size: 10px !important; font-weight: 800 !important; letter-spacing: .16em; text-transform: uppercase; color: #6b7280 !important; }
+
+.ufChEmpty { border: 1px dashed #2a2a2a; padding: 16px; text-align: center; display: flex; flex-direction: column; gap: 4px; }
+.ufChEmpty b { font-size: 14px; color: #fff; }
+.ufChEmpty span { font-size: 12px; color: #8b8b93; }
+
+.ufChRows { display: grid; gap: 6px; }
+.ufChRow { all: unset; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: #0b0b0b; border: 1px solid #1f1f1f; cursor: pointer; }
+.ufChRow b { display: block; font-size: 13px; color: #fff; }
+.ufChRow span { font-size: 12px; color: #8b8b93; }
+.ufChRow svg { width: 18px; height: 18px; color: #52525b; flex: 0 0 auto; }
+
+/* Telemóvel */
+@media (max-width: 760px) {
+  .ufCh { gap: 12px; }
+  .ufChHead h1 { font-size: 30px !important; }
+  .ufChHead p { font-size: 11px !important; }
+  .ufChStrip { padding: 9px 10px; }
+  .ufChStrip strong { font-size: 18px; }
+  .ufChStrip > div { gap: 8px; }
+  .ufChStrip i { flex-direction: column; gap: 2px; font-size: 8px; letter-spacing: .03em; }
+  .ufChStrip svg { width: 15px; height: 15px; }
+  .ufChStats b { font-size: 26px; }
+  .ufChCard h3, .ufChMine h3 { font-size: 15px; }
+}
+@media (max-width: 360px) {
+  .ufChStrip > div { display: none; }
+}
+.ufChCardMain:hover, .ufChRow:hover { color: inherit !important; border-color: inherit; }
+.ufChCard:hover, .ufChRow:hover { border-color: #2f2f2f; }
+.ufChMine:hover { border-color: var(--y); }
