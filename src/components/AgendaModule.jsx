@@ -118,7 +118,7 @@ function DeleteSessionDialog({session,members,participants,kindLabel,onClose,onS
 function AttendanceActions({row,name,onMore,onSaved}){
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  async function markPresent(){
-  if(busy||row.status==='present')return;
+  if(busy||row.status!=='booked'&&row.status)return;
   setBusy(true);setError('');
   try{
    await agendaRpc('pt_mark_attendance',{p_session:row.session_id,p_student:row.student_id,p_status:'present',p_deduct:row.pack_id?null:false,p_pack:row.pack_id||null,p_version:row.version});
@@ -127,7 +127,10 @@ function AttendanceActions({row,name,onMore,onSaved}){
   finally{setBusy(false);}
  }
  return <div className="ufAgendaAttendanceActions">
-  {row.status==='present'?<span className="ufAgendaAttendanceBadge" role="status">Presente</span>:<button type="button" className="ufAgendaMarkPresent" disabled={busy} aria-label={row.pack_id?`Marcar presença de ${name} e utilizar uma sessão do pack associado`:`Marcar presença de ${name} sem desconto de pack`} title={row.pack_id?'Marca presença e utiliza uma sessão do pack associado.':'Marca presença sem descontar pack.'} onClick={markPresent}>{busy?'A guardar…':'Marcar presença'}</button>}
+  {row.status==='present'?<span className="ufAgendaAttendanceBadge" role="status">Presente</span>
+   :row.status==='absent'?<span className="ufAgendaAttendanceBadge isAbsent" role="status">Faltou</span>
+   :row.status==='cancelled'?<span className="ufAgendaAttendanceBadge isCancelled" role="status">Cancelada</span>
+   :<button type="button" className="ufAgendaMarkPresent" disabled={busy} aria-label={row.pack_id?`Marcar presença de ${name} e utilizar uma sessão do pack associado`:`Marcar presença de ${name} sem desconto de pack`} title={row.pack_id?'Marca presença e utiliza uma sessão do pack associado.':'Marca presença sem descontar pack.'} onClick={markPresent}>{busy?'A guardar…':'Marcar presença'}</button>}
   <button type="button" className="ufAgendaAttendanceMore" disabled={busy} aria-label={`Outras opções de presença para ${name}`} onClick={onMore}>Opções</button>
   {error&&<small className="ufAgendaAttendanceError" role="alert">{error}</small>}
  </div>;

@@ -82,3 +82,7 @@
 .ufAgendaDeleteConfirm{background:#4a1d1d!important;border-color:#a44848!important;color:#fff!important;font-weight:700}
 .ufAgendaDeleteBlocked{padding:10px 12px;border-left:3px solid #ef7070;border-radius:0;background:rgba(239,112,112,.08);color:#ffb3b3}
 @media(max-width:760px){.ufAgendaSessionActions{gap:5px}.ufAgendaSessionActions button{padding:8px 7px;font-size:11px}}
+.ufAgendaAttendanceActions .ufAgendaAttendanceBadge.isAbsent{border-color:rgba(255,133,133,.45);color:#ff8585}
+.ufAgendaAttendanceActions .ufAgendaAttendanceBadge.isCancelled{border-color:rgba(255,255,255,.18);color:#a1a1aa}
+.ufAgendaDayTitle,.ufAgendaRange{text-transform:none!important}
+.ufAgendaDayTitle::first-letter,.ufAgendaRange::first-letter{text-transform:uppercase}
