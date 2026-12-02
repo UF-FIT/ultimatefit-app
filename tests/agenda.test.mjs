@@ -29,3 +29,15 @@ test('a semana começa à segunda-feira', () => {
   assert.equal(monday('2026-12-06'), '2026-11-30'); // domingo
   assert.equal(monday('2026-11-30'), '2026-11-30'); // segunda
 });
+
+const more = loadPure('src/lib/agenda.js', ['pastDateWarning', 'savedSessionMessage']);
+
+test('a confirmação diz em que dia e hora ficou a sessão', () => {
+  assert.equal(more.savedSessionMessage('2026-11-03T11:00'), 'Sessão guardada para terça-feira, 3 de novembro às 11:00.');
+});
+
+test('aviso quando a data escolhida ficou bem para trás', () => {
+  assert.match(more.pastDateWarning('2026-11-03', '2026-12-02'), /há 29 dias/);
+  assert.equal(more.pastDateWarning('2026-11-30', '2026-12-02'), '');
+  assert.equal(more.pastDateWarning('2026-12-10', '2026-12-02'), '');
+});

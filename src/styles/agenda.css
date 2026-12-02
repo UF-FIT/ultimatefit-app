@@ -89,3 +89,4 @@
 /* Botão "Marcar presença" do mesmo tamanho que os restantes */
 .ufAgendaAttendanceActions{flex:0 0 auto!important}
 .ufAgendaAttendanceActions .ufAgendaMarkPresent{flex:0 0 auto!important;width:auto!important;padding:8px 12px}
+.ufAgendaDateWarning{display:block;margin-top:6px;color:#ff8585;font-size:12px;font-weight:600;line-height:1.35}
