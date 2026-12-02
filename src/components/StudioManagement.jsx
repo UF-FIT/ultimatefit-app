@@ -4,6 +4,7 @@ import {useApp} from '../contexts/AppContext';
 import {cents,money,today} from '../lib/payments';
 import {loadStudioMonth,loadStudioHistory,loadStudioYearSummary,saveStudioMember,saveStudioFinancialRecord,saveStudioRecurringItem,saveStudioProfitSettings,saveStudioWithdrawal,setStudioChargePaid,setStudioFinancialRecordPaid,setStudioRecurringActive} from '../lib/studio';
 import '../styles/studio-management.css';
+const StudioLeads=React.lazy(()=>import('./StudioLeads'));
 
 const incomeCategories=[['trainer_rent','Mensalidade de professor'],['other_income','Outro rendimento']];
 const expenseCategories=[['rent','Renda'],['electricity','Eletricidade'],['water','Água'],['advertising','Publicidade e redes sociais'],['salary','Ordenado de professor'],['internet','Internet e telefone'],['cleaning','Limpeza'],['insurance','Seguro'],['accounting','Contabilidade'],['maintenance','Manutenção e equipamento'],['fees','Comissões bancárias'],['software','Software e serviços'],['other_expense','Outra despesa']];
@@ -114,12 +115,12 @@ export default function StudioManagement(){
   ?records.filter(row=>row.direction==='expense'&&row.status==='pending').length
   :(annual.pendingExpensesCount||0);
  const selectedMonthLabel=monthLabel(month);
- const tabLabels=[['overview','Visão Geral'],['members','Alunos'],['movements','Movimentos'],['partners','Sócios'],['reports','Relatórios']];
+ const tabLabels=[['overview','Visão Geral'],['members','Alunos'],['movements','Movimentos'],['partners','Sócios'],['reports','Relatórios'],['leads','Leads']];
 
  return <main className="studioManagement">
   <header className="studioHeading studioExecutiveHeading">
-   <div><small>ULTIMATE FIT / FINANCE</small><h1>{tabLabels.find(item=>item[0]===tab)?.[1]||'Visão Geral'}</h1><p>Controlo financeiro do estúdio, separado do treino pessoal.</p></div>
-   {view==='month'&&<div className="studioHeadingActions">
+   <div><small>{tab==='leads'?'ULTIMATE FIT / LEADS':'ULTIMATE FIT / FINANCE'}</small><h1>{tabLabels.find(item=>item[0]===tab)?.[1]||'Visão Geral'}</h1><p>{tab==='leads'?'Pedidos de informação e potenciais alunos do estúdio.':'Controlo financeiro do estúdio, separado do treino pessoal.'}</p></div>
+   {view==='month'&&tab!=='leads'&&<div className="studioHeadingActions">
     <button type="button" onClick={()=>setDialog({type:'member'})}><Plus size={16}/> Aluno</button>
     <button className="primary" type="button" onClick={()=>setDialog({type:'finance'})}><Plus size={16}/> Novo registo</button>
     <button type="button" onClick={()=>setDialog({type:'withdrawal'})}><Plus size={16}/> Levantamento</button>
@@ -128,6 +129,7 @@ export default function StudioManagement(){
   <nav className="studioTabs" role="tablist" aria-label="Secções da Gestão do Estúdio">
    {tabLabels.map(([key,label])=><button key={key} type="button" role="tab" aria-selected={tab===key} className={tab===key?'active':''} onClick={()=>setTab(key)}>{label}</button>)}
   </nav>
+  {tab==='leads'?<React.Suspense fallback={<div className="studioLoading"><span className="studioSpinner"/><p>A carregar leads…</p></div>}><StudioLeads readOnly={isReadOnlyPreview}/></React.Suspense>:<>
   <div className="studioToolbar">
    <div className="studioViewSwitch" role="group" aria-label="Período de análise">
     <button type="button" className={view==='month'?'active':''} onClick={()=>setView('month')}>Mês</button>
@@ -185,6 +187,7 @@ export default function StudioManagement(){
     <p>A gestão de alunos, movimentos e sócios é apresentada por mês. A visão anual continua disponível em Visão Geral e Relatórios.</p>
     <button type="button" onClick={()=>setView('month')}>Abrir o mês selecionado</button>
    </Card>}
+  </>}
   </>}
   {dialog?.type==='member'&&<MemberDialog member={dialog.member} month={month} onClose={()=>setDialog(null)} onSave={async values=>{await saveStudioMember(profileId,values);saved(dialog.member?'Inscrição atualizada.':'Aluno de Pilates adicionado.');}}/>}
   {dialog?.type==='finance'&&<FinanceDialog month={month} profitSettings={profitSettings} record={dialog.record} template={dialog.template} recurring={dialog.recurring} onClose={()=>setDialog(null)} onSave={async values=>{if(values.isRecurring)await saveStudioRecurringItem(profileId,values);else await saveStudioFinancialRecord(profileId,values);saved(values.isRecurring?(dialog.template?'Regra mensal atualizada.':'Registo mensal criado.'):(dialog.record?'Movimento atualizado.':'Movimento adicionado.'));}}/>}
