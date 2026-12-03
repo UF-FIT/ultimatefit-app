@@ -8,9 +8,9 @@ function ensureStyles() {
   style.id = 'uf-training-presentation-styles';
   style.textContent = `
     .ufAccordionHeader{cursor:pointer!important;position:relative!important;padding-right:48px!important;user-select:none}
-    .ufAccordionHeader:focus-visible{outline:2px solid var(--y);outline-offset:3px;border-radius:8px}
-    .ufAccordionChevron{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:1px solid #2a2a2e;border-radius:8px;background:#0b0b0d;color:#fff;display:grid;place-items:center;font-size:22px;line-height:1;transition:transform .18s ease,border-color .18s ease,color .18s ease;pointer-events:none}
-    .ufAccordionHeader[aria-expanded="true"] .ufAccordionChevron{transform:translateY(-50%) rotate(90deg);border-color:rgba(255,217,8,.42);color:var(--y)}
+    .ufAccordionHeader:focus-visible{outline:2px solid var(--y);outline-offset:3px;border-radius:0}
+    .ufAccordionChevron{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:1px solid #2a2a2e;border-radius:0;background:#0b0b0d;color:#fff;display:grid;place-items:center;font-size:22px;line-height:1;transition:transform .18s ease,border-color .18s ease,color .18s ease;pointer-events:none}
+    .ufAccordionHeader[aria-expanded="true"] .ufAccordionChevron{transform:translateY(-50%) rotate(90deg);border-color:rgba(250,204,21,.42);color:var(--y)}
     #uf-load-analytics.ufCollapsed>:not(.ufah),#uf-training-volume-analysis.ufCollapsed>:not(.trainingVolumeHeader){display:none!important}
     #uf-load-analytics.ufCollapsed,#uf-training-volume-analysis.ufCollapsed{padding:0!important;overflow:hidden}
     #uf-load-analytics.ufCollapsed .ufah,#uf-training-volume-analysis.ufCollapsed .trainingVolumeHeader{margin:0!important;padding:16px 18px!important;align-items:center!important}
@@ -22,7 +22,7 @@ function ensureStyles() {
     .trainingSessionView.ufCollapsed .trainingSessionTitle p{display:none!important}
     .trainingSessionView.ufCollapsed .trainingSessionTitle h2{margin-bottom:0!important}
     .ufSessionTags{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
-    .ufSessionTags span{padding:3px 7px;border-radius:999px;background:rgba(255,217,8,.08);border:1px solid rgba(255,217,8,.18);color:#bdb673;font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.025em}
+    .ufSessionTags span{padding:3px 7px;border-radius:0;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.18);color:#bdb673;font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.025em}
     .trainingSessionView:not(.ufCollapsed) .ufSessionTags{display:none}
     .ufLineGraph{display:block!important;height:auto!important;min-height:210px!important;padding:10px 12px 4px!important;overflow:hidden!important}
     .ufLineGraph svg{display:block;width:100%;height:178px;overflow:visible}
@@ -94,7 +94,7 @@ function enhanceLoadGraph() {
   graph.style.removeProperty('--n');
   graph.innerHTML = `
     <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-label="Evolução semanal da carga realizada">
-      <defs><linearGradient id="ufLoadAreaGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffd908" stop-opacity=".28"/><stop offset="100%" stop-color="#ffd908" stop-opacity=".025"/></linearGradient></defs>
+      <defs><linearGradient id="ufLoadAreaGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#facc15" stop-opacity=".28"/><stop offset="100%" stop-color="#facc15" stop-opacity=".025"/></linearGradient></defs>
       <line class="ufBaseline" x1="${padX}" x2="${width-padX}" y1="${plotBottom}" y2="${plotBottom}"/>
       <path class="ufArea" d="${area}"/>
       <path class="ufLine" d="${line}"/>

@@ -143,7 +143,7 @@ function rebuildMobileNavigation() {
   }
 
   const preferredPrimary = isProfessional
-    ? ['dashboard', 'alunos', 'planos de treino', 'nutrição']
+    ? ['dashboard', 'alunos', 'agenda', 'planos de treino', 'nutrição']
     : assessmentMenuOnly ? ['treino', 'nutrição', 'desafios', 'atividades'] : ['treino', 'avaliações', 'nutrição', 'desafios'];
   const primarySources = preferredPrimary
     .map((label) => primaryAvailable.find((button) => normalizeLabel(button.textContent) === label))

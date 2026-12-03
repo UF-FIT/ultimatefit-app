@@ -1,0 +1,177 @@
+/*
+  ULTIMATE FIT — alinhamento visual com ultimatefit.pt
+  Preto puro, amarelo #facc15, cantos retos e Bebas Neue em maiúsculas.
+  Carregado em último lugar para prevalecer sobre os estilos anteriores.
+*/
+
+:root {
+  --y: #facc15;
+  --bg: #000;
+  --card: #0a0a0a;
+  --card2: #111;
+  --line: rgba(255, 255, 255, .08);
+}
+
+html, body {
+  background: #000 !important;
+}
+
+::selection { background: var(--y); color: #000; }
+
+/* Barra de deslocamento discreta */
+* { scrollbar-color: #2a2a2a #000; scrollbar-width: thin; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: #000; }
+*::-webkit-scrollbar-thumb { background: #2a2a2a; }
+*::-webkit-scrollbar-thumb:hover { background: #3a3a3a; }
+
+/* ---------- Menu lateral ---------- */
+.sidebar {
+  background: #000 !important;
+  border-right: 1px solid #1a1a1a !important;
+}
+
+.navList { gap: 2px !important; margin-top: 34px !important; }
+
+.navList button {
+  border-radius: 0 !important;
+  border-left: 3px solid transparent !important;
+  padding: 10px 14px !important;
+  font-family: 'Bebas Neue', sans-serif !important;
+  font-weight: 400 !important;
+  font-size: 19px !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase;
+  line-height: 1.1;
+  color: #d1d5db !important;
+  transition: none;
+}
+
+.navList button svg { width: 18px; height: 18px; flex: 0 0 auto; }
+
+.navList button:hover {
+  background: transparent !important;
+  color: var(--y) !important;
+  border-left-color: var(--y) !important;
+}
+
+.navList button.active,
+.navList button.active:hover {
+  background: var(--y) !important;
+  color: #000 !important;
+  border-left-color: var(--y) !important;
+}
+
+.navList button:focus-visible {
+  outline: 2px solid var(--y);
+  outline-offset: -2px;
+}
+
+/* ---------- Barra superior ---------- */
+.topbar {
+  background: rgba(0, 0, 0, .92) !important;
+  border-bottom: 1px solid #1a1a1a !important;
+}
+
+/* Sem a etiqueta de ambiente, os controlos do utilizador ficam à direita */
+.userTools { margin-left: auto; }
+
+/* ---------- Superfícies ---------- */
+.card,
+.modal {
+  background: #0a0a0a !important;
+  border-color: #1f1f1f !important;
+  box-shadow: none !important;
+}
+
+.overlay { background: rgba(0, 0, 0, .85) !important; }
+
+/* ---------- Botões ---------- */
+.primary,
+.secondary {
+  border-radius: 0 !important;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  font-weight: 800;
+}
+
+.primary { background: var(--y) !important; color: #000 !important; }
+.primary:hover:not(:disabled) { background: #eab308 !important; }
+
+.secondary { background: #111 !important; border: 1px solid #262626 !important; }
+.secondary:hover:not(:disabled) { border-color: var(--y) !important; color: var(--y) !important; }
+
+/* ---------- Campos ---------- */
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--y) !important;
+}
+
+/* ---------- Etiquetas, pills e barras: cantos retos ---------- */
+.badge,
+[class*="Pill"],
+[class*="pill"],
+[class*="Badge"],
+.metricTabs button,
+.profileChips span,
+.uf-scope-toggle,
+.uf-plan-session-tags span,
+.progress,
+.progress span,
+.trainingVolumeBar,
+.trainingVolumeBar span,
+.uf-volume-chart-track,
+.uf-volume-chart-track span,
+.studioComparisonTrack,
+.toggle,
+.toggle span {
+  border-radius: 0 !important;
+}
+
+/* ---------- Navegação inferior (telemóvel) ---------- */
+nav.bottomNav {
+  background: rgba(0, 0, 0, .97) !important;
+  border-top: 1px solid #1a1a1a !important;
+}
+
+nav.bottomNav button.active {
+  color: var(--y) !important;
+  box-shadow: inset 0 2px 0 var(--y);
+}
+
+nav.bottomNav button small {
+  font-family: 'Bebas Neue', sans-serif !important;
+  font-size: 13px !important;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+/* ---------- Secções do menu lateral ---------- */
+.navList { overflow-y: auto; max-height: calc(100vh - 150px); }
+.navList .navSection {
+  margin: 18px 0 4px;
+  padding: 0 14px;
+  font-family: Montserrat, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+.navList .navSection:first-child { margin-top: 0; }
+
+/* ---------- Botões: cantos retos em toda a app ---------- */
+/* Rede de segurança para regras antigas; só os pontos de navegação continuam redondos. */
+button,
+.primary,
+.secondary,
+[role="button"],
+a.button,
+input[type="button"],
+input[type="submit"] {
+  border-radius: 0 !important;
+}
+.ufProgressDots button { border-radius: 50% !important; }
+.pageFallback{min-height:60vh}

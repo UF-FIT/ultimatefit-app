@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, supabaseConfigured } from '../lib/supabase';
+import { clearViewCache } from '../lib/viewCache';
 
 const AuthContext = createContext(null);
 const REMEMBER_ACCESS_KEY = 'ultimatefit-remember-access';
@@ -189,6 +190,7 @@ export function AuthProvider({ children }) {
     if (!supabase) return;
     await supabase.auth.signOut();
     try { window.sessionStorage.removeItem(TEMP_SESSION_KEY); } catch { /* Ignore. */ }
+    clearViewCache();
     profileRef.current = null;
     setProfile(null);
     setRecoveryMode(false);

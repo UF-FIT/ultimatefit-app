@@ -36,6 +36,7 @@ import './styles/email-communications.css';
 import './styles/backoffice-email-communications.css';
 import './styles/mobile-visual-scale.css';
 import './styles/mobile-sections-scale.css';
+import './styles/brand-site-alignment.css';
 import './lib/studentDirectoryCardEnhancer';
 import { startDashboardAttentionEnhancer } from './lib/dashboardAttentionEnhancer';
 import { startTrainingVolumeEnhancer } from './lib/trainingVolumeEnhancer';
@@ -47,7 +48,6 @@ import { startMobileStudentDashboardEnhancer } from './lib/mobileStudentDashboar
 import { startMobileStudentAssessmentEnhancer } from './lib/mobileStudentAssessmentEnhancer';
 import { startStudentProfilePageCleaner } from './lib/studentProfilePageCleaner';
 import { startStudentProfileActionsEnhancer } from './lib/studentProfileActionsEnhancer';
-import { startChallengeHeroCopyEnhancer } from './lib/challengeHeroCopyEnhancer';
 import { startMobileWhatsAppNavigationEnhancer } from './lib/mobileWhatsAppNavigationEnhancer';
 import { startAssessmentParqEnhancer } from './lib/assessmentParqEnhancer';
 import { startProfessionalStudentProfileMobileEnhancer } from './lib/professionalStudentProfileMobileEnhancer';
@@ -139,7 +139,6 @@ if (entryPath) {
   startMobileStudentAssessmentEnhancer();
   startStudentProfilePageCleaner();
   startStudentProfileActionsEnhancer();
-  startChallengeHeroCopyEnhancer();
   startMobileWhatsAppNavigationEnhancer();
   startAssessmentParqEnhancer();
   startProfessionalStudentProfileMobileEnhancer();

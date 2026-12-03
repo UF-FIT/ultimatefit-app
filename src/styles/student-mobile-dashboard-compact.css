@@ -9,14 +9,14 @@
     gap: 14px 16px !important;
     padding: 18px !important;
     text-align: left !important;
-    border-radius: 10px !important;
+    border-radius: 0 !important;
   }
 
   .studentSelfProfilePage .studentSelfHero.profileHeroV2 > .studentPhoto.large {
     grid-area: photo !important;
     width: 80px !important;
     height: 80px !important;
-    border-radius: 16px !important;
+    border-radius: 0 !important;
     align-self: start !important;
   }
 
@@ -69,7 +69,7 @@
     align-items: center !important;
     justify-content: center !important;
     gap: 8px !important;
-    border-radius: 7px !important;
+    border-radius: 0 !important;
     font-size: 12px !important;
     line-height: 1.15 !important;
     text-align: left !important;

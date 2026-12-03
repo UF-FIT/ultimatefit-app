@@ -38,7 +38,7 @@ function StudentCreatedDialog({ message, onClose }) {
   return <dialog ref={dialogRef} className="modal" aria-labelledby="student-created-title"
     onCancel={onClose}
     style={{ width:'min(420px, calc(100% - 32px))', maxHeight:'85dvh', margin:'auto', color:'#fff', textAlign:'center', boxShadow:'0 24px 80px #000b' }}>
-    <CheckCircle2 size={38} aria-hidden="true" style={{ color:'#ffd908', marginBottom:12 }}/>
+    <CheckCircle2 size={38} aria-hidden="true" style={{ color:'#facc15', marginBottom:12 }}/>
     <h2 id="student-created-title" style={{ fontSize:22, lineHeight:1.25 }}>Aluno criado com sucesso</h2>
     {message && <p style={{ fontSize:14, overflowWrap:'anywhere' }}>{message}</p>}
     <button type="button" className="primary full" autoFocus onClick={onClose} style={{ marginTop:12, minHeight:44 }}>OK</button>
@@ -202,7 +202,7 @@ function ProfileSummaryChart({ assessments = [] }) {
     .slice(-5);
   return <section className="profileChart card">
     <div className="profileChartHeader"><div><span className="eyebrow">EVOLUÇÃO</span><h3>Últimas 5 avaliações</h3><p>Peso e cintura em leitura rápida. A área de Avaliação Física permite comparar as restantes métricas.</p></div><Activity size={24}/></div>
-    {rows.length ? <><div className="profileChartLegend"><span><i className="weightDot"/>Peso</span><span><i className="waistDot"/>Cintura</span></div><ResponsiveContainer width="100%" height={230}><LineChart data={rows}><XAxis dataKey="date" tick={{ fill: '#777', fontSize: 11 }} /><YAxis tick={{ fill: '#777', fontSize: 11 }} /><Tooltip contentStyle={{ background: '#111', border: '1px solid #333' }} /><Line type="monotone" dataKey="weight" name="Peso" stroke="#ffd908" strokeWidth={3} connectNulls /><Line type="monotone" dataKey="waist" name="Cintura" stroke="#aaa" strokeWidth={2} connectNulls /></LineChart></ResponsiveContainer></> : <div className="emptyChart"><Activity size={30}/><b>Sem avaliações publicadas</b><span>A evolução aparecerá aqui após as primeiras avaliações.</span></div>}
+    {rows.length ? <><div className="profileChartLegend"><span><i className="weightDot"/>Peso</span><span><i className="waistDot"/>Cintura</span></div><ResponsiveContainer width="100%" height={230}><LineChart data={rows}><XAxis dataKey="date" tick={{ fill: '#777', fontSize: 11 }} /><YAxis tick={{ fill: '#777', fontSize: 11 }} /><Tooltip contentStyle={{ background: '#111', border: '1px solid #333' }} /><Line type="monotone" dataKey="weight" name="Peso" stroke="#facc15" strokeWidth={3} connectNulls /><Line type="monotone" dataKey="waist" name="Cintura" stroke="#aaa" strokeWidth={2} connectNulls /></LineChart></ResponsiveContainer></> : <div className="emptyChart"><Activity size={30}/><b>Sem avaliações publicadas</b><span>A evolução aparecerá aqui após as primeiras avaliações.</span></div>}
   </section>;
 }
 

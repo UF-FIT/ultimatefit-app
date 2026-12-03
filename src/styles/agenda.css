@@ -1,4 +1,4 @@
-.ufAgendaToolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0}.ufAgendaToolbar>span{font-size:13px;flex:1}.ufAgendaDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.ufAgendaDays button{display:flex;align-items:center;flex-direction:column;padding:8px 2px;gap:3px;background:transparent}.ufAgendaDays button[aria-pressed=true]{background:#ffdd00;color:#111}.ufAgendaDays strong{font-size:20px}.ufAgendaDays small{font-size:11px}.ufAgendaDays span{height:8px;line-height:8px}.ufAgendaDayTitle{margin:20px 0 12px!important}.ufAgendaSessions{display:grid;gap:12px}.ufAgendaSessions article,.ufAgendaPacks article{background:#111113;border:1px solid #303034;border-radius:14px;padding:15px}.ufAgendaSessions header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.ufAgendaSessions header p{margin:5px 0}.ufAgendaSessions header small{font-size:12px;color:#aaa;overflow-wrap:anywhere}.ufAgendaPerson{display:flex;gap:10px;align-items:center;justify-content:space-between;padding-top:12px;margin-top:12px;border-top:1px solid #303034}.ufAgendaPerson>div{flex:1}.ufAgendaPerson b{font-size:14px;overflow-wrap:anywhere}.ufAgendaPerson small{display:block;font-size:12px;line-height:1.5;color:#aaa;margin-top:5px}.ufAgendaPerson button{flex-shrink:0;max-width:120px}.ufAgendaTwo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ufAgendaStudents{max-height:200px;overflow:auto;border:1px solid #303034;border-radius:10px;padding:8px}.ufAgendaStudents label{padding:10px 3px;border-bottom:1px solid #252528}.ufAgendaStudents label:last-child{border-bottom:0}.ufAgendaStudents input{flex-shrink:0}.ufAgendaPacks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}.ufAgendaPacks strong{font-size:28px;display:block}.ufAgendaPacks strong small{font-size:13px;font-weight:400}.ufAgendaPacks progress{width:100%;height:8px;accent-color:#ffdd00;margin-top:15px}.ufAgendaDialog input[type=time]{appearance:none;-webkit-appearance:none;min-width:0;max-width:100%;width:100%;display:block}.ufAgendaDialog input[type=date]::-webkit-date-and-time-value,.ufAgendaDialog input[type=time]::-webkit-date-and-time-value{min-height:1.3em}.ufAgendaDialog select{white-space:normal}.ufAgendaDialog .ufPaymentCheck{font-weight:400}.ufAgenda{padding-bottom:32px}
+.ufAgendaToolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0}.ufAgendaToolbar>span{font-size:13px;flex:1}.ufAgendaDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.ufAgendaDays button{display:flex;align-items:center;flex-direction:column;padding:8px 2px;gap:3px;background:transparent}.ufAgendaDays button[aria-pressed=true]{background:#facc15;color:#111}.ufAgendaDays strong{font-size:20px}.ufAgendaDays small{font-size:11px}.ufAgendaDays span{height:8px;line-height:8px}.ufAgendaDayTitle{margin:20px 0 12px!important}.ufAgendaSessions{display:grid;gap:12px}.ufAgendaSessions article,.ufAgendaPacks article{background:#111113;border:1px solid #303034;border-radius:0;padding:15px}.ufAgendaSessions header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.ufAgendaSessions header p{margin:5px 0}.ufAgendaSessions header small{font-size:12px;color:#aaa;overflow-wrap:anywhere}.ufAgendaPerson{display:flex;gap:10px;align-items:center;justify-content:space-between;padding-top:12px;margin-top:12px;border-top:1px solid #303034}.ufAgendaPerson>div{flex:1}.ufAgendaPerson b{font-size:14px;overflow-wrap:anywhere}.ufAgendaPerson small{display:block;font-size:12px;line-height:1.5;color:#aaa;margin-top:5px}.ufAgendaPerson button{flex-shrink:0;max-width:120px}.ufAgendaTwo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ufAgendaStudents{max-height:200px;overflow:auto;border:1px solid #303034;border-radius:0;padding:8px}.ufAgendaStudents label{padding:10px 3px;border-bottom:1px solid #252528}.ufAgendaStudents label:last-child{border-bottom:0}.ufAgendaStudents input{flex-shrink:0}.ufAgendaPacks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px}.ufAgendaPacks strong{font-size:28px;display:block}.ufAgendaPacks strong small{font-size:13px;font-weight:400}.ufAgendaPacks progress{width:100%;height:8px;accent-color:#facc15;margin-top:15px}.ufAgendaDialog input[type=time]{appearance:none;-webkit-appearance:none;min-width:0;max-width:100%;width:100%;display:block}.ufAgendaDialog input[type=date]::-webkit-date-and-time-value,.ufAgendaDialog input[type=time]::-webkit-date-and-time-value{min-height:1.3em}.ufAgendaDialog select{white-space:normal}.ufAgendaDialog .ufPaymentCheck{font-weight:400}.ufAgenda{padding-bottom:32px}
 .ufAgendaDialog select{white-space:nowrap;text-overflow:ellipsis}@media(max-width:380px){.ufAgendaTwo{grid-template-columns:minmax(0,1fr)}}
 
 
@@ -8,10 +8,10 @@
 .ufAgendaDateNav{flex:1}
 .ufAgendaRange{margin-left:8px;color:var(--muted);font-size:13px;text-transform:capitalize}
 .ufAgendaToolbarActions{flex-wrap:wrap;justify-content:flex-end}
-.ufAgendaViewSwitch{display:inline-flex;align-items:center;padding:3px;border:1px solid var(--line);background:var(--card2);border-radius:10px}
+.ufAgendaViewSwitch{display:inline-flex;align-items:center;padding:3px;border:1px solid var(--line);background:var(--card2);border-radius:0}
 .ufAgendaViewSwitch button{min-height:34px;padding:6px 12px;font-size:12px}
 .ufAgenda .ufAgendaViewSwitch button[aria-pressed=true]{background:var(--y);color:#050505;border-color:var(--y)}
-.ufAgendaCalendar{overflow:auto;border:1px solid var(--line);border-radius:15px;background:var(--bg)}
+.ufAgendaCalendar{overflow:auto;border:1px solid var(--line);border-radius:0;background:var(--bg)}
 .ufAgendaWeekHeader,.ufAgendaTimeline{display:grid;grid-template-columns:60px repeat(7,minmax(112px,1fr));min-width:920px}
 .ufAgendaWeekHeader{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--line)}
 .ufAgendaWeekCorner{border-right:1px solid var(--line)}
@@ -28,23 +28,23 @@
 .ufAgendaTimelineDay.isSelected{background-color:#111113}
 .ufAgendaTimelineDay.isToday{background-color:#14130b}
 .ufAgendaHourRule{position:absolute;left:0;right:0;height:1px;border-top:1px solid rgba(255,255,255,.08);pointer-events:none}
-.ufAgendaEvent{position:absolute;z-index:1;left:4px;right:4px;min-width:0!important;min-height:20px!important;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;overflow:hidden;padding:2px 4px!important;border:1px solid rgba(255,217,8,.22)!important;border-left:3px solid var(--y)!important;border-radius:6px!important;background:var(--card2)!important;color:#f4f4f5!important;text-align:left;line-height:1.25;font-family:inherit;font-size:10px!important}
+.ufAgendaEvent{position:absolute;z-index:1;left:4px;right:4px;min-width:0!important;min-height:20px!important;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;overflow:hidden;padding:2px 4px!important;border:1px solid rgba(250,204,21,.22)!important;border-left:3px solid var(--y)!important;border-radius:0!important;background:var(--card2)!important;color:#f4f4f5!important;text-align:left;line-height:1.25;font-family:inherit;font-size:10px!important}
 .ufAgendaEvent strong{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
 .ufAgendaEvent time{font-weight:800}
 .ufAgendaEvent.isOverlap strong{display:flex;flex-direction:column;gap:1px;white-space:normal}
 .ufAgendaEvent.isOverlap time{font-size:9px;line-height:1.1}
 .ufAgendaEventNames{display:-webkit-box;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:normal;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:8px;line-height:1.1}
 .ufAgendaEvent small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b2b2ba;font-size:9px}
-.ufAgendaEvent.isGroup{border-left-color:var(--y)!important;background:rgba(255,217,8,.1)!important}
+.ufAgendaEvent.isGroup{border-left-color:var(--y)!important;background:rgba(250,204,21,.1)!important}
 .ufAgendaEvent.isOnline{border-left-color:#fff!important}
 .ufAgendaDays{gap:3px;margin:12px 0 18px}
-.ufAgendaDays button{min-height:58px;border:1px solid transparent!important;border-radius:10px!important;color:#b8b8bf;padding:8px 3px!important}
+.ufAgendaDays button{min-height:58px;border:1px solid transparent!important;border-radius:0!important;color:#b8b8bf;padding:8px 3px!important}
 .ufAgenda .ufAgendaDays button[aria-pressed=true]{background:var(--y)!important;color:#050505!important}
 .ufAgendaDayTitle{margin:16px 0 12px!important;text-transform:capitalize}
 .ufAgendaSessions article,.ufAgendaPacks article{background:var(--card);border-color:var(--line)}
 .ufAgendaPerson{border-top-color:rgba(255,255,255,.1)}
 .ufAgendaPerson small,.ufAgendaSessions header small{color:var(--muted)}
-.ufAgendaOverlapNote{margin:0!important;padding:10px 12px;border-left:3px solid var(--y);border-radius:8px;background:var(--card2);color:var(--muted);font-size:13px}
+.ufAgendaOverlapNote{margin:0!important;padding:10px 12px;border-left:3px solid var(--y);border-radius:0;background:var(--card2);color:var(--muted);font-size:13px}
 @media(max-width:760px){
  .ufAgendaToolbar{align-items:stretch;flex-direction:column}
  .ufAgendaDateNav{display:grid;grid-template-columns:42px 60px 42px minmax(0,1fr)}
@@ -62,7 +62,7 @@
 .ufAgendaAttendanceActions button{max-width:none;min-width:0;padding:8px 9px;font-size:12px;line-height:1.2;text-align:center;white-space:normal}
 .ufAgendaAttendanceActions .ufAgendaMarkPresent{flex:1 1 118px;background:var(--y);border-color:var(--y);color:#080808;font-weight:700}
 .ufAgendaAttendanceActions .ufAgendaAttendanceMore{flex:0 0 auto}
-.ufAgendaAttendanceActions .ufAgendaAttendanceBadge{padding:8px 10px;border:1px solid rgba(57,213,139,.4);border-radius:9px;color:#39d58b;font-size:12px;font-weight:700}
+.ufAgendaAttendanceActions .ufAgendaAttendanceBadge{padding:8px 10px;border:1px solid rgba(57,213,139,.4);border-radius:0;color:#39d58b;font-size:12px;font-weight:700}
 .ufAgendaAttendanceError{flex-basis:100%;color:#ff8585!important;font-size:11px!important;text-align:right;overflow-wrap:anywhere}
 .ufAgendaAttendanceActions button:disabled{opacity:.65;cursor:wait}
 @media(max-width:760px){
@@ -80,5 +80,13 @@
 .ufAgendaSessionActions button{max-width:none;padding:8px 10px;font-size:12px}
 .ufAgendaSessionActions .ufAgendaDeleteSession{color:#ff9a9a;border-color:rgba(255,120,120,.36)}
 .ufAgendaDeleteConfirm{background:#4a1d1d!important;border-color:#a44848!important;color:#fff!important;font-weight:700}
-.ufAgendaDeleteBlocked{padding:10px 12px;border-left:3px solid #ef7070;border-radius:8px;background:rgba(239,112,112,.08);color:#ffb3b3}
+.ufAgendaDeleteBlocked{padding:10px 12px;border-left:3px solid #ef7070;border-radius:0;background:rgba(239,112,112,.08);color:#ffb3b3}
 @media(max-width:760px){.ufAgendaSessionActions{gap:5px}.ufAgendaSessionActions button{padding:8px 7px;font-size:11px}}
+.ufAgendaAttendanceActions .ufAgendaAttendanceBadge.isAbsent{border-color:rgba(255,133,133,.45);color:#ff8585}
+.ufAgendaAttendanceActions .ufAgendaAttendanceBadge.isCancelled{border-color:rgba(255,255,255,.18);color:#a1a1aa}
+.ufAgendaDayTitle,.ufAgendaRange{text-transform:none!important}
+.ufAgendaDayTitle::first-letter,.ufAgendaRange::first-letter{text-transform:uppercase}
+/* Botão "Marcar presença" do mesmo tamanho que os restantes */
+.ufAgendaAttendanceActions{flex:0 0 auto!important}
+.ufAgendaAttendanceActions .ufAgendaMarkPresent{flex:0 0 auto!important;width:auto!important;padding:8px 12px}
+.ufAgendaDateWarning{display:block;margin-top:6px;color:#ff8585;font-size:12px;font-weight:600;line-height:1.35}

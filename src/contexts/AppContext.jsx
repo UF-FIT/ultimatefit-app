@@ -41,9 +41,9 @@ function scopeStorageKey(profileId){return `ultimatefit-student-scope:${profileI
 
 function DashboardScopeToggle({enabled,onChange,assignedCount,allCount}){
  return <div style={{margin:'0 0 22px'}}>
-  <div className="card pad" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:20,borderColor:enabled?'rgba(255,217,8,.35)':undefined}}>
+  <div className="card pad" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:20,borderColor:enabled?'rgba(250,204,21,.35)':undefined}}>
    <div>
-    <div style={{fontSize:12,fontWeight:800,letterSpacing:'.08em',color:'#ffd908',marginBottom:6}}>VISUALIZAÇÃO DE ALUNOS</div>
+    <div style={{fontSize:12,fontWeight:800,letterSpacing:'.08em',color:'#facc15',marginBottom:6}}>VISUALIZAÇÃO DE ALUNOS</div>
     <h3 style={{margin:'0 0 5px'}}>Ver todos os alunos do estúdio</h3>
     <p style={{margin:0,opacity:.7,fontSize:13}}>{enabled?`Ativo · a mostrar todos os ${allCount} alunos registados no estúdio.`:`Desativado · a mostrar apenas os ${assignedCount} alunos atribuídos a ti.`}</p>
    </div>

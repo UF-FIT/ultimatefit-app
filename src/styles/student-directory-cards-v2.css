@@ -1,22 +1,22 @@
 .studentDirectoryGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
-.studentDirectoryCard{position:relative;display:grid;grid-template-columns:82px minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:11px;row-gap:12px;justify-items:stretch;text-align:left;padding:15px;background:#101012;border:1px solid #2a2a2d;border-radius:11px;min-width:0;min-height:230px;transition:border-color .2s,transform .2s,box-shadow .2s}
-.studentDirectoryCard:hover{transform:translateY(-2px);border-color:rgba(255,217,8,.32);box-shadow:0 14px 32px rgba(0,0,0,.24)}
+.studentDirectoryCard{position:relative;display:grid;grid-template-columns:82px minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:11px;row-gap:12px;justify-items:stretch;text-align:left;padding:15px;background:#101012;border:1px solid #2a2a2d;border-radius:0;min-width:0;min-height:230px;transition:border-color .2s,transform .2s,box-shadow .2s}
+.studentDirectoryCard:hover{transform:translateY(-2px);border-color:rgba(250,204,21,.32);box-shadow:0 14px 32px rgba(0,0,0,.24)}
 .studentDirectoryCard .studentCardIdentity{display:contents}
 .studentDirectoryCard .studentCardIdentity>h3{grid-column:1/-1;grid-row:1;margin:0;padding-right:0;font-size:19px;line-height:1.08;font-weight:800;color:#fff;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .studentDirectoryCard .studentCardIdentity>p,.studentDirectoryCard .studentCardIdentity>small{display:none}
-.studentDirectoryCard .studentPhoto{grid-column:1;grid-row:2;width:78px;height:78px;align-self:center;justify-self:start;border-radius:15px;border:1.5px solid rgba(255,217,8,.58);background:linear-gradient(145deg,#252525,#0a0a0a);overflow:hidden;display:grid;place-items:center;color:var(--y);font-family:'Bebas Neue';font-size:25px}
+.studentDirectoryCard .studentPhoto{grid-column:1;grid-row:2;width:78px;height:78px;align-self:center;justify-self:start;border-radius:0;border:1.5px solid rgba(250,204,21,.58);background:linear-gradient(145deg,#252525,#0a0a0a);overflow:hidden;display:grid;place-items:center;color:var(--y);font-family:'Bebas Neue';font-size:25px}
 .studentDirectoryCard .studentPhoto img{width:100%;height:100%;object-fit:cover}
 .studentDirectoryCardMeta{grid-column:2;grid-row:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
-.studentDirectoryCardMeta>div{min-width:0;min-height:35px;padding:6px 7px;background:#09090b;border:1px solid #202024;border-radius:6px;display:flex;flex-direction:column;justify-content:center}
+.studentDirectoryCardMeta>div{min-width:0;min-height:35px;padding:6px 7px;background:#09090b;border:1px solid #202024;border-radius:0;display:flex;flex-direction:column;justify-content:center}
 .studentDirectoryCardMeta span,.studentDirectoryCardMeta b{display:block}
 .studentDirectoryCardMeta span{margin:0 0 2px;color:#777b83;font-size:7px;font-weight:700;line-height:1.05;text-transform:uppercase;letter-spacing:.045em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .studentDirectoryCardMeta b{color:#fff;font-size:10px;font-weight:800;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.studentDirectoryStatus{display:inline-flex!important;align-items:center;justify-content:flex-start;width:100%;min-height:20px;padding:3px 7px;border-radius:999px;font-size:9px!important;text-transform:uppercase;letter-spacing:.02em}
+.studentDirectoryStatus{display:inline-flex!important;align-items:center;justify-content:flex-start;width:100%;min-height:20px;padding:3px 7px;border-radius:0;font-size:9px!important;text-transform:uppercase;letter-spacing:.02em}
 .studentDirectoryStatus.active{color:#68e6a1!important;background:rgba(25,160,94,.15);border:1px solid rgba(39,205,121,.38)}
 .studentDirectoryStatus.inactive{color:#d2d2d6!important;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.13)}
 .studentDirectoryStatus.archived{color:#f3c565!important;background:rgba(245,158,11,.09);border:1px solid rgba(245,158,11,.25)}
-.studentDirectoryCard>.secondary.full{grid-column:1/-1;grid-row:3;width:100%;min-height:42px;margin:0;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:6px;background:#1a1a1d;border:1px solid #343438;color:#fff;font-size:13px;font-weight:800}
-.studentDirectoryCard>.secondary.full:hover{border-color:rgba(255,217,8,.55);color:var(--y);background:#1d1d20}
+.studentDirectoryCard>.secondary.full{grid-column:1/-1;grid-row:3;width:100%;min-height:42px;margin:0;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:0;background:#1a1a1d;border:1px solid #343438;color:#fff;font-size:13px;font-weight:800}
+.studentDirectoryCard>.secondary.full:hover{border-color:rgba(250,204,21,.55);color:var(--y);background:#1d1d20}
 .studentDirectoryCard>.secondary.full svg{width:15px;height:15px}
 .studentDirectoryCompactStatus{display:none}
 .studentFilterToggle{display:none}
@@ -33,14 +33,14 @@
   .studentFilters>select{display:none;width:100%;margin-top:8px}
   .studentFilters.filtersOpen{padding-bottom:2px}
   .studentFilters.filtersOpen>select{display:block}
-  .studentFilterToggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:9px;background:transparent;color:#cfcfd4;z-index:2}
-  .studentFilterToggle:active,.studentFilterToggle[aria-expanded="true"]{background:rgba(255,217,8,.10);color:var(--y)}
+  .studentFilterToggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:0;background:transparent;color:#cfcfd4;z-index:2}
+  .studentFilterToggle:active,.studentFilterToggle[aria-expanded="true"]{background:rgba(250,204,21,.10);color:var(--y)}
   .studentFilterToggle svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .studentDirectoryGrid{gap:10px}
-  .studentDirectoryCard{display:grid;grid-template-columns:58px minmax(0,1fr);grid-template-rows:auto auto;column-gap:13px;row-gap:2px;align-items:center;min-height:84px;max-width:none;padding:13px 48px 13px 14px;border-radius:18px;cursor:pointer;background:#111113}
+  .studentDirectoryCard{display:grid;grid-template-columns:58px minmax(0,1fr);grid-template-rows:auto auto;column-gap:13px;row-gap:2px;align-items:center;min-height:84px;max-width:none;padding:13px 48px 13px 14px;border-radius:0;cursor:pointer;background:#111113}
   .studentDirectoryCard:hover{transform:none;box-shadow:none}
   .studentDirectoryCard:focus-visible{outline:2px solid var(--y);outline-offset:2px}
-  .studentDirectoryCard .studentPhoto{grid-column:1;grid-row:1/3;width:58px;height:58px;border-radius:14px;border:0;align-self:center}
+  .studentDirectoryCard .studentPhoto{grid-column:1;grid-row:1/3;width:58px;height:58px;border-radius:0;border:0;align-self:center}
   .studentDirectoryCard .studentCardIdentity{display:flex;grid-column:2;grid-row:1/3;min-width:0;flex-direction:column;justify-content:center;align-items:flex-start}
   .studentDirectoryCard .studentCardIdentity>h3{order:2;width:100%;margin:2px 0 0;padding:0;font-size:18px;line-height:1.15;font-weight:700;letter-spacing:0;text-transform:none}
   .studentDirectoryCompactStatus{order:1;display:inline-flex;align-items:center;gap:7px;color:#999da3;font-size:13px;line-height:1.1}
@@ -62,12 +62,12 @@
 .ultimateStudentsActions{display:flex;align-items:center;gap:12px;flex-shrink:0}
 .ultimateStudentsSearchToggle,.ultimateStudentsAdd{display:flex;align-items:center;justify-content:center;border:0;cursor:pointer;flex-shrink:0}
 .ultimateStudentsSearchToggle{width:44px;height:48px;background:transparent;color:#bdbdc2}
-.ultimateStudentsAdd{width:52px;height:52px;border-radius:14px;background:#ffd908;color:#080808}
-.ultimateStudentsSearch{display:flex;align-items:center;gap:12px;padding:11px 14px;margin:0 0 16px;background:#141416;border:1px solid #343439;border-radius:14px;color:#aaa}
+.ultimateStudentsAdd{width:52px;height:52px;border-radius:0;background:#facc15;color:#080808}
+.ultimateStudentsSearch{display:flex;align-items:center;gap:12px;padding:11px 14px;margin:0 0 16px;background:#141416;border:1px solid #343439;border-radius:0;color:#aaa}
 .ultimateStudentsSearch input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font-size:16px}
 .ultimateStudentsSearch button{border:0;background:transparent;color:#aaa;cursor:pointer}
 .studentDirectoryGrid{display:flex!important;flex-direction:column!important;gap:12px!important}
-.studentDirectoryCard.ultimateStudentsListItem{display:flex!important;flex-direction:row!important;align-items:center!important;gap:15px!important;min-height:86px!important;padding:14px 18px!important;border-radius:20px!important;cursor:pointer}
+.studentDirectoryCard.ultimateStudentsListItem{display:flex!important;flex-direction:row!important;align-items:center!important;gap:15px!important;min-height:86px!important;padding:14px 18px!important;border-radius:0!important;cursor:pointer}
 .studentDirectoryCard.ultimateStudentsListItem .studentPhoto{flex:0 0 58px!important;width:58px!important;height:58px!important;margin:0!important}
 .studentDirectoryCard.ultimateStudentsListItem .studentCardIdentity{display:flex!important;flex:1!important;min-width:0!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important}
 .studentDirectoryCard.ultimateStudentsListItem .studentCardIdentity h3{order:2!important;font-size:19px!important;margin:3px 0 0!important;text-align:left!important}

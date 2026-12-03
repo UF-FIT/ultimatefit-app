@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useApp} from '../contexts/AppContext';
 import {cents,fetchPayments,money,paymentRpc,today} from '../lib/payments';
-import {addDays,agendaRpc,attendanceLabels,localDateTime,monday,sessionKinds,shortDate} from '../lib/agenda';
+import {addDays,agendaRpc,attendanceLabels,attendanceView,pastDateWarning,savedSessionMessage,localDateTime,monday,sessionKinds,shortDate} from '../lib/agenda';
 import '../styles/payments.css';
 import '../styles/agenda.css';
 
@@ -12,7 +12,7 @@ function FormDialog({title,onClose,onSave,children,button='Guardar'}){
  async function submit(e){e.preventDefault();if(busy)return;setBusy(true);setError('');try{await onSave();}catch(err){setError(err.message);}finally{setBusy(false);}}
  return <Dialog title={title} onClose={()=>!busy&&onClose()}><form onSubmit={submit}><div className="ufPaymentFields">{children}</div>{error&&<p role="alert" className="ufPaymentError">{error}</p>}<footer><button type="button" disabled={busy} onClick={onClose}>Cancelar</button><button className="primary" disabled={busy}>{busy?'A guardar…':button}</button></footer></form></Dialog>;
 }
-function PackSelect({packs,studentId,value,onChange,duration}){const available=packs.filter(p=>(p.student_id===studentId||p.partner_student_id===studentId)&&(!p.duration_minutes||Number(p.duration_minutes)===Number(duration)));return <select aria-label="Pack associado" value={value||''} onChange={e=>onChange(e.target.value)}><option value="">Sem pack · mensalidade / sessão avulsa</option>{available.map(p=><option key={p.id} value={p.id}>{p.title}{p.partner_name?' · Duo com '+p.partner_name:''} · {p.total-p.used} de {p.total} disponíveis</option>)}</select>;}
+function PackSelect({packs,studentId,value,onChange,duration}){const available=packs.filter(p=>(p.student_id===studentId||p.partner_student_id===studentId)&&(!p.duration_minutes||Number(p.duration_minutes)===Number(duration)));return <select aria-label="Pack associado" value={value||''} onChange={e=>onChange(e.target.value)}><option value="">Sem pack · mensalidade / sessão avulsa</option>{available.map(p=>{const left=p.total-p.used,full=left<=0&&p.id!==value;return <option key={p.id} value={p.id} disabled={full}>{p.title}{p.partner_name?' · Duo com '+p.partner_name:''} · {full?'esgotado ('+p.used+' de '+p.total+' usadas)':left+' de '+p.total+' disponíveis'}</option>;})}</select>;}
 function hasSessionOverlap(form,sessions,attendance){
  const startValue=form?.starts_local||'';
  const duration=Number(form?.duration);
@@ -62,10 +62,10 @@ export function SessionForm({session,attendance,students,packs,date,sessions=[],
  const [query,setQuery]=useState('');const set=(key,value)=>setForm(f=>({...f,[key]:value}));
  function toggle(id){setForm(f=>{const available=packs.filter(p=>(p.student_id===id||p.partner_student_id===id)&&p.total>p.used&&(!p.duration_minutes||Number(p.duration_minutes)===Number(f.duration)));const packId=f.kind!=='assessment'&&available.length===1?available[0].id:'';return {...f,participants:f.participants.some(p=>p.student_id===id)?f.participants.filter(p=>p.student_id!==id):[...(f.kind==='group'?f.participants:[]),{student_id:id,pack_id:packId}]};});}
  const overlapping=hasSessionOverlap(form,sessions,attendance);
-  async function save(){if(!form.participants.length)throw Error('Seleciona pelo menos um aluno.');await agendaRpc('pt_save_session',{p_data:form});onSaved('Sessão guardada.');}
+  async function save(){if(!form.participants.length)throw Error('Seleciona pelo menos um aluno.');await agendaRpc('pt_save_session',{p_data:form});onSaved(savedSessionMessage(form.starts_local),form.starts_local.slice(0,10));}
  return <FormDialog title={session?'Editar sessão':'Nova sessão'} onClose={onClose} onSave={save} button="Guardar sessão">
   <label>Tipo<select aria-label="Tipo de sessão" value={form.kind} onChange={e=>setForm(f=>({...f,kind:e.target.value,participants:e.target.value==='group'?f.participants:f.participants.slice(0,1)}))}>{Object.entries(sessionKinds).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-  <div className="ufAgendaTwo"><label>Data<input type="date" required value={form.starts_local.slice(0,10)} onChange={e=>set('starts_local',e.target.value+'T'+form.starts_local.slice(11))}/></label><label>Hora<input type="time" required value={form.starts_local.slice(11)} onChange={e=>set('starts_local',form.starts_local.slice(0,10)+'T'+e.target.value)}/></label></div>
+  <div className="ufAgendaTwo"><label>Data<input type="date" required value={form.starts_local.slice(0,10)} onChange={e=>set('starts_local',e.target.value+'T'+form.starts_local.slice(11))}/>{pastDateWarning(form.starts_local.slice(0,10))&&<small className="ufAgendaDateWarning" role="status">{pastDateWarning(form.starts_local.slice(0,10))}</small>}</label><label>Hora<input type="time" required value={form.starts_local.slice(11)} onChange={e=>set('starts_local',form.starts_local.slice(0,10)+'T'+e.target.value)}/></label></div>
   <label>Duração (minutos)<input type="number" required min="5" max="480" value={form.duration} onChange={e=>{const duration=Number(e.target.value);setForm(f=>({...f,duration,participants:f.participants.map(item=>{const pack=packs.find(p=>p.id===item.pack_id);return pack?.duration_minutes&&Number(pack.duration_minutes)!==duration?{...item,pack_id:''}:item;})}));}}/></label>
    {overlapping&&<p className="ufAgendaOverlapNote" role="status">Este horário coincide com outra sessão. As sessões serão guardadas separadamente.</p>}
   <label>Local ou ligação (opcional)<input maxLength={200} value={form.location} onChange={e=>set('location',e.target.value)}/></label>
@@ -117,8 +117,9 @@ function DeleteSessionDialog({session,members,participants,kindLabel,onClose,onS
 
 function AttendanceActions({row,name,onMore,onSaved}){
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ const view=attendanceView(row.status);
  async function markPresent(){
-  if(busy||row.status==='present')return;
+  if(busy||view.type!=='markPresent')return;
   setBusy(true);setError('');
   try{
    await agendaRpc('pt_mark_attendance',{p_session:row.session_id,p_student:row.student_id,p_status:'present',p_deduct:row.pack_id?null:false,p_pack:row.pack_id||null,p_version:row.version});
@@ -127,7 +128,8 @@ function AttendanceActions({row,name,onMore,onSaved}){
   finally{setBusy(false);}
  }
  return <div className="ufAgendaAttendanceActions">
-  {row.status==='present'?<span className="ufAgendaAttendanceBadge" role="status">Presente</span>:<button type="button" className="ufAgendaMarkPresent" disabled={busy} aria-label={row.pack_id?`Marcar presença de ${name} e utilizar uma sessão do pack associado`:`Marcar presença de ${name} sem desconto de pack`} title={row.pack_id?'Marca presença e utiliza uma sessão do pack associado.':'Marca presença sem descontar pack.'} onClick={markPresent}>{busy?'A guardar…':'Marcar presença'}</button>}
+  {view.type==='badge'?<span className={'ufAgendaAttendanceBadge'+(view.tone==='absent'?' isAbsent':view.tone==='cancelled'?' isCancelled':'')} role="status">{view.label}</span>
+   :<button type="button" className="ufAgendaMarkPresent" disabled={busy} aria-label={row.pack_id?`Marcar presença de ${name} e utilizar uma sessão do pack associado`:`Marcar presença de ${name} sem desconto de pack`} title={row.pack_id?'Marca presença e utiliza uma sessão do pack associado.':'Marca presença sem descontar pack.'} onClick={markPresent}>{busy?'A guardar…':'Marcar presença'}</button>}
   <button type="button" className="ufAgendaAttendanceMore" disabled={busy} aria-label={`Outras opções de presença para ${name}`} onClick={onMore}>Opções</button>
   {error&&<small className="ufAgendaAttendanceError" role="alert">{error}</small>}
  </div>;
@@ -193,7 +195,7 @@ export default function AgendaModule(){
  const fullDays=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
  const students=data.students.filter(s=>manager?s.trainerIds?.includes(currentUser.id)&&!s.deletedAt:s.userId===currentUser.id).sort((a,b)=>a.name.localeCompare(b.name,'pt-PT'));
  useEffect(()=>{let active=true;setLoading(true);setError('');(async()=>{try{const mode=await paymentRpc('student_module_access',{p_module:'agenda'});if(!active)return;setAccess(mode);if(mode==='none')return;const [result,financial]=await Promise.all([agendaRpc('pt_snapshot',{p_week:week}),fetchPayments()]);if(active){setSnapshot(result);setPayments(financial.payments);}}catch(err){if(active)setError(err.message);}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[week,currentUser.id,revision]);
- const saved=message=>{setDialog(null);setNotice(message);setRevision(n=>n+1);};
+ const saved=(message,date)=>{setDialog(null);setNotice(message);if(date)setDay(date);setRevision(n=>n+1);};
  const weekEvents=layoutOverlapLanes(snapshot.sessions.map(session=>{
   const local=localDateTime(session.starts_at);
   const startMinutes=Number(local.slice(11,13))*60+Number(local.slice(14,16));

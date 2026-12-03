@@ -18,16 +18,16 @@ const sumCents=rows=>(rows||[]).reduce((total,row)=>total+(Number(row.amount_cen
 const normalizeName=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 const expensePayerLabel=(record,settings)=>record.expense_paid_by==='partner_a'?settings.partner_a_name:record.expense_paid_by==='partner_b'?settings.partner_b_name:record.expense_paid_by==='shared'?'Ambos os sócios':record.expense_paid_by==='studio'?'Conta do estúdio':'Não indicado';
 
-function Card({children,className=''}){return <section className={'studioCard '+className}>{children}</section>;}
+export function Card({children,className=''}){return <section className={'studioCard '+className}>{children}</section>;}
 function Status({status,direction}){const paid=status==='paid',cancelled=status==='cancelled';return <span className={'studioStatus '+(paid?'paid':cancelled?'cancelled':'pending')}>{paid?'Pago':cancelled?'Anulado':direction==='income'?'Por receber':'Por pagar'}</span>;}
-function Notice({type='info',children}){return <div className={'studioNotice '+type}>{type==='error'?<AlertCircle size={17}/>:<Check size={17}/>}<span>{children}</span></div>;}
+export function Notice({type='info',children}){return <div className={'studioNotice '+type}>{type==='error'?<AlertCircle size={17}/>:<Check size={17}/>}<span>{children}</span></div>;}
 
-export default function StudioManagement(){
+export default function StudioManagement({onNavigate}){
  const {currentUser}=useApp();
  const [month,setMonth]=useState(localMonth());
  const [year,setYear]=useState(new Date().getFullYear());
  const [view,setView]=useState('month');
- const [tab,setTab]=useState('overview');
+ const [tab,setTab]=useState('ledger');
  const [trendRange,setTrendRange]=useState(6);
  const [payload,setPayload]=useState(null);
  const [loading,setLoading]=useState(true);
@@ -38,7 +38,6 @@ export default function StudioManagement(){
  const [busyId,setBusyId]=useState('');
  const profileId=currentUser.id;
  const canManageStudio=currentUser.role==='admin'||currentUser.systemRole==='owner';
- const isReadOnlyPreview=typeof window!=='undefined'&&window.location.hostname.toLowerCase().endsWith('.vercel.app');
  const members=payload?.members||[];
  const charges=payload?.charges||[];
  const records=payload?.records||[];
@@ -114,14 +113,14 @@ export default function StudioManagement(){
   ?records.filter(row=>row.direction==='expense'&&row.status==='pending').length
   :(annual.pendingExpensesCount||0);
  const selectedMonthLabel=monthLabel(month);
- const tabLabels=[['overview','Visão Geral'],['members','Alunos'],['movements','Movimentos'],['partners','Sócios'],['reports','Relatórios']];
+ const tabLabels=[['ledger','Encontro de contas'],['overview','Resumo'],['movements','Movimentos'],['partners','Sócios'],['reports','Relatórios']];
 
  return <main className="studioManagement">
   <header className="studioHeading studioExecutiveHeading">
    <div><small>ULTIMATE FIT / FINANCE</small><h1>{tabLabels.find(item=>item[0]===tab)?.[1]||'Visão Geral'}</h1><p>Controlo financeiro do estúdio, separado do treino pessoal.</p></div>
    {view==='month'&&<div className="studioHeadingActions">
-    <button type="button" onClick={()=>setDialog({type:'member'})}><Plus size={16}/> Aluno</button>
-    <button className="primary" type="button" onClick={()=>setDialog({type:'finance'})}><Plus size={16}/> Novo registo</button>
+    <button type="button" onClick={()=>onNavigate?.('pilates')}>Pilates →</button>
+    <button className="primary" type="button" onClick={()=>setDialog({type:'finance'})}><Plus size={16}/> Despesa / receita</button>
     <button type="button" onClick={()=>setDialog({type:'withdrawal'})}><Plus size={16}/> Levantamento</button>
    </div>}
   </header>
@@ -136,8 +135,6 @@ export default function StudioManagement(){
    {view==='month'?<div className="studioPeriod"><button type="button" aria-label="Mês anterior" onClick={()=>shiftMonth(-1)}><ChevronLeft size={18}/></button><input aria-label="Mês" type="month" value={month} onChange={event=>setMonth(event.target.value)}/><button type="button" aria-label="Mês seguinte" onClick={()=>shiftMonth(1)}><ChevronRight size={18}/></button></div>:<label className="studioYearSelect">Ano<select value={year} onChange={event=>setYear(Number(event.target.value))}>{yearList().map(value=><option key={value} value={value}>{value}</option>)}</select></label>}
    <span className="studioPeriodLabel">{view==='month'?selectedMonthLabel:String(year)}</span>
   </div>
-  {isReadOnlyPreview&&<div className="studioPreviewNotice">Pré-visualização em modo de consulta: os registos não podem ser alterados.</div>}
-  <div className="studioPrivacy"><Users size={18}/><span>Os alunos de Pilates ficam numa lista independente. Os valores de treino pessoal respeitam o perfil: cada administrador vê apenas os seus recebimentos; a conta proprietária vê um total global agregado.</span></div>
   {notice&&<Notice>{notice}</Notice>}
   {error&&<Notice type="error">{error} <button type="button" onClick={()=>setRevision(n=>n+1)}>Tentar novamente</button></Notice>}
   {loading?<div className="studioLoading"><span className="studioSpinner"/><p>A carregar valores e inscrições…</p></div>:<>
@@ -154,10 +151,10 @@ export default function StudioManagement(){
     trendRange={trendRange} setTrendRange={setTrendRange}
     onOpenTab={setTab}
    />}
-   {tab==='members'&&view==='month'&&<StudioMembersPanel
-    month={month} members={members} chargeByMember={chargeByMember} busyId={busyId}
-    onEdit={member=>setDialog({type:'member',member})}
-    onAdd={()=>setDialog({type:'member'})} onSetPaid={setChargePaid}
+   {tab==='ledger'&&view==='month'&&<StudioLedgerPanel
+    month={month} summary={summary} result={studioResult} charges={charges} records={records}
+    settings={profitSettings} partnerAShare={partnerAShare} partnerBShare={partnerBShare}
+    onOpenPilates={()=>onNavigate?.('pilates')} onEditRecord={record=>setDialog({type:'finance',record})}
    />}
    {tab==='movements'&&view==='month'&&<StudioMovementsPanel
     month={month} records={records} recurringItems={recurringItems} profitSettings={profitSettings} busyId={busyId}
@@ -182,7 +179,7 @@ export default function StudioManagement(){
    />}
    {view==='year'&&tab!=='overview'&&tab!=='reports'&&<Card className="studioPeriodRequired">
     <h2>Consulta mensal necessária</h2>
-    <p>A gestão de alunos, movimentos e sócios é apresentada por mês. A visão anual continua disponível em Visão Geral e Relatórios.</p>
+    <p>O encontro de contas, os movimentos e os sócios são apresentados por mês. A visão anual continua disponível em Visão Geral e Relatórios.</p>
     <button type="button" onClick={()=>setView('month')}>Abrir o mês selecionado</button>
    </Card>}
   </>}
@@ -191,6 +188,45 @@ export default function StudioManagement(){
   {dialog?.type==='profitSettings'&&<ProfitSettingsDialog settings={profitSettings} month={month} onClose={()=>setDialog(null)} onSave={async values=>{await saveStudioProfitSettings(profileId,values);saved('Divisão do resultado atualizada.');}}/>}
   {dialog?.type==='withdrawal'&&<WithdrawalDialog settings={profitSettings} month={month} withdrawal={dialog.withdrawal} onClose={()=>setDialog(null)} onSave={async values=>{await saveStudioWithdrawal(profileId,values);saved(dialog.withdrawal?'Levantamento atualizado.':'Levantamento registado.');}}/>}
  </main>;
+}
+
+function StudioLedgerPanel({month,summary,result,charges,records,settings,partnerAShare,partnerBShare,onOpenPilates,onEditRecord}){
+ const live=charges.filter(row=>row.status!=='cancelled');
+ const paidCharges=live.filter(row=>row.status==='paid');
+ const pilatesPaid=sumCents(paidCharges);
+ const pilatesPending=sumCents(live.filter(row=>row.status==='pending'));
+ const active=records.filter(row=>row.status!=='cancelled');
+ const income=active.filter(row=>row.direction==='income');
+ const expenses=active.filter(row=>row.direction==='expense').sort((a,b)=>(b.source==='pilates_teacher')-(a.source==='pilates_teacher')||Number(b.amount_cents)-Number(a.amount_cents));
+ const incomeTotal=pilatesPaid+sumCents(income.filter(row=>row.status==='paid'));
+ const expenseTotal=sumCents(expenses);
+ const resultClass=result<0?'negative':'positive';
+ const line=(row,fromPilates)=><li key={row.id} className={row.status==='paid'?'':'is-pending'}>
+  <span>{row.description}{fromPilates&&<em className="ledgerFrom">Pilates</em>}</span>
+  <small>{categoryName(row.category)} · {row.status==='paid'?'pago':'pendente'} · <button type="button" className="ledgerLink" onClick={()=>fromPilates?onOpenPilates():onEditRecord(row)}>{fromPilates?'ver no Pilates':'editar'}</button></small>
+  <b>{row.direction==='expense'?'−':''}{money(row.amount_cents)}</b>
+ </li>;
+ return <>
+  <section className={'studioLedgerResult '+resultClass}>
+   <div><small>Resultado do estúdio · {monthLabel(month)}</small><strong>{money(result)}</strong></div>
+   <p>{settings.partner_a_name}: {money(partnerAShare)}<br/>{settings.partner_b_name}: {money(partnerBShare)}</p>
+  </section>
+  <div className="studioLedger">
+   <Card>
+    <header className="studioCardHeader"><div><h2>Entradas</h2><p>O que entrou no estúdio este mês.</p></div></header>
+    <ul>
+     <li className={pilatesPending?'is-pending':''}><span>Mensalidades de Pilates<em className="ledgerFrom">Pilates</em></span><small>{paidCharges.length} de {live.length} pagas{pilatesPending?' · faltam '+money(pilatesPending):''} · <button type="button" className="ledgerLink" onClick={onOpenPilates}>ver no Pilates</button></small><b>{money(pilatesPaid)}</b></li>
+     {income.map(row=>line(row,false))}
+    </ul>
+    <footer><span>Total recebido</span><span>{money(incomeTotal)}</span></footer>
+   </Card>
+   <Card>
+    <header className="studioCardHeader"><div><h2>Saídas</h2><p>Renda, luz, professores e outras despesas.</p></div></header>
+    {!expenses.length?<div className="studioEmpty">Sem despesas neste mês.</div>:<ul>{expenses.map(row=>line(row,row.source==='pilates_teacher'))}</ul>}
+    <footer><span>Total de despesas</span><span>−{money(expenseTotal)}</span></footer>
+   </Card>
+  </div>
+ </>;
 }
 
 function StudioOverview({view,month,year,isOwner,personalTotal,personalLabel,personalDetailLabel,personalReceived,withdrawalDetail,summary,studioResult,partnerSettings,partnerAShare,partnerBShare,partnerAWithdrawn,partnerBWithdrawn,pendingIncomeCount,pendingExpenseCount,records,charges,members,history,trendRange,setTrendRange,onOpenTab}){
@@ -317,7 +353,7 @@ function FinanceTrend({months,range,onRangeChange}){
  </Card>;
 }
 
-function StudioMembersPanel({month,members,chargeByMember,busyId,onEdit,onAdd,onSetPaid}){
+export function StudioMembersPanel({month,members,chargeByMember,busyId,onEdit,onAdd,onSetPaid,invoices,onInvoice}){
  return <Card className="studioFullPanel">
   <header className="studioCardHeader"><div><h2>Alunos de Pilates</h2><p>Inscrições e mensalidades de {monthLabel(month)}. Registos independentes dos alunos de treino pessoal.</p></div><button type="button" onClick={onAdd}><Plus size={16}/> Adicionar aluno</button></header>
   {!members.length?<div className="studioEmpty">Ainda não há alunos de grupo. Adiciona apenas o primeiro e o último nome, valor e, se quiseres enviar lembretes, o WhatsApp.</div>:<div className="studioMemberList">{members.map(member=>{
@@ -328,7 +364,7 @@ function StudioMembersPanel({month,members,chargeByMember,busyId,onEdit,onAdd,on
    return <article className="studioMemberRow" key={member.id}>
     <div className="studioMemberMain"><span className="studioMemberAvatar">{(member.first_name[0]||'')+(member.last_name[0]||'')}</span><div><strong>{memberName(member)}</strong><small>{money(charge?.amount_cents||member.monthly_fee_cents)} / mês · vence dia {member.due_day}</small></div></div>
     <div className="studioMemberStatus"><span className={'studioTextStatus '+(charge?.status==='paid'?'paid':member.active?'pending':'muted')}>{statusText}</span>{charge?.status==='paid'&&charge.paid_on&&<small>Pago em {new Date(charge.paid_on+'T12:00:00').toLocaleDateString('pt-PT')}</small>}</div>
-    <div className="studioRowActions"><button type="button" className="studioIconButton" aria-label={'Editar '+memberName(member)} onClick={()=>onEdit(member)}><Edit3 size={16}/></button>{member.active&&charge&&charge.status!=='cancelled'&&<button type="button" disabled={busyId===charge.id} className={charge.status==='paid'?'studioSmallButton secondary':'studioSmallButton primary'} onClick={()=>onSetPaid(charge,charge.status!=='paid')}>{charge.status==='paid'?<><X size={15}/> Desfazer</>:<><Check size={15}/> Marcar pago</>}</button>}{member.active&&charge?.status==='pending'&&phone&&<a className="studioWhatsapp" href={'https://wa.me/'+phone+'?text='+encodeURIComponent(whatsappMessage)} target="_blank" rel="noopener noreferrer" aria-label={'Abrir WhatsApp para '+memberName(member)}><MessageCircle size={17}/> Pedir pagamento</a>}</div>
+    <div className="studioRowActions">{onInvoice&&member.invoice_enabled&&charge?.status==='paid'&&<button type="button" className={'studioSmallButton secondary invButton'+(invoices?.has(charge.id)?' sent':'')} onClick={()=>onInvoice(member,charge)}>{invoices?.has(charge.id)?'Fatura enviada':'Fatura'}</button>}<button type="button" className="studioIconButton" aria-label={'Editar '+memberName(member)} onClick={()=>onEdit(member)}><Edit3 size={16}/></button>{member.active&&charge&&charge.status!=='cancelled'&&<button type="button" disabled={busyId===charge.id} className={charge.status==='paid'?'studioSmallButton secondary':'studioSmallButton primary'} onClick={()=>onSetPaid(charge,charge.status!=='paid')}>{charge.status==='paid'?<><X size={15}/> Desfazer</>:<><Check size={15}/> Marcar pago</>}</button>}{member.active&&charge?.status==='pending'&&phone&&<a className="studioWhatsapp" href={'https://wa.me/'+phone+'?text='+encodeURIComponent(whatsappMessage)} target="_blank" rel="noopener noreferrer" aria-label={'Abrir WhatsApp para '+memberName(member)}><MessageCircle size={17}/> Pedir pagamento</a>}</div>
     {!phone&&member.active&&<small className="studioMemberHint">Sem WhatsApp registado · <button type="button" onClick={()=>onEdit(member)}>Adicionar número</button></small>}
    </article>;
   })}</div>}
@@ -413,24 +449,32 @@ function YearView({payload,year,currentUser}){
  </Card>;
 }
 
-function MemberDialog({member,onClose,onSave}){
- const [form,setForm]=useState(()=>member?{...member,monthly_fee:euroInput(member.monthly_fee_cents),starts_on:member.starts_on,active:member.active}:{first_name:'',last_name:'',whatsapp_phone:'',monthly_fee:'',due_day:'8',starts_on:today(),active:true,ends_on:null});
+export function MemberDialog({member,pendingCharge,month,onClose,onSave,onDelete}){
+ const [form,setForm]=useState(()=>member?{...member,monthly_fee:euroInput(member.monthly_fee_cents),starts_on:member.starts_on,active:member.active}:{first_name:'',last_name:'',whatsapp_phone:'',monthly_fee:'',due_day:'8',starts_on:today(),active:true,ends_on:null,invoice_enabled:false,email:'',nif:'',address:'',postal_code:'',city:''});
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [cancelPending,setCancelPending]=useState(true),[confirmDelete,setConfirmDelete]=useState(false);
  const submitLock=useRef(false),requestId=useRef(crypto.randomUUID());
+ const leaving=!!member&&member.active&&!form.active;
  const update=(key,value)=>setForm(previous=>({...previous,[key]:value}));
  async function submit(event){
   event.preventDefault();if(submitLock.current)return;submitLock.current=true;setBusy(true);setError('');
   try{
-   await onSave({id:member?.id,request_id:requestId.current,first_name:form.first_name,last_name:form.last_name,whatsapp_phone:form.whatsapp_phone,monthly_fee_cents:cents(form.monthly_fee),due_day:Number(form.due_day),starts_on:form.starts_on,active:!!form.active,ends_on:form.active?null:(form.ends_on||today())});
+   await onSave({id:member?.id,request_id:requestId.current,first_name:form.first_name,last_name:form.last_name,whatsapp_phone:form.whatsapp_phone,monthly_fee_cents:cents(form.monthly_fee),due_day:Number(form.due_day),starts_on:form.starts_on,active:!!form.active,ends_on:form.active?null:(form.ends_on||today()),invoice_enabled:!!form.invoice_enabled,email:form.email||'',nif:form.nif||'',address:form.address||'',postal_code:form.postal_code||'',city:form.city||'',cancel_charge_id:leaving&&cancelPending&&pendingCharge?.status==='pending'?pendingCharge.id:null});
   }catch(err){setError(err.message||'Não foi possível guardar a inscrição.');}finally{submitLock.current=false;setBusy(false);}
  }
  return <Modal title={member?'Editar inscrição de Pilates':'Adicionar aluno de Pilates'} onClose={onClose}>
   <p className="studioModalIntro">Registo independente da lista de alunos de treino pessoal. O valor definido aplica-se a novas mensalidades.</p>
   <form onSubmit={submit}>
-   <div className="studioFormGrid"><label>Primeiro nome<input autoComplete="given-name" maxLength={60} required value={form.first_name} onChange={event=>update('first_name',event.target.value)}/></label><label>Último nome<input autoComplete="family-name" maxLength={60} required value={form.last_name} onChange={event=>update('last_name',event.target.value)}/></label><label>Mensalidade (€)<input inputMode="decimal" required placeholder="Ex.: 60,00" value={form.monthly_fee} onChange={event=>update('monthly_fee',event.target.value)}/></label><label>Dia limite da mensalidade<input type="number" min="1" max="31" required value={form.due_day} onChange={event=>update('due_day',event.target.value)}/></label><label className="studioWide">WhatsApp (opcional)<input type="tel" autoComplete="tel" maxLength={40} placeholder="Ex.: 912 345 678" value={form.whatsapp_phone} onChange={event=>update('whatsapp_phone',event.target.value)}/></label><label>Início da inscrição<input type="date" required value={form.starts_on} onChange={event=>update('starts_on',event.target.value)}/></label><label className="studioCheckField"><input type="checkbox" checked={!!form.active} onChange={event=>{update('active',event.target.checked);if(event.target.checked&&member&&!member.active){update('starts_on',today());update('ends_on',null);}}}/> Inscrição ativa</label></div>
+   <div className="studioFormGrid"><label>Primeiro nome<input autoComplete="given-name" maxLength={60} required value={form.first_name} onChange={event=>update('first_name',event.target.value)}/></label><label>Último nome<input autoComplete="family-name" maxLength={60} required value={form.last_name} onChange={event=>update('last_name',event.target.value)}/></label><label>Mensalidade (€)<input inputMode="decimal" required placeholder="Ex.: 60,00" value={form.monthly_fee} onChange={event=>update('monthly_fee',event.target.value)}/></label><label>Dia limite da mensalidade<input type="number" min="1" max="31" required value={form.due_day} onChange={event=>update('due_day',event.target.value)}/></label><label className="studioWide">WhatsApp (opcional)<input type="tel" autoComplete="tel" maxLength={40} placeholder="Ex.: 912 345 678" value={form.whatsapp_phone} onChange={event=>update('whatsapp_phone',event.target.value)}/></label><label>Início da inscrição<input type="date" required value={form.starts_on} onChange={event=>update('starts_on',event.target.value)}/></label><label className="studioCheckField"><input type="checkbox" checked={!!form.active} onChange={event=>{update('active',event.target.checked);if(event.target.checked&&member&&!member.active){update('starts_on',today());update('ends_on',null);}}}/> Inscrição ativa</label>{!form.active&&<label>Desistiu em<input type="date" required value={form.ends_on||today()} onChange={event=>update('ends_on',event.target.value)}/></label>}</div>
+   {leaving&&pendingCharge?.status==='pending'&&<label className="studioCheckField"><input type="checkbox" checked={cancelPending} onChange={event=>setCancelPending(event.target.checked)}/> Anular a mensalidade pendente de {month?monthLabel(month):'este mês'} ({money(pendingCharge.amount_cents)})</label>}
+   <label className="studioCheckField"><input type="checkbox" checked={!!form.invoice_enabled} onChange={event=>update('invoice_enabled',event.target.checked)}/> Envio de fatura eletrónica</label>
+   {form.invoice_enabled&&<div className="studioFormGrid"><label className="studioWide">Email<input type="email" required maxLength={160} value={form.email||''} onChange={event=>update('email',event.target.value)}/></label><label>NIF<input inputMode="numeric" required maxLength={20} value={form.nif||''} onChange={event=>update('nif',event.target.value)}/></label><label>Código postal<input required maxLength={20} placeholder="3880-000" value={form.postal_code||''} onChange={event=>update('postal_code',event.target.value)}/></label><label className="studioWide">Morada<input required maxLength={200} value={form.address||''} onChange={event=>update('address',event.target.value)}/></label><label className="studioWide">Localidade<input required maxLength={80} value={form.city||''} onChange={event=>update('city',event.target.value)}/></label></div>}
    <p className="studioFormHint">As mensalidades já criadas mantêm o valor original. Se marcares como inativa, o histórico fica guardado.</p>
    {error&&<p className="studioFieldError" role="alert">{error}</p>}
-   <footer><button type="button" className="secondary" disabled={busy} onClick={onClose}>Cancelar</button><button type="submit" className="primary" disabled={busy}>{busy?'A guardar…':'Guardar inscrição'}</button></footer>
+   <footer>{member&&onDelete&&(confirmDelete
+    ?<button type="button" className="secondary studioDangerButton" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{await onDelete();}catch(err){setError(err.message||'Não foi possível eliminar.');setBusy(false);setConfirmDelete(false);}}}>Confirmar eliminação</button>
+    :<button type="button" className="secondary studioDangerButton" disabled={busy} onClick={()=>setConfirmDelete(true)}>Eliminar aluno</button>)}<button type="button" className="secondary" disabled={busy} onClick={onClose}>Cancelar</button><button type="submit" className="primary" disabled={busy}>{busy?'A guardar…':'Guardar inscrição'}</button></footer>
+   {confirmDelete&&<p className="studioFormHint">Eliminar apaga o aluno e as mensalidades por pagar. Não pode ser desfeito. Se já pagou alguma mensalidade, usa "Inscrição ativa" desligada.</p>}
   </form>
  </Modal>;
 }
@@ -520,7 +564,7 @@ function FinanceDialog({month,profitSettings,record,template,recurring,onClose,o
  </Modal>;
 }
 
-function Modal({title,onClose,children}){
+export function Modal({title,onClose,children}){
  useEffect(()=>{const handler=event=>{if(event.key==='Escape')onClose();};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler);},[onClose]);
  return <div className="studioModalBackdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}><section className="studioModal" role="dialog" aria-modal="true" aria-label={title}><header><h2>{title}</h2><button type="button" className="studioIconButton" aria-label="Fechar" onClick={onClose}><X size={20}/></button></header>{children}</section></div>;
 }

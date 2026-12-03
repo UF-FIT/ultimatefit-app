@@ -1,4 +1,4 @@
-import React,{lazy,Suspense,useEffect,useMemo,useState} from 'react';
+import React,{Fragment,lazy,Suspense,useEffect,useMemo,useState} from 'react';
 import {useLocation,useNavigate} from 'react-router-dom';
 import {AppProvider,useApp} from './contexts/AppContext';
 import {AuthProvider,useAuth} from './contexts/AuthContext';
@@ -18,6 +18,7 @@ import NutritionModule from './components/NutritionModule';
 import {NoticeManager,StudentNoticeBoard,StudentNoticePopup} from './components/NoticeCenter';
 import {whatsappUrl} from './lib/students';
 import {paymentRpc} from './lib/payments';
+import {readViewCache,writeViewCache} from './lib/viewCache';
 import {fetchRuntimeSettings,saveRuntimeSettings} from './lib/runtime';
 import {defaultTrainerPermissions,fetchTeamMembers,invokeTeamAction,trainerPermissionOptions,updateTrainerWhatsApp} from './lib/team';
 import {Activity,AlertTriangle,Apple,BarChart3,BookOpen,Building2,CalendarDays,CheckCircle2,ClipboardList,Dumbbell,FileText,Flag,Home,LogOut,Mail,ExternalLink,MessageSquare,Plus,Power,RefreshCw,Search,Settings,ShieldCheck,SlidersHorizontal,Target,Trash2,User,UserCog,Users,X} from 'lucide-react';
@@ -26,11 +27,36 @@ import {LineChart,Line,XAxis,YAxis,Tooltip,ResponsiveContainer,CartesianGrid} fr
 const PaymentsModule=lazy(()=>import('./components/PaymentsModule'));
 const AgendaModule=lazy(()=>import('./components/AgendaModule'));
 const StudioManagement=lazy(()=>import('./components/StudioManagement'));
+const PilatesModule=lazy(()=>import('./components/PilatesModule'));
+const LeadsPage=lazy(()=>import('./components/LeadsPage'));
+// Página vazia enquanto o código do ecrã chega (evita textos "A carregar…" a piscar).
+function PageFallback(){return <div className="pageFallback" aria-busy="true"/>;}
+// Depois de entrar, descarrega em segundo plano o código dos ecrãs da equipa,
+// para que abrir cada secção do menu seja imediato.
+function prefetchStaffPages(){
+ const load=()=>{[()=>import('./components/TeacherDashboard'),()=>import('./components/AgendaModule'),()=>import('./components/PaymentsModule'),()=>import('./components/StudioManagement'),()=>import('./components/PilatesModule'),()=>import('./components/LeadsPage')].forEach(fn=>fn().catch(()=>{}));};
+ if(typeof window==='undefined')return;
+ if('requestIdleCallback' in window)window.requestIdleCallback(load,{timeout:3000});else setTimeout(load,1500);
+}
 
 const adminNav=[['dashboard','Dashboard',Home],['profile','O meu perfil',User],['students','Alunos',Users],['plans','Planos de treino',Dumbbell],['nutrition','Nutrição',Apple],['challenges','Desafios',Flag],['activities','Atividades',CalendarDays],['exercises','Biblioteca',BookOpen],['settings','Backoffice',Settings]];
-const ownerNav=[...adminNav.slice(0,3),['studio','Gestão do Estúdio',Building2],...adminNav.slice(3)];
+const ownerNav=[...adminNav.slice(0,3),['pilates','Pilates',Activity],['studio','Gestão do Estúdio',Building2],['leads','Leads',Target],...adminNav.slice(3)];
 const trainerNav=adminNav.filter(x=>x[0]!=='settings');
 const studentNav=[['dashboard','Início',Home],['plans','Treino',Dumbbell],['nutrition','Nutrição',Apple],['assessments','Avaliações',ClipboardList],['challenges','Desafios',Flag],['activities','Atividades',CalendarDays],['profile','Perfil',User]];
+// Secções do menu lateral para a equipa (o aluno mantém a lista simples).
+const staffNavSections=[
+ ['Geral',['dashboard','profile']],
+ ['Alunos e treino',['students','agenda','plans','nutrition','challenges','activities','exercises']],
+ ['Estúdio',['pilates','studio','leads','payments','settings']],
+];
+function groupNav(nav,role){
+ if(role==='aluno')return [{title:'',items:nav}];
+ const used=new Set();
+ const groups=staffNavSections.map(([title,keys])=>{const items=keys.map(k=>nav.find(([key])=>key===k)).filter(Boolean);items.forEach(([key])=>used.add(key));return {title,items};}).filter(g=>g.items.length);
+ const rest=nav.filter(([key])=>!used.has(key));
+ if(rest.length)groups.push({title:'Outros',items:rest});
+ return groups;
+}
 
 const cx=(...a)=>a.filter(Boolean).join(' ');
 function Card({children,className=''}){return <div className={cx('card',className)}>{children}</div>}
@@ -53,6 +79,8 @@ const pagePaths={
  profile:{aluno:'/perfil',default:'/perfil'},
  students:{default:'/alunos'},
  studio:{default:'/estudio'},
+ pilates:{default:'/pilates'},
+ leads:{default:'/estudio/leads'},
  payments:{default:'/pagamentos'},
  agenda:{default:'/agenda'},
  assessments:{default:'/avaliacoes'},
@@ -80,7 +108,9 @@ function routeFromPath(pathname,role){
   const tabBySlug={definicoes:'settings',professores:'trainers',avisos:'notices'};
   return {page:'settings',context:{tab:tabBySlug[backofficeMatch[1].toLowerCase()]||'settings'}};
  }
+ if(path.startsWith('/estudio/leads')) return {page:'leads',context:{}};
  if(path.startsWith('/estudio')) return {page:'studio',context:{}};
+ if(path.startsWith('/pilates')) return {page:'pilates',context:{}};
  if(path==='/inicio'||path==='/dashboard'||path==='/') return {page:'dashboard',context:{}};
  if(path.startsWith('/perfil')) return {page:'profile',context:{}};
  if(path.startsWith('/agenda')) return {page:'agenda',context:{}};
@@ -114,12 +144,14 @@ function Shell(){
  const {currentUser,data}=useApp();
  const ownStudent=data.students.find(student=>student.userId===currentUser.id);
  const assessmentPreference=ownStudent?.assessmentPreference||'planned';
- const [paymentAccess,setPaymentAccess]=useState('none');
- const [agendaAccess,setAgendaAccess]=useState('none');
+ const accessKey='nav-access:'+currentUser.id;
+ const [paymentAccess,setPaymentAccess]=useState(()=>readViewCache(accessKey)?.payments||'none');
+ const [agendaAccess,setAgendaAccess]=useState(()=>readViewCache(accessKey)?.agenda||'none');
 
  const {signOut}=useAuth();
  const location=useLocation();
- useEffect(()=>{let active=true;const refresh=()=>{if(document.visibilityState==='hidden')return;Promise.all([paymentRpc('payment_access'),paymentRpc('student_module_access',{p_module:'agenda'})]).then(([payments,agenda])=>{if(active){setPaymentAccess(payments);setAgendaAccess(agenda);}}).catch(()=>{if(active){setPaymentAccess('none');setAgendaAccess('none');}});};setPaymentAccess('none');setAgendaAccess('none');refresh();window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{active=false;window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};},[currentUser.id,location.pathname]);
+ useEffect(()=>{let active=true;const refresh=()=>{if(document.visibilityState==='hidden')return;Promise.all([paymentRpc('payment_access'),paymentRpc('student_module_access',{p_module:'agenda'})]).then(([payments,agenda])=>{if(active){setPaymentAccess(payments);setAgendaAccess(agenda);writeViewCache(accessKey,{payments,agenda});}}).catch(()=>{});};refresh();window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{active=false;window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};},[currentUser.id]);
+ useEffect(()=>{if(currentUser.role!=='aluno')prefetchStaffPages();},[currentUser.role]);
  const routeNavigate=useNavigate();
  const challengeHost=typeof window!=='undefined'&&window.location.hostname.toLowerCase().startsWith('desafios.');
  useEffect(()=>{
@@ -140,8 +172,8 @@ function Shell(){
  const baseNav=currentUser.role==='admin'?ownerNav:currentUser.role==='professor'?trainerNav:studentNav;
  const nav=[...baseNav.filter(([key])=>currentUser.role!=='aluno'||key!=='assessments'||assessmentPreference!=='not_applicable'),...(['manage','read'].includes(agendaAccess)?[['agenda','Agenda',CalendarDays]]:[]),...(['manage','read'].includes(paymentAccess)?[['payments','Pagamentos',FileText]]:[])];
  return <div className="appShell" data-assessment-preference={currentUser.role==='aluno'?assessmentPreference:undefined}>
-  <aside className="sidebar"><Logo/><div className="navList">{nav.map(([key,label,Icon])=><button key={key} className={(page===key||(page==='assessments'&&key==='students'))?'active':''} onClick={()=>navigate(key)}><Icon size={18}/>{label}</button>)}</div></aside>
-  <main className="main"><header className="topbar"><div className="mobileLogo"><Logo/></div><div className="env">Supabase ligado · ambiente de desenvolvimento</div><div className="userTools"><button className="profileShortcut" onClick={()=>navigate('profile')} title="Abrir o meu perfil"><div className="userIdentity"><b>{currentUser.name}</b><small>{currentUser.roleLabel}</small></div><div className="avatar">{currentUser.avatarThumbUrl||currentUser.avatarUrl?<img src={currentUser.avatarThumbUrl||currentUser.avatarUrl} alt={currentUser.name}/>:currentUser.name.split(' ').map(x=>x[0]).slice(0,2).join('')}</div></button><button className="logoutButton" onClick={signOut} title="Terminar sessão"><LogOut size={18}/></button></div></header>
+  <aside className="sidebar"><Logo/><div className="navList">{groupNav(nav,currentUser.role).map(({title,items})=><Fragment key={title||'main'}>{title&&<div className="navSection" role="presentation">{title}</div>}{items.map(([key,label,Icon])=><button key={key} className={(page===key||(page==='assessments'&&key==='students'))?'active':''} onClick={()=>navigate(key)}><Icon size={18}/>{label}</button>)}</Fragment>)}</div></aside>
+  <main className="main"><header className="topbar"><div className="mobileLogo"><Logo/></div><div className="userTools"><button className="profileShortcut" onClick={()=>navigate('profile')} title="Abrir o meu perfil"><div className="userIdentity"><b>{currentUser.name}</b><small>{currentUser.roleLabel}</small></div><div className="avatar">{currentUser.avatarThumbUrl||currentUser.avatarUrl?<img src={currentUser.avatarThumbUrl||currentUser.avatarUrl} alt={currentUser.name}/>:currentUser.name.split(' ').map(x=>x[0]).slice(0,2).join('')}</div></button><button className="logoutButton" onClick={signOut} title="Terminar sessão"><LogOut size={18}/></button></div></header>
   <div className="content"><PageRouter page={page} context={pageContext} onNavigate={navigate}/></div>
   <footer className="appCopyrightFooter">© {new Date().getFullYear()} Ultimate Fit. Todos os direitos reservados.</footer>
   {currentUser.role==='aluno'&&<StudentNoticePopup/>}
@@ -158,8 +190,8 @@ function PageRouter({page,context,onNavigate}){
   if(ownStudent?.assessmentPreference==='declined') return <DeclinedAssessment student={ownStudent}/>;
  }
  if(currentUser.role==='aluno'&&['students','trainers','exercises','settings'].includes(page)) return <Dashboard onNavigate={onNavigate}/>;
- if(page==='studio'&&currentUser.role!=='admin'&&currentUser.systemRole!=='owner') return <Dashboard onNavigate={onNavigate}/>;
- const map={studio:<Suspense fallback={<p>A carregar Gestão do Estúdio…</p>}><StudioManagement/></Suspense>,agenda:<Suspense fallback={<p>A carregar agenda…</p>}><AgendaModule/></Suspense>,payments:<Suspense fallback={<p>A carregar pagamentos…</p>}><PaymentsModule/></Suspense>,dashboard:<Dashboard onNavigate={onNavigate}/>,students:<Students onNavigate={onNavigate}/>,trainers:<Trainers/>,assessments:<AssessmentsModule context={context} onNavigate={onNavigate}/>,plans:<TrainingPlansModule context={context} onNavigate={onNavigate}/>,nutrition:<NutritionModule context={context}/>,challenges:<ChallengesModule context={context} onNavigate={onNavigate}/>,activities:<ActivitiesModule context={context}/>,exercises:<ExerciseLibraryModule/>,settings:<SettingsPage context={context} onNavigate={onNavigate}/>,profile:<Profile onNavigate={onNavigate}/>};
+ if((page==='studio'||page==='pilates'||page==='leads')&&currentUser.role!=='admin'&&currentUser.systemRole!=='owner') return <Dashboard onNavigate={onNavigate}/>;
+ const map={studio:<Suspense fallback={<PageFallback/>}><StudioManagement onNavigate={onNavigate}/></Suspense>,pilates:<Suspense fallback={<PageFallback/>}><PilatesModule onNavigate={onNavigate}/></Suspense>,leads:<Suspense fallback={<PageFallback/>}><LeadsPage/></Suspense>,agenda:<Suspense fallback={<PageFallback/>}><AgendaModule/></Suspense>,payments:<Suspense fallback={<PageFallback/>}><PaymentsModule/></Suspense>,dashboard:<Dashboard onNavigate={onNavigate}/>,students:<Students onNavigate={onNavigate}/>,trainers:<Trainers/>,assessments:<AssessmentsModule context={context} onNavigate={onNavigate}/>,plans:<TrainingPlansModule context={context} onNavigate={onNavigate}/>,nutrition:<NutritionModule context={context}/>,challenges:<ChallengesModule context={context} onNavigate={onNavigate}/>,activities:<ActivitiesModule context={context}/>,exercises:<ExerciseLibraryModule/>,settings:<SettingsPage context={context} onNavigate={onNavigate}/>,profile:<Profile onNavigate={onNavigate}/>};
  return map[page]||<Dashboard onNavigate={onNavigate}/>;
 }
 function DeclinedAssessment({student}){
@@ -174,7 +206,7 @@ function Dashboard({onNavigate}){
  const {data,currentUser}=useApp();
  const student=data.students.find(s=>s.userId===currentUser.id)||data.students[0];
  if(currentUser.role==='aluno') return <StudentDashboard student={student} onNavigate={onNavigate}/>;
- return <Suspense fallback={<div className="teacherDashboard" role="status">A carregar Dashboard…</div>}><TeacherDashboard onNavigate={onNavigate}/></Suspense>;
+ return <Suspense fallback={<PageFallback/>}><TeacherDashboard onNavigate={onNavigate}/></Suspense>;
 }
 function StudentDashboard({student,onNavigate}){const {data,refreshStudents}=useApp();return <><StudentNoticeBoard/><StudentSelfHome student={student} assessments={data.assessments.filter(a=>a.studentId===student?.id)} onNavigate={onNavigate} onRefresh={refreshStudents}/></>;}
 
@@ -294,7 +326,7 @@ function PermissionEditor({selected,onToggle,customSetter}){
  return <div className="permissionEditor wide"><div className="permissionHeader"><div><h3>Permissões do professor</h3><p>Aplicam-se apenas aos alunos atribuídos e nunca dão acesso aos planos privados de outros professores.</p></div><Badge tone="yellow">{selected.length}/{trainerPermissionOptions.length}</Badge></div><div className="permissionGrid">{trainerPermissionOptions.map(item=><label className={selected.includes(item.key)?'permissionOption selected':'permissionOption'} key={item.key}><input type="checkbox" checked={selected.includes(item.key)} onChange={()=>toggle(item.key)}/><div><b>{item.label}</b><small>{item.description}</small></div></label>)}</div></div>
 }
 
-function Evolution({compact=false,studentId}){const {data,currentUser}=useApp();const sid=studentId||data.students.find(s=>s.userId===currentUser.id)?.id||data.students[0]?.id;const rows=data.assessments.filter(a=>a.studentId===sid).sort((a,b)=>a.date.localeCompare(b.date));const first=rows[0],last=rows.at(-1);const metrics=[['Peso','weight','kg'],['Massa gorda','fat','%'],['Massa muscular','muscle','kg'],['Cintura','waist','cm']];return <div className={compact?'section':''}>{!compact&&<Heading title="Evolução" sub="Comparação automática entre avaliações."/>}<div className="grid four">{metrics.map(([label,key,unit])=><Card className="metric" key={key}><small>{label}</small><strong>{last?.[key]??'—'} {unit}</strong><span>{first&&last?`${(last[key]-first[key]).toFixed(1)} ${unit} desde o início`:'Sem comparação'}</span></Card>)}</div><Card className="pad section"><h2>Evolução corporal</h2><div className="chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={rows}><CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false}/><XAxis dataKey="date" tick={{fill:'#888'}}/><YAxis tick={{fill:'#888'}}/><Tooltip contentStyle={{background:'#111',border:'1px solid #333'}}/><Line dataKey="weight" stroke="#ffd908" strokeWidth={3}/><Line dataKey="waist" stroke="#aaa" strokeWidth={3}/></LineChart></ResponsiveContainer></div></Card>{!compact&&<Card className="pad section"><h2>Comparação fotográfica</h2><div className="grid two"><div className="photoBox">Avaliação inicial</div><div className="photoBox">Avaliação atual</div></div></Card>}</div>}
+function Evolution({compact=false,studentId}){const {data,currentUser}=useApp();const sid=studentId||data.students.find(s=>s.userId===currentUser.id)?.id||data.students[0]?.id;const rows=data.assessments.filter(a=>a.studentId===sid).sort((a,b)=>a.date.localeCompare(b.date));const first=rows[0],last=rows.at(-1);const metrics=[['Peso','weight','kg'],['Massa gorda','fat','%'],['Massa muscular','muscle','kg'],['Cintura','waist','cm']];return <div className={compact?'section':''}>{!compact&&<Heading title="Evolução" sub="Comparação automática entre avaliações."/>}<div className="grid four">{metrics.map(([label,key,unit])=><Card className="metric" key={key}><small>{label}</small><strong>{last?.[key]??'—'} {unit}</strong><span>{first&&last?`${(last[key]-first[key]).toFixed(1)} ${unit} desde o início`:'Sem comparação'}</span></Card>)}</div><Card className="pad section"><h2>Evolução corporal</h2><div className="chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={rows}><CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false}/><XAxis dataKey="date" tick={{fill:'#888'}}/><YAxis tick={{fill:'#888'}}/><Tooltip contentStyle={{background:'#111',border:'1px solid #333'}}/><Line dataKey="weight" stroke="#facc15" strokeWidth={3}/><Line dataKey="waist" stroke="#aaa" strokeWidth={3}/></LineChart></ResponsiveContainer></div></Card>{!compact&&<Card className="pad section"><h2>Comparação fotográfica</h2><div className="grid two"><div className="photoBox">Avaliação inicial</div><div className="photoBox">Avaliação atual</div></div></Card>}</div>}
 
 function Plans({context={}}){const {data,currentUser}=useApp();const ownStudent=data.students.find(s=>s.userId===currentUser.id);const targetStudent=context.studentId?data.students.find(s=>s.id===context.studentId):ownStudent;const plans=currentUser.role==='aluno'?data.plans.filter(p=>p.studentId===ownStudent?.id):context.studentId?data.plans.filter(p=>p.studentId===context.studentId):data.plans;return <><Heading title={targetStudent&&currentUser.role!=='aluno'?`Planos de treino · ${targetStudent.name}`:'Planos de treino'} sub="Prescrição estruturada com exercícios, séries, repetições e notas." action={currentUser.role!=='aluno'?<button className="primary"><Plus size={17}/>Novo plano</button>:null}/>{plans.map(p=><Card className="pad section" key={p.id}><div className="titleLine"><div><Badge tone="green">{p.status}</Badge><h2>{p.title}</h2><small>{p.weeks} semanas</small></div><Dumbbell size={38}/></div>{p.sessions.map(s=><div className="session" key={s.name}><h3>{s.name}</h3>{s.items.map((it,i)=>{const ex=data.exercises.find(e=>e.id===it.exerciseId);return <div className="exerciseRow" key={i}><div className="media">GIF</div><div className="grow"><b>{ex?.name}</b><small>{ex?.group} · {ex?.equipment}</small><p>{it.sets} séries · {it.reps} repetições · {it.rest}</p></div></div>})}</div>)}</Card>)}</>}
 function Nutrition({context={}}){const {data,currentUser}=useApp();const ownStudent=data.students.find(s=>s.userId===currentUser.id);const targetStudent=context.studentId?data.students.find(s=>s.id===context.studentId):ownStudent;const items=currentUser.role==='aluno'?data.nutrition.filter(n=>n.studentId===ownStudent?.id):context.studentId?data.nutrition.filter(n=>n.studentId===context.studentId):data.nutrition;return <><Heading title={targetStudent&&currentUser.role!=='aluno'?`Nutrição · ${targetStudent.name}`:'Nutrição'} sub="Planos alimentares e documentos associados." action={currentUser.role!=='aluno'?<button className="primary"><Plus size={17}/>Adicionar PDF</button>:null}/><div className="grid three section">{items.map(n=><Card className="pad" key={n.id}><Apple className="yellow" size={34}/><h2>{n.title}</h2><p>{n.notes}</p><button className="secondary full">Abrir {n.fileName}</button></Card>)}</div></>}
