@@ -13,7 +13,19 @@ export function cents(value){
  if(result<1||result>100000000)throw new Error('O valor deve ser superior a zero e até 1 000 000 €.');
  return result;
 }
+// Pedidos só de leitura de permissões repetem-se em vários ecrãs ao mesmo tempo:
+// partilham a mesma resposta durante 60 segundos.
+const accessCache=new Map();
+const cachedRpcs=new Set(['payment_access','student_module_access']);
 export async function paymentRpc(name,args){
+ if(cachedRpcs.has(name)){
+  const key=name+':'+JSON.stringify(args||{});
+  const hit=accessCache.get(key);
+  if(hit&&Date.now()-hit.at<60000)return hit.promise;
+  const promise=supabase.rpc(name,args).then(({data,error})=>{if(error){accessCache.delete(key);throw new Error(error.message||'Não foi possível verificar as permissões.');}return data;});
+  accessCache.set(key,{at:Date.now(),promise});
+  return promise;
+ }
  const {data,error}=await supabase.rpc(name,args);
  if(error)throw new Error(error.code==='23505'?'Já existe uma mensalidade para este aluno neste mês.':error.message||'Não foi possível guardar. Tenta novamente.');
  return data;

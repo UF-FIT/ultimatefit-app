@@ -18,6 +18,7 @@ import NutritionModule from './components/NutritionModule';
 import {NoticeManager,StudentNoticeBoard,StudentNoticePopup} from './components/NoticeCenter';
 import {whatsappUrl} from './lib/students';
 import {paymentRpc} from './lib/payments';
+import {readViewCache,writeViewCache} from './lib/viewCache';
 import {fetchRuntimeSettings,saveRuntimeSettings} from './lib/runtime';
 import {defaultTrainerPermissions,fetchTeamMembers,invokeTeamAction,trainerPermissionOptions,updateTrainerWhatsApp} from './lib/team';
 import {Activity,AlertTriangle,Apple,BarChart3,BookOpen,Building2,CalendarDays,CheckCircle2,ClipboardList,Dumbbell,FileText,Flag,Home,LogOut,Mail,ExternalLink,MessageSquare,Plus,Power,RefreshCw,Search,Settings,ShieldCheck,SlidersHorizontal,Target,Trash2,User,UserCog,Users,X} from 'lucide-react';
@@ -28,6 +29,15 @@ const AgendaModule=lazy(()=>import('./components/AgendaModule'));
 const StudioManagement=lazy(()=>import('./components/StudioManagement'));
 const PilatesModule=lazy(()=>import('./components/PilatesModule'));
 const LeadsPage=lazy(()=>import('./components/LeadsPage'));
+// Página vazia enquanto o código do ecrã chega (evita textos "A carregar…" a piscar).
+function PageFallback(){return <div className="pageFallback" aria-busy="true"/>;}
+// Depois de entrar, descarrega em segundo plano o código dos ecrãs da equipa,
+// para que abrir cada secção do menu seja imediato.
+function prefetchStaffPages(){
+ const load=()=>{[()=>import('./components/TeacherDashboard'),()=>import('./components/AgendaModule'),()=>import('./components/PaymentsModule'),()=>import('./components/StudioManagement'),()=>import('./components/PilatesModule'),()=>import('./components/LeadsPage')].forEach(fn=>fn().catch(()=>{}));};
+ if(typeof window==='undefined')return;
+ if('requestIdleCallback' in window)window.requestIdleCallback(load,{timeout:3000});else setTimeout(load,1500);
+}
 
 const adminNav=[['dashboard','Dashboard',Home],['profile','O meu perfil',User],['students','Alunos',Users],['plans','Planos de treino',Dumbbell],['nutrition','Nutrição',Apple],['challenges','Desafios',Flag],['activities','Atividades',CalendarDays],['exercises','Biblioteca',BookOpen],['settings','Backoffice',Settings]];
 const ownerNav=[...adminNav.slice(0,3),['pilates','Pilates',Activity],['studio','Gestão do Estúdio',Building2],['leads','Leads',Target],...adminNav.slice(3)];
@@ -134,12 +144,14 @@ function Shell(){
  const {currentUser,data}=useApp();
  const ownStudent=data.students.find(student=>student.userId===currentUser.id);
  const assessmentPreference=ownStudent?.assessmentPreference||'planned';
- const [paymentAccess,setPaymentAccess]=useState('none');
- const [agendaAccess,setAgendaAccess]=useState('none');
+ const accessKey='nav-access:'+currentUser.id;
+ const [paymentAccess,setPaymentAccess]=useState(()=>readViewCache(accessKey)?.payments||'none');
+ const [agendaAccess,setAgendaAccess]=useState(()=>readViewCache(accessKey)?.agenda||'none');
 
  const {signOut}=useAuth();
  const location=useLocation();
- useEffect(()=>{let active=true;const refresh=()=>{if(document.visibilityState==='hidden')return;Promise.all([paymentRpc('payment_access'),paymentRpc('student_module_access',{p_module:'agenda'})]).then(([payments,agenda])=>{if(active){setPaymentAccess(payments);setAgendaAccess(agenda);}}).catch(()=>{if(active){setPaymentAccess('none');setAgendaAccess('none');}});};setPaymentAccess('none');setAgendaAccess('none');refresh();window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{active=false;window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};},[currentUser.id,location.pathname]);
+ useEffect(()=>{let active=true;const refresh=()=>{if(document.visibilityState==='hidden')return;Promise.all([paymentRpc('payment_access'),paymentRpc('student_module_access',{p_module:'agenda'})]).then(([payments,agenda])=>{if(active){setPaymentAccess(payments);setAgendaAccess(agenda);writeViewCache(accessKey,{payments,agenda});}}).catch(()=>{});};refresh();window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{active=false;window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};},[currentUser.id]);
+ useEffect(()=>{if(currentUser.role!=='aluno')prefetchStaffPages();},[currentUser.role]);
  const routeNavigate=useNavigate();
  const challengeHost=typeof window!=='undefined'&&window.location.hostname.toLowerCase().startsWith('desafios.');
  useEffect(()=>{
@@ -179,7 +191,7 @@ function PageRouter({page,context,onNavigate}){
  }
  if(currentUser.role==='aluno'&&['students','trainers','exercises','settings'].includes(page)) return <Dashboard onNavigate={onNavigate}/>;
  if((page==='studio'||page==='pilates'||page==='leads')&&currentUser.role!=='admin'&&currentUser.systemRole!=='owner') return <Dashboard onNavigate={onNavigate}/>;
- const map={studio:<Suspense fallback={<p>A carregar Gestão do Estúdio…</p>}><StudioManagement onNavigate={onNavigate}/></Suspense>,pilates:<Suspense fallback={<p>A carregar Pilates…</p>}><PilatesModule onNavigate={onNavigate}/></Suspense>,leads:<Suspense fallback={<p>A carregar leads…</p>}><LeadsPage/></Suspense>,agenda:<Suspense fallback={<p>A carregar agenda…</p>}><AgendaModule/></Suspense>,payments:<Suspense fallback={<p>A carregar pagamentos…</p>}><PaymentsModule/></Suspense>,dashboard:<Dashboard onNavigate={onNavigate}/>,students:<Students onNavigate={onNavigate}/>,trainers:<Trainers/>,assessments:<AssessmentsModule context={context} onNavigate={onNavigate}/>,plans:<TrainingPlansModule context={context} onNavigate={onNavigate}/>,nutrition:<NutritionModule context={context}/>,challenges:<ChallengesModule context={context} onNavigate={onNavigate}/>,activities:<ActivitiesModule context={context}/>,exercises:<ExerciseLibraryModule/>,settings:<SettingsPage context={context} onNavigate={onNavigate}/>,profile:<Profile onNavigate={onNavigate}/>};
+ const map={studio:<Suspense fallback={<PageFallback/>}><StudioManagement onNavigate={onNavigate}/></Suspense>,pilates:<Suspense fallback={<PageFallback/>}><PilatesModule onNavigate={onNavigate}/></Suspense>,leads:<Suspense fallback={<PageFallback/>}><LeadsPage/></Suspense>,agenda:<Suspense fallback={<PageFallback/>}><AgendaModule/></Suspense>,payments:<Suspense fallback={<PageFallback/>}><PaymentsModule/></Suspense>,dashboard:<Dashboard onNavigate={onNavigate}/>,students:<Students onNavigate={onNavigate}/>,trainers:<Trainers/>,assessments:<AssessmentsModule context={context} onNavigate={onNavigate}/>,plans:<TrainingPlansModule context={context} onNavigate={onNavigate}/>,nutrition:<NutritionModule context={context}/>,challenges:<ChallengesModule context={context} onNavigate={onNavigate}/>,activities:<ActivitiesModule context={context}/>,exercises:<ExerciseLibraryModule/>,settings:<SettingsPage context={context} onNavigate={onNavigate}/>,profile:<Profile onNavigate={onNavigate}/>};
  return map[page]||<Dashboard onNavigate={onNavigate}/>;
 }
 function DeclinedAssessment({student}){
@@ -194,7 +206,7 @@ function Dashboard({onNavigate}){
  const {data,currentUser}=useApp();
  const student=data.students.find(s=>s.userId===currentUser.id)||data.students[0];
  if(currentUser.role==='aluno') return <StudentDashboard student={student} onNavigate={onNavigate}/>;
- return <Suspense fallback={<div className="teacherDashboard" role="status">A carregar Dashboard…</div>}><TeacherDashboard onNavigate={onNavigate}/></Suspense>;
+ return <Suspense fallback={<PageFallback/>}><TeacherDashboard onNavigate={onNavigate}/></Suspense>;
 }
 function StudentDashboard({student,onNavigate}){const {data,refreshStudents}=useApp();return <><StudentNoticeBoard/><StudentSelfHome student={student} assessments={data.assessments.filter(a=>a.studentId===student?.id)} onNavigate={onNavigate} onRefresh={refreshStudents}/></>;}
 

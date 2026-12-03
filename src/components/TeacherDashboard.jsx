@@ -5,6 +5,7 @@ import {useApp} from '../contexts/AppContext';
 import {AttendanceForm,SessionForm} from './AgendaModule';
 import {localDateTime,sessionKinds,attendanceLabels} from '../lib/agenda';
 import {today,money,ensureMonthlyPayments} from '../lib/payments';
+import {readViewCache,writeViewCache} from '../lib/viewCache';
 import {loadTeacherDashboard,dashboardSummary,studentHighlights} from '../lib/teacherDashboard';
 import {loadStudioDashboardSummary} from '../lib/studio';
 import '../styles/teacher-dashboard.css';
@@ -16,11 +17,19 @@ function Avatar({student}){return <span className="tdAvatar">{student?.thumbUrl?
 function Contact({student}){let phone=(student.phone||'').replace(/\D/g,'');if(phone.length===9)phone='351'+phone;return phone.length>=10?<a className="tdContact" href={'https://wa.me/'+phone} target="_blank" rel="noopener noreferrer" aria-label={'Contactar '+student.name+' por WhatsApp'}><MessageCircle size={19}/></a>:null;}
 export default function TeacherDashboard({onNavigate}){
  const {data,currentUser}=useApp(),navigate=useNavigate();
- const [model,setModel]=useState(empty),[loading,setLoading]=useState(true),[error,setError]=useState(''),[revision,setRevision]=useState(0),[dialog,setDialog]=useState(null),[notice,setNotice]=useState(''),[day,setDay]=useState(today());
- const [studioSummary,setStudioSummary]=useState(null),[studioError,setStudioError]=useState('');
+ const cacheKey='dashboard:'+currentUser.id;
+ const [model,setModel]=useState(()=>readViewCache(cacheKey)||empty),[loading,setLoading]=useState(()=>!readViewCache(cacheKey)),[error,setError]=useState(''),[revision,setRevision]=useState(0),[dialog,setDialog]=useState(null),[notice,setNotice]=useState(''),[day,setDay]=useState(today());
+ const [studioSummary,setStudioSummary]=useState(()=>readViewCache('studio-summary:'+currentUser.id)),[studioError,setStudioError]=useState('');
  useEffect(()=>{const refresh=()=>{setDay(today());setRevision(n=>n+1);};window.addEventListener('focus',refresh);const timer=setInterval(()=>setDay(today()),60000);return()=>{window.removeEventListener('focus',refresh);clearInterval(timer);};},[]);
- useEffect(()=>{let alive=true;setLoading(true);setError('');ensureMonthlyPayments(currentUser.id,day.slice(0,7)).then(()=>loadTeacherDashboard(currentUser.id,day)).then(result=>{if(alive)setModel(result);}).catch(err=>{if(alive){setModel(empty);setError(err.message||'Não foi possível carregar o Dashboard.');}}).finally(()=>{if(alive)setLoading(false);});return()=>{alive=false;};},[currentUser.id,day,revision]);
- useEffect(()=>{if(currentUser.role!=='admin'&&currentUser.systemRole!=='owner'){setStudioSummary(null);setStudioError('');return;}let alive=true;setStudioError('');loadStudioDashboardSummary(currentUser.id,day.slice(0,7)).then(value=>{if(alive)setStudioSummary(value);}).catch(err=>{if(alive){setStudioSummary(null);setStudioError(err.message||'Não foi possível carregar os valores do estúdio.');}});return()=>{alive=false;};},[currentUser.id,currentUser.role,currentUser.systemRole,day,revision]);
+ useEffect(()=>{let alive=true;setError('');
+  // Gera as mensalidades do mês em paralelo; só recarrega se tiver criado alguma.
+  ensureMonthlyPayments(currentUser.id,day.slice(0,7)).then(created=>{if(alive&&created>0)setRevision(n=>n+1);});
+  loadTeacherDashboard(currentUser.id,day).then(result=>{if(alive){setModel(result);writeViewCache(cacheKey,result);}})
+   .catch(err=>{if(alive&&!readViewCache(cacheKey)){setModel(empty);setError(err.message||'Não foi possível carregar o Dashboard.');}})
+   .finally(()=>{if(alive)setLoading(false);});
+  return()=>{alive=false;};
+ },[currentUser.id,day,revision]);
+ useEffect(()=>{if(currentUser.role!=='admin'&&currentUser.systemRole!=='owner'){setStudioSummary(null);setStudioError('');return;}let alive=true;setStudioError('');loadStudioDashboardSummary(currentUser.id,day.slice(0,7)).then(value=>{if(alive){setStudioSummary(value);writeViewCache('studio-summary:'+currentUser.id,value);}}).catch(err=>{if(alive){setStudioSummary(null);setStudioError(err.message||'Não foi possível carregar os valores do estúdio.');}});return()=>{alive=false;};},[currentUser.id,currentUser.role,currentUser.systemRole,day,revision]);
  const students=data.students.filter(s=>s.trainerIds?.includes(currentUser.id)&&!s.deletedAt);
  const active=students.filter(s=>s.active&&!s.archivedAt&&s.status!=='archived');
  const summary=dashboardSummary(model,day),highlights=studentHighlights(active,data.assessments,model,day);
@@ -92,7 +101,7 @@ export default function TeacherDashboard({onNavigate}){
   </div><div className="tdxCol">
    <section className="tdxSection">
     <header><h2>Precisa de atenção</h2></header>
-    {attention.length?<div className="tdxAlerts">{attention.map(item=>{const Icon=item.icon;return <article key={item.id} className="tdxAlert">
+    {!loading&&attention.length?<div className="tdxAlerts">{attention.map(item=>{const Icon=item.icon;return <article key={item.id} className="tdxAlert">
      <span className={'tdxIcon '+item.tone}><Icon size={16}/></span>
      <button type="button" onClick={()=>open(item.page,item.student)}><b>{item.title}</b><small>{item.detail}</small></button>
      {item.student?<Contact student={item.student}/>:<ChevronRight size={16} className="tdxGo"/>}

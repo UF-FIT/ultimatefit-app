@@ -44,7 +44,7 @@ html, body {
   text-transform: uppercase;
   line-height: 1.1;
   color: #d1d5db !important;
-  transition: color .15s ease, background-color .15s ease, border-color .15s ease;
+  transition: none;
 }
 
 .navList button svg { width: 18px; height: 18px; flex: 0 0 auto; }
@@ -174,3 +174,4 @@ input[type="submit"] {
   border-radius: 0 !important;
 }
 .ufProgressDots button { border-radius: 50% !important; }
+.pageFallback{min-height:60vh}
