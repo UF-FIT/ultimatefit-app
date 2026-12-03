@@ -6,8 +6,7 @@ const firstOfYear=year=>String(year)+'-01-01';
 const nextYear=year=>String(Number(year)+1)+'-01-01';
 const sum=rows=>(rows||[]).reduce((total,row)=>total+(Number(row.amount_cents)||0),0);
 const normalizedExpensePayer=value=>value==='unknown'?null:(value||'studio');
-const isVercelPreview=()=>typeof window!=='undefined'&&window.location.hostname.toLowerCase().endsWith('.vercel.app');
-function assertStudioWritable(){if(isVercelPreview())throw new Error('A pré-visualização está em modo de consulta e não permite alterar dados.');}
+function assertStudioWritable(){}
 
 async function readAll(makeQuery){
  const result=[];
@@ -24,7 +23,7 @@ async function run(query){
  return data;
 }
 async function generateMonth(month){
- if(isVercelPreview())return 0;
+
  return run(supabase.rpc('studio_generate_month',{p_month:periodDate(month)}));
 }
 async function studioWorkspaceId(){
@@ -248,4 +247,60 @@ export async function setStudioFinancialRecordPaid(_profileId,id,paid){
 }
 function rowToday(){
  return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Lisbon',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+}
+
+// ---------- Pilates ----------
+export async function loadPilatesMonth(month){
+ const period=periodDate(month);
+ await generateMonth(month);
+ await run(supabase.rpc('studio_pilates_plan_month',{p_month:period}));
+ await run(supabase.rpc('studio_pilates_sync_payouts',{p_month:period}));
+ const owner=await studioWorkspaceId();
+ const last=new Date(nextMonth(month)+'T12:00:00Z');last.setUTCDate(last.getUTCDate()-1);
+ const [settings,classes,members,charges,payouts]=await Promise.all([
+  run(supabase.from('studio_pilates_settings').select('*').eq('owner_id',owner).maybeSingle()),
+  readAll(()=>supabase.from('studio_pilates_classes').select('*').eq('owner_id',owner).gte('class_date',period).lte('class_date',last.toISOString().slice(0,10)).order('class_date').order('start_time')),
+  readAll(()=>supabase.from('studio_group_members').select('*').eq('owner_id',owner).order('first_name').order('last_name')),
+  readAll(()=>supabase.from('studio_group_charges').select('*').eq('owner_id',owner).eq('period',period).order('due_on')),
+  readAll(()=>supabase.from('studio_financial_records').select('*').eq('owner_id',owner).eq('source','pilates_teacher').eq('period',period).neq('status','cancelled')),
+ ]);
+ return {settings,classes,members,charges,payouts};
+}
+export async function savePilatesClass(month,row){
+ const owner=await studioWorkspaceId();
+ const values={class_date:row.class_date,start_time:row.start_time,teacher_name:String(row.teacher_name||'').trim(),rate_cents:Number(row.rate_cents)||0,status:row.status||'planned',attendees:row.attendees===''||row.attendees==null?null:Number(row.attendees),notes:String(row.notes||'').trim()||null,updated_at:new Date().toISOString()};
+ if(!values.class_date||!values.start_time||!values.teacher_name)throw new Error('Indica a data, a hora e o professor.');
+ const query=row.id?supabase.from('studio_pilates_classes').update(values).eq('owner_id',owner).eq('id',row.id):supabase.from('studio_pilates_classes').insert({...values,owner_id:owner});
+ await run(query.select('*').single());
+ await run(supabase.rpc('studio_pilates_sync_payouts',{p_month:periodDate(month)}));
+}
+export async function setPilatesClassStatus(month,id,status){
+ const owner=await studioWorkspaceId();
+ await run(supabase.from('studio_pilates_classes').update({status,updated_at:new Date().toISOString()}).eq('owner_id',owner).eq('id',id).select('id').single());
+ await run(supabase.rpc('studio_pilates_sync_payouts',{p_month:periodDate(month)}));
+}
+export async function deletePilatesClass(month,id){
+ const owner=await studioWorkspaceId();
+ const {error}=await supabase.from('studio_pilates_classes').delete().eq('owner_id',owner).eq('id',id);
+ if(error)throw error;
+ await run(supabase.rpc('studio_pilates_sync_payouts',{p_month:periodDate(month)}));
+}
+export async function savePilatesSettings(row){
+ const owner=await studioWorkspaceId();
+ return run(supabase.from('studio_pilates_settings').upsert({owner_id:owner,weekday:Number(row.weekday),start_time:row.start_time,teacher_name:String(row.teacher_name||'').trim()||'Diana',rate_cents:Number(row.rate_cents)||0,updated_at:new Date().toISOString()}).select('*').single());
+}
+// Resumo por professor: aulas dadas, valor devido e estado do pagamento.
+export function pilatesTeacherSummary(classes,payouts){
+ const map=new Map();
+ for(const c of classes||[]){
+  if(!map.has(c.teacher_name))map.set(c.teacher_name,{teacher:c.teacher_name,given:0,planned:0,due:0,payout:null});
+  const t=map.get(c.teacher_name);
+  if(c.status==='given'){t.given+=1;t.due+=Number(c.rate_cents)||0;}
+  if(c.status==='planned')t.planned+=1;
+ }
+ for(const p of payouts||[]){
+  if(!map.has(p.source_ref))map.set(p.source_ref,{teacher:p.source_ref,given:0,planned:0,due:0,payout:null});
+  map.get(p.source_ref).payout=p;
+ }
+ return [...map.values()].sort((a,b)=>b.due-a.due||a.teacher.localeCompare(b.teacher,'pt-PT'));
 }
