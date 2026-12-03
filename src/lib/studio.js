@@ -197,6 +197,8 @@ export async function saveStudioMember(_profileId,row){
   first_name:row.first_name.trim(),last_name:row.last_name.trim(),whatsapp_phone:row.whatsapp_phone.trim(),
   monthly_fee_cents:row.monthly_fee_cents,due_day:row.due_day,starts_on:row.starts_on,
   active:row.active,ends_on:row.active?null:row.ends_on,
+  invoice_enabled:!!row.invoice_enabled,email:String(row.email||'').trim(),nif:String(row.nif||'').trim(),
+  address:String(row.address||'').trim(),postal_code:String(row.postal_code||'').trim(),city:String(row.city||'').trim(),
  };
  if(row.id)return run(supabase.from('studio_group_members').update({...values,updated_at:new Date().toISOString()}).eq('owner_id',owner).eq('id',row.id).select('*').single());
  return run(supabase.from('studio_group_members').insert({...values,owner_id:owner,request_id:row.request_id}).select('*').single());
@@ -264,7 +266,10 @@ export async function loadPilatesMonth(month){
   readAll(()=>supabase.from('studio_group_charges').select('*').eq('owner_id',owner).eq('period',period).order('due_on')),
   readAll(()=>supabase.from('studio_financial_records').select('*').eq('owner_id',owner).eq('source','pilates_teacher').eq('period',period).neq('status','cancelled')),
  ]);
- return {settings,classes,members,charges,payouts};
+ const paidIds=charges.filter(c=>c.status==='paid').map(c=>c.id);
+ let invoices=[];
+ if(paidIds.length){const res=await supabase.from('payment_invoices').select('payment_id,invoice_number,sent_to,sent_at').eq('source','pilates').in('payment_id',paidIds);if(!res.error)invoices=res.data||[];}
+ return {settings,classes,members,charges,payouts,invoices};
 }
 export async function savePilatesClass(month,row){
  const owner=await studioWorkspaceId();

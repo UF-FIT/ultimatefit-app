@@ -6,6 +6,7 @@ import {cancelStudioCharge,deleteStudioMember,deletePilatesClass,loadPilatesMont
 import {Card,MemberDialog,Modal,Notice,StudioMembersPanel} from './StudioManagement';
 import '../styles/studio-management.css';
 import '../styles/pilates.css';
+import InvoiceDialog from './InvoiceDialog';
 
 const weekdays=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
 const monthLabel=value=>new Date(value+'-01T12:00:00').toLocaleDateString('pt-PT',{month:'long',year:'numeric'});
@@ -39,6 +40,7 @@ export default function PilatesModule({onNavigate}){
  const members=data?.members||[];
  const charges=data?.charges||[];
  const settings=data?.settings||{weekday:3,start_time:'18:40',teacher_name:'Diana',rate_cents:2000};
+ const invoices=useMemo(()=>new Map((data?.invoices||[]).map(row=>[row.payment_id,row])),[data]);
  const chargeByMember=useMemo(()=>new Map(charges.map(row=>[row.member_id,row])),[charges]);
  const teachers=useMemo(()=>pilatesTeacherSummary(classes,data?.payouts),[classes,data]);
  const liveCharges=charges.filter(row=>row.status!=='cancelled');
@@ -118,6 +120,7 @@ export default function PilatesModule({onNavigate}){
    {tab==='members'&&members.some(m=>!m.active)&&<div className="pilInactiveToggle"><button type="button" className="secondary" onClick={()=>setShowInactive(v=>!v)}>{showInactive?'Esconder inativos':'Mostrar inativos ('+members.filter(m=>!m.active).length+')'}</button></div>}
    {tab==='members'&&<StudioMembersPanel month={month} members={showInactive?members:members.filter(m=>m.active)} chargeByMember={chargeByMember} busyId={busyId}
     onEdit={member=>setDialog({type:'member',member})} onAdd={()=>setDialog({type:'member'})}
+    invoices={invoices} onInvoice={(member,charge)=>setDialog({type:'invoice',member,charge})}
     onSetPaid={(charge,paid)=>act(charge.id,()=>setStudioChargePaid(null,charge.id,paid),paid?'Mensalidade marcada como paga.':'Estado do pagamento atualizado.')}/>}
   </>}
 
@@ -127,6 +130,10 @@ export default function PilatesModule({onNavigate}){
   {dialog?.type==='class'&&<ClassDialog month={month} row={dialog.row} settings={settings} teacherNames={teacherNames} onClose={()=>setDialog(null)}
    onSave={async values=>{await savePilatesClass(month,values);done(dialog.row?'Aula atualizada.':'Aula adicionada.');}}
    onDelete={async()=>{await deletePilatesClass(month,dialog.row.id);done('Aula apagada.');}}/>}
+  {dialog?.type==='invoice'&&<InvoiceDialog source="pilates" paymentId={dialog.charge.id} invoice={invoices.get(dialog.charge.id)}
+   customer={{name:[dialog.member.first_name,dialog.member.last_name].join(' ').replace(/\s*\(.*?\)\s*/g,' ').trim(),nif:dialog.member.nif,address:dialog.member.address,postalCode:dialog.member.postal_code,city:dialog.member.city,email:dialog.member.email}}
+   description={'Aulas de Pilates — '+monthLabel(month)} amountCents={dialog.charge.amount_cents} paidOn={dialog.charge.paid_on}
+   onClose={()=>setDialog(null)} onSent={message=>done(message)}/>}
   {dialog?.type==='settings'&&<SettingsDialog settings={settings} onClose={()=>setDialog(null)} onSave={async values=>{await savePilatesSettings(values);done('Horário e valores habituais guardados. Aplicam-se às aulas criadas a partir de agora.');}}/>}
  </main>;
 }
