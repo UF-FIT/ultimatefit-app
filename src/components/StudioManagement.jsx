@@ -23,12 +23,12 @@ function Card({children,className=''}){return <section className={'studioCard '+
 function Status({status,direction}){const paid=status==='paid',cancelled=status==='cancelled';return <span className={'studioStatus '+(paid?'paid':cancelled?'cancelled':'pending')}>{paid?'Pago':cancelled?'Anulado':direction==='income'?'Por receber':'Por pagar'}</span>;}
 function Notice({type='info',children}){return <div className={'studioNotice '+type}>{type==='error'?<AlertCircle size={17}/>:<Check size={17}/>}<span>{children}</span></div>;}
 
-export default function StudioManagement(){
+export default function StudioManagement({initialTab='overview'}={}){
  const {currentUser}=useApp();
  const [month,setMonth]=useState(localMonth());
  const [year,setYear]=useState(new Date().getFullYear());
  const [view,setView]=useState('month');
- const [tab,setTab]=useState('overview');
+ const [tab,setTab]=useState(initialTab);
  const [trendRange,setTrendRange]=useState(6);
  const [payload,setPayload]=useState(null);
  const [loading,setLoading]=useState(true);
