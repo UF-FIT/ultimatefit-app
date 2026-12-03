@@ -2,7 +2,7 @@ import React,{useEffect,useMemo,useState} from 'react';
 import {Check,ChevronLeft,ChevronRight,Edit3,Plus,Settings2,Trash2,X} from 'lucide-react';
 import {useApp} from '../contexts/AppContext';
 import {cents,money,today} from '../lib/payments';
-import {deletePilatesClass,loadPilatesMonth,pilatesTeacherSummary,savePilatesClass,savePilatesSettings,saveStudioMember,setPilatesClassStatus,setStudioChargePaid,setStudioFinancialRecordPaid} from '../lib/studio';
+import {cancelStudioCharge,deleteStudioMember,deletePilatesClass,loadPilatesMonth,pilatesTeacherSummary,savePilatesClass,savePilatesSettings,saveStudioMember,setPilatesClassStatus,setStudioChargePaid,setStudioFinancialRecordPaid} from '../lib/studio';
 import {Card,MemberDialog,Modal,Notice,StudioMembersPanel} from './StudioManagement';
 import '../styles/studio-management.css';
 import '../styles/pilates.css';
@@ -25,6 +25,7 @@ export default function PilatesModule({onNavigate}){
  const [dialog,setDialog]=useState(null);
  const [busyId,setBusyId]=useState('');
  const [revision,setRevision]=useState(0);
+ const [showInactive,setShowInactive]=useState(false);
  const canManage=currentUser.role==='admin'||currentUser.systemRole==='owner';
 
  useEffect(()=>{
@@ -114,12 +115,15 @@ export default function PilatesModule({onNavigate}){
     </Card>
    </div>}
 
-   {tab==='members'&&<StudioMembersPanel month={month} members={members} chargeByMember={chargeByMember} busyId={busyId}
+   {tab==='members'&&members.some(m=>!m.active)&&<div className="pilInactiveToggle"><button type="button" className="secondary" onClick={()=>setShowInactive(v=>!v)}>{showInactive?'Esconder inativos':'Mostrar inativos ('+members.filter(m=>!m.active).length+')'}</button></div>}
+   {tab==='members'&&<StudioMembersPanel month={month} members={showInactive?members:members.filter(m=>m.active)} chargeByMember={chargeByMember} busyId={busyId}
     onEdit={member=>setDialog({type:'member',member})} onAdd={()=>setDialog({type:'member'})}
     onSetPaid={(charge,paid)=>act(charge.id,()=>setStudioChargePaid(null,charge.id,paid),paid?'Mensalidade marcada como paga.':'Estado do pagamento atualizado.')}/>}
   </>}
 
-  {dialog?.type==='member'&&<MemberDialog member={dialog.member} month={month} onClose={()=>setDialog(null)} onSave={async values=>{await saveStudioMember(null,values);done(dialog.member?'Inscrição atualizada.':'Aluno de Pilates adicionado.');}}/>}
+  {dialog?.type==='member'&&<MemberDialog member={dialog.member} month={month} pendingCharge={dialog.member?chargeByMember.get(dialog.member.id):null} onClose={()=>setDialog(null)}
+   onSave={async values=>{await saveStudioMember(null,values);if(values.cancel_charge_id)await cancelStudioCharge(values.cancel_charge_id);done(dialog.member?(values.active?'Inscrição atualizada.':'Inscrição terminada. O histórico fica guardado.'):'Aluno de Pilates adicionado.');}}
+   onDelete={dialog.member?async()=>{await deleteStudioMember(dialog.member.id);done('Aluno eliminado.');}:null}/>}
   {dialog?.type==='class'&&<ClassDialog month={month} row={dialog.row} settings={settings} teacherNames={teacherNames} onClose={()=>setDialog(null)}
    onSave={async values=>{await savePilatesClass(month,values);done(dialog.row?'Aula atualizada.':'Aula adicionada.');}}
    onDelete={async()=>{await deletePilatesClass(month,dialog.row.id);done('Aula apagada.');}}/>}

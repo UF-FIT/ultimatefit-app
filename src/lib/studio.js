@@ -304,3 +304,20 @@ export function pilatesTeacherSummary(classes,payouts){
  }
  return [...map.values()].sort((a,b)=>b.due-a.due||a.teacher.localeCompare(b.teacher,'pt-PT'));
 }
+
+// Anula uma mensalidade de Pilates pendente (ex.: aluno que desistiu).
+export async function cancelStudioCharge(id){
+ const owner=await studioWorkspaceId();
+ return run(supabase.from('studio_group_charges').update({status:'cancelled',paid_on:null,updated_at:new Date().toISOString()}).eq('owner_id',owner).eq('id',id).eq('status','pending').select('id'));
+}
+// Elimina um aluno de Pilates só se nunca tiver pago nada; com pagamentos fica inativo para manter as contas.
+export async function deleteStudioMember(id){
+ const owner=await studioWorkspaceId();
+ const {count,error}=await supabase.from('studio_group_charges').select('id',{count:'exact',head:true}).eq('owner_id',owner).eq('member_id',id).eq('status','paid');
+ if(error)throw new Error(error.message);
+ if(count>0)throw new Error('Este aluno tem mensalidades pagas, que contam nas contas do estúdio. Marca a inscrição como inativa em vez de eliminar.');
+ const del=await supabase.from('studio_group_charges').delete().eq('owner_id',owner).eq('member_id',id);
+ if(del.error)throw new Error(del.error.message);
+ const res=await supabase.from('studio_group_members').delete().eq('owner_id',owner).eq('id',id);
+ if(res.error)throw new Error(res.error.message);
+}

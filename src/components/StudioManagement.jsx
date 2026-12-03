@@ -449,24 +449,30 @@ function YearView({payload,year,currentUser}){
  </Card>;
 }
 
-export function MemberDialog({member,onClose,onSave}){
+export function MemberDialog({member,pendingCharge,month,onClose,onSave,onDelete}){
  const [form,setForm]=useState(()=>member?{...member,monthly_fee:euroInput(member.monthly_fee_cents),starts_on:member.starts_on,active:member.active}:{first_name:'',last_name:'',whatsapp_phone:'',monthly_fee:'',due_day:'8',starts_on:today(),active:true,ends_on:null});
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [cancelPending,setCancelPending]=useState(true),[confirmDelete,setConfirmDelete]=useState(false);
  const submitLock=useRef(false),requestId=useRef(crypto.randomUUID());
+ const leaving=!!member&&member.active&&!form.active;
  const update=(key,value)=>setForm(previous=>({...previous,[key]:value}));
  async function submit(event){
   event.preventDefault();if(submitLock.current)return;submitLock.current=true;setBusy(true);setError('');
   try{
-   await onSave({id:member?.id,request_id:requestId.current,first_name:form.first_name,last_name:form.last_name,whatsapp_phone:form.whatsapp_phone,monthly_fee_cents:cents(form.monthly_fee),due_day:Number(form.due_day),starts_on:form.starts_on,active:!!form.active,ends_on:form.active?null:(form.ends_on||today())});
+   await onSave({id:member?.id,request_id:requestId.current,first_name:form.first_name,last_name:form.last_name,whatsapp_phone:form.whatsapp_phone,monthly_fee_cents:cents(form.monthly_fee),due_day:Number(form.due_day),starts_on:form.starts_on,active:!!form.active,ends_on:form.active?null:(form.ends_on||today()),cancel_charge_id:leaving&&cancelPending&&pendingCharge?.status==='pending'?pendingCharge.id:null});
   }catch(err){setError(err.message||'Não foi possível guardar a inscrição.');}finally{submitLock.current=false;setBusy(false);}
  }
  return <Modal title={member?'Editar inscrição de Pilates':'Adicionar aluno de Pilates'} onClose={onClose}>
   <p className="studioModalIntro">Registo independente da lista de alunos de treino pessoal. O valor definido aplica-se a novas mensalidades.</p>
   <form onSubmit={submit}>
-   <div className="studioFormGrid"><label>Primeiro nome<input autoComplete="given-name" maxLength={60} required value={form.first_name} onChange={event=>update('first_name',event.target.value)}/></label><label>Último nome<input autoComplete="family-name" maxLength={60} required value={form.last_name} onChange={event=>update('last_name',event.target.value)}/></label><label>Mensalidade (€)<input inputMode="decimal" required placeholder="Ex.: 60,00" value={form.monthly_fee} onChange={event=>update('monthly_fee',event.target.value)}/></label><label>Dia limite da mensalidade<input type="number" min="1" max="31" required value={form.due_day} onChange={event=>update('due_day',event.target.value)}/></label><label className="studioWide">WhatsApp (opcional)<input type="tel" autoComplete="tel" maxLength={40} placeholder="Ex.: 912 345 678" value={form.whatsapp_phone} onChange={event=>update('whatsapp_phone',event.target.value)}/></label><label>Início da inscrição<input type="date" required value={form.starts_on} onChange={event=>update('starts_on',event.target.value)}/></label><label className="studioCheckField"><input type="checkbox" checked={!!form.active} onChange={event=>{update('active',event.target.checked);if(event.target.checked&&member&&!member.active){update('starts_on',today());update('ends_on',null);}}}/> Inscrição ativa</label></div>
+   <div className="studioFormGrid"><label>Primeiro nome<input autoComplete="given-name" maxLength={60} required value={form.first_name} onChange={event=>update('first_name',event.target.value)}/></label><label>Último nome<input autoComplete="family-name" maxLength={60} required value={form.last_name} onChange={event=>update('last_name',event.target.value)}/></label><label>Mensalidade (€)<input inputMode="decimal" required placeholder="Ex.: 60,00" value={form.monthly_fee} onChange={event=>update('monthly_fee',event.target.value)}/></label><label>Dia limite da mensalidade<input type="number" min="1" max="31" required value={form.due_day} onChange={event=>update('due_day',event.target.value)}/></label><label className="studioWide">WhatsApp (opcional)<input type="tel" autoComplete="tel" maxLength={40} placeholder="Ex.: 912 345 678" value={form.whatsapp_phone} onChange={event=>update('whatsapp_phone',event.target.value)}/></label><label>Início da inscrição<input type="date" required value={form.starts_on} onChange={event=>update('starts_on',event.target.value)}/></label><label className="studioCheckField"><input type="checkbox" checked={!!form.active} onChange={event=>{update('active',event.target.checked);if(event.target.checked&&member&&!member.active){update('starts_on',today());update('ends_on',null);}}}/> Inscrição ativa</label>{!form.active&&<label>Desistiu em<input type="date" required value={form.ends_on||today()} onChange={event=>update('ends_on',event.target.value)}/></label>}</div>
+   {leaving&&pendingCharge?.status==='pending'&&<label className="studioCheckField"><input type="checkbox" checked={cancelPending} onChange={event=>setCancelPending(event.target.checked)}/> Anular a mensalidade pendente de {month?monthLabel(month):'este mês'} ({money(pendingCharge.amount_cents)})</label>}
    <p className="studioFormHint">As mensalidades já criadas mantêm o valor original. Se marcares como inativa, o histórico fica guardado.</p>
    {error&&<p className="studioFieldError" role="alert">{error}</p>}
-   <footer><button type="button" className="secondary" disabled={busy} onClick={onClose}>Cancelar</button><button type="submit" className="primary" disabled={busy}>{busy?'A guardar…':'Guardar inscrição'}</button></footer>
+   <footer>{member&&onDelete&&(confirmDelete
+    ?<button type="button" className="secondary studioDangerButton" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{await onDelete();}catch(err){setError(err.message||'Não foi possível eliminar.');setBusy(false);setConfirmDelete(false);}}}>Confirmar eliminação</button>
+    :<button type="button" className="secondary studioDangerButton" disabled={busy} onClick={()=>setConfirmDelete(true)}>Eliminar aluno</button>)}<button type="button" className="secondary" disabled={busy} onClick={onClose}>Cancelar</button><button type="submit" className="primary" disabled={busy}>{busy?'A guardar…':'Guardar inscrição'}</button></footer>
+   {confirmDelete&&<p className="studioFormHint">Eliminar apaga o aluno e as mensalidades por pagar. Não pode ser desfeito. Se já pagou alguma mensalidade, usa "Inscrição ativa" desligada.</p>}
   </form>
  </Modal>;
 }

@@ -61,3 +61,6 @@
 .studioLedgerResult.negative strong{color:#f87171}
 .studioLedgerResult p{margin:0;color:#a3a3a3;font-size:13px;text-align:right}
 @media (max-width:900px){.studioLedger{grid-template-columns:1fr}}
+.pilInactiveToggle{display:flex;justify-content:flex-end;margin-bottom:8px}
+.pilInactiveToggle button{margin:0;width:auto;padding:7px 12px;font-size:13px}
+.studioDangerButton{margin-right:auto;color:#f87171!important;border-color:rgba(248,113,113,.4)!important}
