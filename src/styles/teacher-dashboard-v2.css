@@ -161,3 +161,9 @@ button.tdxChip { cursor: pointer; }
   .tdxKpis span, .tdxKpis em { font-size: 11px; }
   .tdxHead h1 { font-size: 22px !important; }
 }
+.tdxActions { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tdxActions button { height: 46px !important; min-height: 46px !important; margin: 0 !important; padding: 0 14px !important; font-size: 14px !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 8px; width: 100% !important; }
+.tdxAlert { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.tdxAlert > span:nth-child(2) { display: flex; flex-direction: column; min-width: 0; }
+.tdxAlert > span:nth-child(2) b { font-size: 14px; }
+.tdxAlert > span:nth-child(2) small { font-size: 12px; color: #9ca3af; }

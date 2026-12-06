@@ -29,6 +29,8 @@ const AgendaModule=lazy(()=>import('./components/AgendaModule'));
 const StudioManagement=lazy(()=>import('./components/StudioManagement'));
 const PilatesModule=lazy(()=>import('./components/PilatesModule'));
 const LeadsPage=lazy(()=>import('./components/LeadsPage'));
+// Faixa do modo "ver como aluno": lembra que é só consulta e permite sair.
+function ViewAsBanner({name,onExit}){return <div className="viewAsBanner" role="status"><span><b>A ver como {name}</b> · só consulta</span><button type="button" onClick={onExit}>Sair</button></div>;}
 // Página vazia enquanto o código do ecrã chega (evita textos "A carregar…" a piscar).
 function PageFallback(){return <div className="pageFallback" aria-busy="true"/>;}
 // Depois de entrar, descarrega em segundo plano o código dos ecrãs da equipa,
@@ -149,6 +151,7 @@ function Shell(){
  const [agendaAccess,setAgendaAccess]=useState(()=>readViewCache(accessKey)?.agenda||'none');
 
  const {signOut}=useAuth();
+ const {stopViewAs}=useApp();
  const location=useLocation();
  useEffect(()=>{let active=true;const refresh=()=>{if(document.visibilityState==='hidden')return;Promise.all([paymentRpc('payment_access'),paymentRpc('student_module_access',{p_module:'agenda'})]).then(([payments,agenda])=>{if(active){setPaymentAccess(payments);setAgendaAccess(agenda);writeViewCache(accessKey,{payments,agenda});}}).catch(()=>{});};refresh();window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{active=false;window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};},[currentUser.id]);
  useEffect(()=>{if(currentUser.role!=='aluno')prefetchStaffPages();},[currentUser.role]);
@@ -173,7 +176,7 @@ function Shell(){
  const nav=[...baseNav.filter(([key])=>currentUser.role!=='aluno'||key!=='assessments'||assessmentPreference!=='not_applicable'),...(['manage','read'].includes(agendaAccess)?[['agenda','Agenda',CalendarDays]]:[]),...(['manage','read'].includes(paymentAccess)?[['payments','Pagamentos',FileText]]:[])];
  return <div className="appShell" data-assessment-preference={currentUser.role==='aluno'?assessmentPreference:undefined}>
   <aside className="sidebar"><Logo/><div className="navList">{groupNav(nav,currentUser.role).map(({title,items})=><Fragment key={title||'main'}>{title&&<div className="navSection" role="presentation">{title}</div>}{items.map(([key,label,Icon])=><button key={key} className={(page===key||(page==='assessments'&&key==='students'))?'active':''} onClick={()=>navigate(key)}><Icon size={18}/>{label}</button>)}</Fragment>)}</div></aside>
-  <main className="main"><header className="topbar"><div className="mobileLogo"><Logo/></div><div className="userTools"><button className="profileShortcut" onClick={()=>navigate('profile')} title="Abrir o meu perfil"><div className="userIdentity"><b>{currentUser.name}</b><small>{currentUser.roleLabel}</small></div><div className="avatar">{currentUser.avatarThumbUrl||currentUser.avatarUrl?<img src={currentUser.avatarThumbUrl||currentUser.avatarUrl} alt={currentUser.name}/>:currentUser.name.split(' ').map(x=>x[0]).slice(0,2).join('')}</div></button><button className="logoutButton" onClick={signOut} title="Terminar sessão"><LogOut size={18}/></button></div></header>
+  <main className="main">{currentUser.viewAs&&<ViewAsBanner name={currentUser.name} onExit={()=>{stopViewAs();routeNavigate('/alunos');}}/>}<header className="topbar"><div className="mobileLogo"><Logo/></div><div className="userTools"><button className="profileShortcut" onClick={()=>navigate('profile')} title="Abrir o meu perfil"><div className="userIdentity"><b>{currentUser.name}</b><small>{currentUser.roleLabel}</small></div><div className="avatar">{currentUser.avatarThumbUrl||currentUser.avatarUrl?<img src={currentUser.avatarThumbUrl||currentUser.avatarUrl} alt={currentUser.name}/>:currentUser.name.split(' ').map(x=>x[0]).slice(0,2).join('')}</div></button><button className="logoutButton" onClick={signOut} title="Terminar sessão"><LogOut size={18}/></button></div></header>
   <div className="content"><PageRouter page={page} context={pageContext} onNavigate={navigate}/></div>
   <footer className="appCopyrightFooter">© {new Date().getFullYear()} Ultimate Fit. Todos os direitos reservados.</footer>
   {currentUser.role==='aluno'&&<StudentNoticePopup/>}

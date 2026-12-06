@@ -184,3 +184,44 @@ main > header h1,
 .ufProgressDots button {
   border-radius: 50% !important;
 }
+
+/* ---------- Modo "ver como aluno" ---------- */
+.viewAsBanner { position: sticky; top: 0; z-index: 70; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px 8px 16px; margin: 8px 12px 0; border-radius: 999px; background: var(--y); color: #000; font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
+.viewAsBanner b { font-weight: 800; }
+.viewAsBanner button { background: #000 !important; color: #fff !important; border: 0 !important; padding: 7px 14px !important; border-radius: 999px !important; font-weight: 800; font-size: 12px; width: auto !important; margin: 0 !important; }
+
+/* ---------- Telemóvel: barra inferior compacta e espaço para ela ---------- */
+@media (max-width: 760px) {
+  nav.bottomNav {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  nav.bottomNav > button {
+    height: 56px !important;
+    min-height: 0 !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 6px 2px !important;
+    border-radius: 20px !important;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    transform: none !important;
+  }
+  nav.bottomNav > button svg { width: 20px !important; height: 20px !important; }
+  nav.bottomNav > button small {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.1;
+  }
+  nav.bottomNav .mobileMoreMenuIcon { transform: scale(.85); }
+  .content { padding-bottom: 112px !important; }
+  .appCopyrightFooter { padding-bottom: 96px !important; }
+}

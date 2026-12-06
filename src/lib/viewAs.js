@@ -1,0 +1,74 @@
+// "Ver como aluno": o professor/administrador vê a app exatamente como um aluno a vê,
+// sem iniciar sessão com a conta dele. A sessão continua a ser a do professor, por isso:
+// - os dados lidos são filtrados para esse aluno;
+// - todas as gravações ficam bloqueadas (modo só consulta).
+import {supabase} from './supabase';
+
+const STORAGE_KEY='uf-view-as';
+let state=null; // {studentId,userId,name,agenda:'read'|'none',payments:'read'|'none'}
+const listeners=new Set();
+
+export function getViewAs(){return state;}
+export function onViewAsChange(fn){listeners.add(fn);return()=>listeners.delete(fn);}
+export function readStoredViewAs(){try{const raw=sessionStorage.getItem(STORAGE_KEY);return raw?JSON.parse(raw):null;}catch{return null;}}
+export function setViewAs(next){
+ state=next||null;
+ try{if(state)sessionStorage.setItem(STORAGE_KEY,JSON.stringify(state));else sessionStorage.removeItem(STORAGE_KEY);}catch{/* ignorar */}
+ listeners.forEach(fn=>fn(state));
+}
+
+export const VIEW_AS_MESSAGE='Estás a ver como aluno: este modo é só de consulta.';
+const readOnlyError=()=>new Error(VIEW_AS_MESSAGE);
+// Funções do Supabase que gravam dados (bloqueadas no modo "ver como aluno").
+const WRITE_RPC=/(save|create|delete|remove|mark|^set_|_set_|join|update|generate|upsert|record|request|send|insert|add_|cancel|archive|restore|sync|plan_month|complete|submit|accept|publish|reset|upload|enroll|assign)/i;
+export function isWriteRpc(name){return WRITE_RPC.test(String(name||''));}
+
+// Respostas de acesso simuladas para o aluno que está a ser visto.
+export function viewAsAccess(name,args){
+ if(!state)return undefined;
+ if(name==='payment_access')return state.payments||'none';
+ if(name==='student_module_access'){const module=args?.p_module;return module==='agenda'?(state.agenda||'none'):module==='payments'?(state.payments||'none'):'none';}
+ return undefined;
+}
+
+// Filtra os dados da agenda para as sessões e packs do aluno visto.
+export function filterSnapshotForViewAs(snapshot){
+ if(!state||!snapshot)return snapshot;
+ const id=state.studentId;
+ const attendance=(snapshot.attendance||[]).filter(a=>a.student_id===id);
+ const sessionIds=new Set(attendance.map(a=>a.session_id));
+ return {...snapshot,attendance,sessions:(snapshot.sessions||[]).filter(s=>sessionIds.has(s.id)),packs:(snapshot.packs||[]).filter(p=>p.student_id===id||p.partner_student_id===id)};
+}
+export function filterRowsForViewAs(rows){
+ if(!state)return rows;
+ return (rows||[]).filter(row=>row.student_id===state.studentId);
+}
+
+let guarded=false;
+// Bloqueia gravações no cliente Supabase enquanto o modo estiver ativo.
+export function installViewAsGuard(){
+ if(guarded||!supabase)return;guarded=true;
+ const origRpc=supabase.rpc.bind(supabase);
+ supabase.rpc=(name,args,options)=>{
+  if(state&&isWriteRpc(name))return Promise.resolve({data:null,error:readOnlyError()});
+  return origRpc(name,args,options);
+ };
+ const origFrom=supabase.from.bind(supabase);
+ supabase.from=(table)=>{
+  const builder=origFrom(table);
+  if(!state)return builder;
+  for(const method of ['insert','update','upsert','delete']){
+   builder[method]=()=>{throw readOnlyError();};
+  }
+  return builder;
+ };
+ const origInvoke=supabase.functions.invoke.bind(supabase.functions);
+ supabase.functions.invoke=(name,options)=>state?Promise.resolve({data:null,error:readOnlyError()}):origInvoke(name,options);
+ const origStorage=supabase.storage.from.bind(supabase.storage);
+ supabase.storage.from=(bucket)=>{
+  const api=origStorage(bucket);
+  if(!state)return api;
+  for(const method of ['upload','update','remove','move','copy']){api[method]=()=>Promise.resolve({data:null,error:readOnlyError()});}
+  return api;
+ };
+}

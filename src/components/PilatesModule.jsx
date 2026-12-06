@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState} from 'react';
-import {Check,ChevronLeft,ChevronRight,Edit3,Plus,Settings2,Trash2,X} from 'lucide-react';
+import {Check,ChevronLeft,ChevronRight,Plus,Settings2,Trash2,X} from 'lucide-react';
 import {useApp} from '../contexts/AppContext';
 import {cents,money,today} from '../lib/payments';
 import {cancelStudioCharge,deleteStudioMember,deletePilatesClass,loadPilatesMonth,pilatesTeacherSummary,savePilatesClass,savePilatesSettings,saveStudioMember,setPilatesClassStatus,setStudioChargePaid,setStudioFinancialRecordPaid} from '../lib/studio';
@@ -63,60 +63,55 @@ export default function PilatesModule({onNavigate}){
 
  if(!canManage)return <main className="studioManagement"><h1>Pilates</h1><Notice type="error">Esta secção está disponível apenas para administradores do estúdio.</Notice></main>;
 
- return <main className="studioManagement pilatesModule">
-  <header className="studioHeading pilHeading">
-   <div><small>ULTIMATE FIT / ESTÚDIO</small><h1>Pilates</h1></div>
-   <div className="studioPeriod"><button type="button" aria-label="Mês anterior" onClick={()=>shiftMonth(-1)}><ChevronLeft size={18}/></button><span className="pilMonth">{monthLabel(month)}</span><button type="button" aria-label="Mês seguinte" onClick={()=>shiftMonth(1)}><ChevronRight size={18}/></button></div>
+ const monthShort=new Date(month+'-01T12:00:00').toLocaleDateString('pt-PT',{month:'short',year:'numeric'}).replace('.','').replace(' de ',' ');
+ const mainTeacher=teachers[0];
+ const ringPct=scheduled?given/scheduled:0;
+ return <main className="studioManagement pilatesModule pilV2">
+  <header className="pilTop">
+   <div><small>Estúdio</small><h1>Pilates</h1></div>
+   <div className="pilMonthPicker"><button type="button" aria-label="Mês anterior" onClick={()=>shiftMonth(-1)}><ChevronLeft size={16}/></button><span>{monthShort}</span><button type="button" aria-label="Mês seguinte" onClick={()=>shiftMonth(1)}><ChevronRight size={16}/></button></div>
   </header>
 
-  <section className="pilKpis">
-   <div><small>Alunos ativos</small><strong>{members.filter(m=>m.active).length}</strong></div>
-   <div><small>Mensalidades</small><strong>{money(received)}</strong><em>{paidCharges.length} de {liveCharges.length} pagas{expected>received?' · faltam '+money(expected-received):''}</em></div>
-   <div><small>Aulas dadas</small><strong>{given}<span> / {scheduled}</span></strong><em>{weekdays[settings.weekday]?.split('-')[0].toLowerCase()}s às {hhmm(settings.start_time)}</em></div>
-   <div><small>A pagar a professores</small><strong>{money(teacherDue)}</strong><em>{teachers.length&&teachers.every(t=>!t.due||t.payout?.status==='paid')?'tudo pago':'vai para o encontro de contas'}</em></div>
-  </section>
-
-  <nav className="studioTabs" role="tablist" aria-label="Secções do Pilates">
-   {[['classes','Aulas'],['members','Alunos e mensalidades']].map(([key,label])=><button key={key} type="button" role="tab" aria-selected={tab===key} className={tab===key?'active':''} onClick={()=>setTab(key)}>{label}</button>)}
-  </nav>
+  <div className="pilSegment" role="tablist" aria-label="Secções do Pilates">
+   {[['classes','Aulas'],['members','Alunos']].map(([key,label])=><button key={key} type="button" role="tab" aria-selected={tab===key} className={tab===key?'active':''} onClick={()=>setTab(key)}>{label}</button>)}
+  </div>
   {notice&&<Notice>{notice}</Notice>}
   {error&&<Notice type="error">{error} <button type="button" onClick={()=>setRevision(n=>n+1)}>Tentar novamente</button></Notice>}
 
-  {loading?<div className="studioLoading"><span className="studioSpinner"/><p>A carregar aulas e mensalidades…</p></div>:<>
-   {tab==='classes'&&<div className="pilGrid">
-    <Card className="pilClasses">
-     <header className="studioCardHeader"><div><h2>Aulas de {monthLabel(month)}</h2><p>Criadas automaticamente às {weekdays[settings.weekday]?.toLowerCase()}s, {hhmm(settings.start_time)}. Confirma as que foram dadas.</p></div>
-      <div className="pilHeaderActions"><button type="button" className="studioIconButton" aria-label="Horário e valores habituais" onClick={()=>setDialog({type:'settings'})}><Settings2 size={16}/></button><button type="button" onClick={()=>setDialog({type:'class'})}><Plus size={16}/> Aula</button></div>
-     </header>
-     {!classes.length?<div className="studioEmpty">Sem aulas neste mês.</div>:<ul className="pilClassList">{classes.map(row=><li key={row.id} className={'pilClass is-'+row.status}>
-      <div className="pilClassWhen"><strong>{shortDate(row.class_date)}</strong><small>{hhmm(row.start_time)}</small></div>
-      <div className="pilClassWho"><span>{row.teacher_name}{row.teacher_name!==settings.teacher_name&&<em className="pilTag">substituição</em>}</span><small>{money(row.rate_cents)}{row.attendees!=null?' · '+row.attendees+' alunos':''}{row.notes?' · '+row.notes:''}</small></div>
-      <span className={'pilStatus is-'+row.status}>{statusLabel[row.status]}</span>
-      <div className="pilClassActions">
-       {row.status!=='given'&&<button type="button" className="primary" disabled={busyId===row.id} onClick={()=>act(row.id,()=>setPilatesClassStatus(month,row.id,'given'),'Aula marcada como dada.')}><Check size={15}/> Dada</button>}
-       {row.status==='given'&&<button type="button" className="secondary" disabled={busyId===row.id} onClick={()=>act(row.id,()=>setPilatesClassStatus(month,row.id,'planned'),'Aula voltou a prevista.')}>Desfazer</button>}
-       {row.status==='planned'&&<button type="button" className="secondary" aria-label="Cancelar aula" disabled={busyId===row.id} onClick={()=>act(row.id,()=>setPilatesClassStatus(month,row.id,'cancelled'),'Aula cancelada.')}><X size={15}/></button>}
-       <button type="button" className="studioIconButton" aria-label="Editar aula" onClick={()=>setDialog({type:'class',row})}><Edit3 size={15}/></button>
-      </div>
-     </li>)}</ul>}
-    </Card>
+  {loading?<div className="studioLoading"><span className="studioSpinner"/><p>A carregar…</p></div>:<>
+   <section className="pilHero">
+    <svg className="pilRing" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" stroke="#262626" strokeWidth="10" fill="none"/><circle cx="50" cy="50" r="42" stroke="var(--y)" strokeWidth="10" fill="none" strokeLinecap="round" strokeDasharray={2*Math.PI*42} strokeDashoffset={2*Math.PI*42*(1-ringPct)} transform="rotate(-90 50 50)"/><text x="50" y="56" textAnchor="middle" fill="#fff" fontSize="20" fontWeight="800">{given}/{scheduled}</text></svg>
+    <div><small>Aulas dadas</small><b>{money(teacherDue)}</b><em>{teacherDue?'a pagar'+(mainTeacher?' à '+mainTeacher.teacher:''):'nada a pagar'}</em></div>
+   </section>
+   <div className="pilStats">
+    <button type="button" onClick={()=>setTab('members')}><small>Mensalidades</small><strong>{money(received)}</strong><em>{paidCharges.length} de {liveCharges.length} pagas</em></button>
+    <button type="button" onClick={()=>setTab('members')}><small>Alunos ativos</small><strong>{members.filter(m=>m.active).length}</strong><em>{weekdays[settings.weekday]?.split('-')[0].toLowerCase()}s · {hhmm(settings.start_time)}</em></button>
+   </div>
 
-    <Card className="pilPayouts">
-     <header className="studioCardHeader"><div><h2>A pagar à professora</h2><p>Aulas dadas × valor por aula. Aparece também na Gestão do Estúdio.</p></div></header>
-     {!teachers.length?<div className="studioEmpty">Sem aulas registadas.</div>:teachers.map(t=>{
-      const payout=t.payout;const paid=payout?.status==='paid';
-      const mismatch=paid&&t.due>0&&Number(payout.amount_cents)!==t.due;
-      return <article key={t.teacher} className="pilPayout">
-       <div><strong>{t.teacher}</strong><small>{t.given} {t.given===1?'aula dada':'aulas dadas'}{t.planned?' · '+t.planned+' por confirmar':''}</small></div>
-       <b>{money(t.due)}</b>
-       {payout?<button type="button" disabled={busyId===payout.id} className={paid?'secondary':'primary'} onClick={()=>act(payout.id,()=>setStudioFinancialRecordPaid(null,payout.id,!paid),paid?'Pagamento desfeito.':'Pagamento à professora registado.')}>{paid?<><Check size={15}/> Pago</>:'Marcar como pago'}</button>:<small className="pilMuted">Nada a pagar</small>}
-       {mismatch&&<p className="pilWarn">Foi pago {money(payout.amount_cents)}, mas as aulas dadas somam {money(t.due)}. Desfaz e volta a marcar como pago para acertar.</p>}
-      </article>;
-     })}
-     <footer className="studioCardFooter"><span>Total do mês</span><button type="button" onClick={()=>onNavigate?.('studio')}>Ver no encontro de contas →</button></footer>
-    </Card>
-   </div>}
+   {tab==='classes'&&<>
+    <div className="pilSectionHead"><h2>Aulas</h2><div><button type="button" className="pilIconBtn" aria-label="Horário e valores habituais" onClick={()=>setDialog({type:'settings'})}><Settings2 size={16}/></button><button type="button" className="pilAddBtn" onClick={()=>setDialog({type:'class'})}><Plus size={15}/> Aula</button></div></div>
+    {!classes.length?<div className="studioEmpty">Sem aulas neste mês.</div>:<ul className="pilRows">{classes.map(row=><li key={row.id} className={'pilRow is-'+row.status}>
+     <button type="button" className="pilRowMain" onClick={()=>setDialog({type:'class',row})}>
+      <span className="pilRowDate"><b>{shortDate(row.class_date).replace(/,.*$/,'')}</b><small>{new Date(row.class_date+'T12:00:00').getDate()}</small></span>
+      <span className="pilRowWho"><b>{row.teacher_name}{row.teacher_name!==settings.teacher_name&&<em className="pilTag">subst.</em>}</b><small>{hhmm(row.start_time)} · {money(row.rate_cents)}{row.attendees!=null?' · '+row.attendees+' alunos':''}</small></span>
+      <span className={'pilChip is-'+row.status}>{statusLabel[row.status]}</span>
+     </button>
+     {row.status==='planned'&&<button type="button" className="pilCheck" aria-label="Marcar aula como dada" disabled={busyId===row.id} onClick={()=>act(row.id,()=>setPilatesClassStatus(month,row.id,'given'),'Aula marcada como dada.')}><Check size={18}/></button>}
+    </li>)}</ul>}
 
+    <div className="pilSectionHead"><h2>A pagar</h2><button type="button" className="pilLink" onClick={()=>onNavigate?.('studio')}>Encontro de contas ›</button></div>
+    {!teachers.length?<div className="studioEmpty">Sem aulas registadas.</div>:<div className="pilPayRows">{teachers.map(t=>{
+     const payout=t.payout;const paid=payout?.status==='paid';
+     const mismatch=paid&&t.due>0&&Number(payout.amount_cents)!==t.due;
+     return <article key={t.teacher} className="pilPayRow">
+      <span className="pilAvatar">{t.teacher.slice(0,1)}</span>
+      <span className="pilRowWho"><b>{t.teacher}</b><small>{t.given} {t.given===1?'aula':'aulas'}{t.planned?' · '+t.planned+' por confirmar':''}</small></span>
+      <strong>{money(t.due)}</strong>
+      {payout&&<button type="button" disabled={busyId===payout.id} className={'pilPayBtn'+(paid?' isPaid':'')} onClick={()=>act(payout.id,()=>setStudioFinancialRecordPaid(null,payout.id,!paid),paid?'Pagamento desfeito.':'Pagamento à professora registado.')}>{paid?<><Check size={14}/> Pago</>:'Pagar'}</button>}
+      {mismatch&&<p className="pilWarn">Foi pago {money(payout.amount_cents)}, mas as aulas dadas somam {money(t.due)}. Toca em "Pago" e volta a marcar para acertar.</p>}
+     </article>;
+    })}</div>}
+   </>}
    {tab==='members'&&members.some(m=>!m.active)&&<div className="pilInactiveToggle"><button type="button" className="secondary" onClick={()=>setShowInactive(v=>!v)}>{showInactive?'Esconder inativos':'Mostrar inativos ('+members.filter(m=>!m.active).length+')'}</button></div>}
    {tab==='members'&&<StudioMembersPanel month={month} members={showInactive?members:members.filter(m=>m.active)} chargeByMember={chargeByMember} busyId={busyId}
     onEdit={member=>setDialog({type:'member',member})} onAdd={()=>setDialog({type:'member'})}

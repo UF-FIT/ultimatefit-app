@@ -1,4 +1,5 @@
 import {supabase} from './supabase';
+import {filterRowsForViewAs,viewAsAccess} from './viewAs';
 
 export const paymentKinds={monthly:'Mensalidade',package:'Pacote de sessões',session:'Sessão avulsa',assessment:'Avaliação',other:'Outro'};
 export const paymentMethods={mbway:'MB WAY',cash:'Dinheiro',transfer:'Transferência'};
@@ -18,6 +19,8 @@ export function cents(value){
 const accessCache=new Map();
 const cachedRpcs=new Set(['payment_access','student_module_access']);
 export async function paymentRpc(name,args){
+ const simulated=viewAsAccess(name,args);
+ if(simulated!==undefined)return simulated;
  if(cachedRpcs.has(name)){
   const key=name+':'+JSON.stringify(args||{});
   const hit=accessCache.get(key);
@@ -41,7 +44,7 @@ async function allRows(table){
 }
 export async function fetchPayments(){
  const [payments,billing]=await Promise.all([allRows('student_payments'),allRows('student_billing')]);
- return {payments,billing};
+ return {payments:filterRowsForViewAs(payments),billing:filterRowsForViewAs(billing)};
 }
 
 export async function fetchPaymentDuos(){
