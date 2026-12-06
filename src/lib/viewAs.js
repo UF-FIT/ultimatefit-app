@@ -64,6 +64,13 @@ export function installViewAsGuard(){
  };
  const origInvoke=supabase.functions.invoke.bind(supabase.functions);
  supabase.functions.invoke=(name,options)=>state?Promise.resolve({data:null,error:readOnlyError()}):origInvoke(name,options);
+ // Scripts antigos que perguntam "quem é o utilizador?" passam a ver o aluno (evita que montem o painel da equipa por cima).
+ const origGetUser=supabase.auth.getUser.bind(supabase.auth);
+ supabase.auth.getUser=async(...args)=>{
+  const result=await origGetUser(...args);
+  if(!state||!state.userId||!result?.data?.user)return result;
+  return {...result,data:{...result.data,user:{...result.data.user,id:state.userId,viewAs:true}}};
+ };
  const origStorage=supabase.storage.from.bind(supabase.storage);
  supabase.storage.from=(bucket)=>{
   const api=origStorage(bucket);

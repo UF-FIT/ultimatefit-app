@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import {getViewAs} from './viewAs';
 import { fetchStudents } from './students';
 import { fetchAssessments } from './assessments';
 
@@ -136,6 +137,7 @@ async function run(){
  try{
   cleanModes(path);hideLegacyDashboardScope();
   if(isDashboardPath(path)&&document.querySelector('.teacherDashboard')){document.getElementById('uf-dashboard-attention-root')?.remove();revealDashboard();return;}
+  if(getViewAs()){document.getElementById('uf-dashboard-attention-root')?.remove();revealDashboard();return;}
   const profile=await currentProfile();
   if(!profile||!isProfessionalRole(profile.role)){revealDashboard();return;}
   if(isDashboardPath(path))maskDashboard();
