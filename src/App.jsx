@@ -28,7 +28,6 @@ const PaymentsModule=lazy(()=>import('./components/PaymentsModule'));
 const AgendaModule=lazy(()=>import('./components/AgendaModule'));
 const StudioManagement=lazy(()=>import('./components/StudioManagement'));
 import {StudentHome} from './components/StudentHomeStrip';
-import ParqStatusCard from './components/ParqStatusCard';
 import TrainingActivityCalendar from './components/TrainingActivityCalendar';
 const PilatesModule=lazy(()=>import('./components/PilatesModule'));
 const LeadsPage=lazy(()=>import('./components/LeadsPage'));
@@ -216,7 +215,6 @@ function Dashboard({onNavigate}){
 }
 function StudentDashboard({student,onNavigate}){const {data}=useApp();if(!student)return <StudentSelfHome student={student} onNavigate={onNavigate}/>;return <StudentHome student={student} plans={data.plans||[]} assessments={data.assessments.filter(a=>a.studentId===student.id)} onNavigate={onNavigate}>
  <StudentNoticeBoard/>
- <ParqStatusCard studentId={student.id} studentName={student.name} compact/>
  <section className="shBlock"><div className="shHead"><h2>Consistência</h2></div><TrainingActivityCalendar compact completions={(data.workoutCompletions||[]).filter(item=>item.studentId===student.id)}/></section>
 </StudentHome>;}
 

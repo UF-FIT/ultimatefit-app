@@ -91,6 +91,8 @@ async function update(force=false){
   try{
     css();
     if(!force&&document.getElementById(ID)?.dataset.ufFailedRoute===route)return;
+    // O novo Início do aluno não mostra o volume realizado.
+    if(document.querySelector('.shHome')&&!document.querySelector('.trainingViewer')){document.getElementById(ID)?.remove();return;}
     const id=await target(),a=anchor();
     if(route!==location.pathname+location.search)return;
     if(!id||!a){

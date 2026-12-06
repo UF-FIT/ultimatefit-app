@@ -106,6 +106,8 @@ async function update() {
       anchor=document.querySelector('.profileHub')||document.querySelector('.trainingActivityCalendar')||document.querySelector('.studentSelfHero')||document.querySelector('.studentProfileHero');
       compact=true;key=`student:${studentId}:${plan?.id||'none'}:${plan?.updatedAt||''}`;
     }
+    // O novo Início do aluno não mostra este bloco.
+    if(anchor&&anchor.closest('.shHome')){removeExisting();lastKey='';return;}
     if(!plan||!anchor){removeExisting();lastKey='';return;}
     const existing=document.getElementById(ROOT_ID);
     if(existing&&lastKey===key)return;
