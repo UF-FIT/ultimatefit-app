@@ -103,3 +103,9 @@
 .ufChCardMain:hover, .ufChRow:hover { color: inherit !important; border-color: inherit; }
 .ufChCard:hover, .ufChRow:hover { border-color: #2f2f2f; }
 .ufChMine:hover { border-color: var(--y); }
+
+/* ---------- Estilo arredondado ---------- */
+.ufChBar { border-radius: 999px; overflow: hidden; height: 10px; }
+.ufChBar i { border-radius: 999px; }
+.ufChTag { border-radius: 999px !important; }
+.ufChMine, .ufChCard { border-radius: 22px !important; overflow: hidden; }

@@ -8,10 +8,10 @@
 .ufAgendaDateNav{flex:1}
 .ufAgendaRange{margin-left:8px;color:var(--muted);font-size:13px;text-transform:capitalize}
 .ufAgendaToolbarActions{flex-wrap:wrap;justify-content:flex-end}
-.ufAgendaViewSwitch{display:inline-flex;align-items:center;padding:3px;border:1px solid var(--line);background:var(--card2);border-radius:0}
+.ufAgendaViewSwitch{display:inline-flex;align-items:center;padding:3px;border:1px solid var(--line);background:var(--card2);border-radius:10px}
 .ufAgendaViewSwitch button{min-height:34px;padding:6px 12px;font-size:12px}
 .ufAgenda .ufAgendaViewSwitch button[aria-pressed=true]{background:var(--y);color:#050505;border-color:var(--y)}
-.ufAgendaCalendar{overflow:auto;border:1px solid var(--line);border-radius:0;background:var(--bg)}
+.ufAgendaCalendar{overflow:auto;border:1px solid var(--line);border-radius:15px;background:var(--bg)}
 .ufAgendaWeekHeader,.ufAgendaTimeline{display:grid;grid-template-columns:60px repeat(7,minmax(112px,1fr));min-width:920px}
 .ufAgendaWeekHeader{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--line)}
 .ufAgendaWeekCorner{border-right:1px solid var(--line)}
@@ -38,13 +38,13 @@
 .ufAgendaEvent.isGroup{border-left-color:var(--y)!important;background:rgba(250,204,21,.1)!important}
 .ufAgendaEvent.isOnline{border-left-color:#fff!important}
 .ufAgendaDays{gap:3px;margin:12px 0 18px}
-.ufAgendaDays button{min-height:58px;border:1px solid transparent!important;border-radius:0!important;color:#b8b8bf;padding:8px 3px!important}
+.ufAgendaDays button{min-height:58px;border:1px solid transparent!important;border-radius:10px!important;color:#b8b8bf;padding:8px 3px!important}
 .ufAgenda .ufAgendaDays button[aria-pressed=true]{background:var(--y)!important;color:#050505!important}
 .ufAgendaDayTitle{margin:16px 0 12px!important;text-transform:capitalize}
 .ufAgendaSessions article,.ufAgendaPacks article{background:var(--card);border-color:var(--line)}
 .ufAgendaPerson{border-top-color:rgba(255,255,255,.1)}
 .ufAgendaPerson small,.ufAgendaSessions header small{color:var(--muted)}
-.ufAgendaOverlapNote{margin:0!important;padding:10px 12px;border-left:3px solid var(--y);border-radius:0;background:var(--card2);color:var(--muted);font-size:13px}
+.ufAgendaOverlapNote{margin:0!important;padding:10px 12px;border-left:3px solid var(--y);border-radius:8px;background:var(--card2);color:var(--muted);font-size:13px}
 @media(max-width:760px){
  .ufAgendaToolbar{align-items:stretch;flex-direction:column}
  .ufAgendaDateNav{display:grid;grid-template-columns:42px 60px 42px minmax(0,1fr)}
@@ -62,7 +62,7 @@
 .ufAgendaAttendanceActions button{max-width:none;min-width:0;padding:8px 9px;font-size:12px;line-height:1.2;text-align:center;white-space:normal}
 .ufAgendaAttendanceActions .ufAgendaMarkPresent{flex:1 1 118px;background:var(--y);border-color:var(--y);color:#080808;font-weight:700}
 .ufAgendaAttendanceActions .ufAgendaAttendanceMore{flex:0 0 auto}
-.ufAgendaAttendanceActions .ufAgendaAttendanceBadge{padding:8px 10px;border:1px solid rgba(57,213,139,.4);border-radius:0;color:#39d58b;font-size:12px;font-weight:700}
+.ufAgendaAttendanceActions .ufAgendaAttendanceBadge{padding:8px 10px;border:1px solid rgba(57,213,139,.4);border-radius:9px;color:#39d58b;font-size:12px;font-weight:700}
 .ufAgendaAttendanceError{flex-basis:100%;color:#ff8585!important;font-size:11px!important;text-align:right;overflow-wrap:anywhere}
 .ufAgendaAttendanceActions button:disabled{opacity:.65;cursor:wait}
 @media(max-width:760px){
@@ -80,7 +80,7 @@
 .ufAgendaSessionActions button{max-width:none;padding:8px 10px;font-size:12px}
 .ufAgendaSessionActions .ufAgendaDeleteSession{color:#ff9a9a;border-color:rgba(255,120,120,.36)}
 .ufAgendaDeleteConfirm{background:#4a1d1d!important;border-color:#a44848!important;color:#fff!important;font-weight:700}
-.ufAgendaDeleteBlocked{padding:10px 12px;border-left:3px solid #ef7070;border-radius:0;background:rgba(239,112,112,.08);color:#ffb3b3}
+.ufAgendaDeleteBlocked{padding:10px 12px;border-left:3px solid #ef7070;border-radius:8px;background:rgba(239,112,112,.08);color:#ffb3b3}
 @media(max-width:760px){.ufAgendaSessionActions{gap:5px}.ufAgendaSessionActions button{padding:8px 7px;font-size:11px}}
 .ufAgendaAttendanceActions .ufAgendaAttendanceBadge.isAbsent{border-color:rgba(255,133,133,.45);color:#ff8585}
 .ufAgendaAttendanceActions .ufAgendaAttendanceBadge.isCancelled{border-color:rgba(255,255,255,.18);color:#a1a1aa}

@@ -1,0 +1,311 @@
+/* ULTIMATE FIT — estilo arredondado (cores atuais: preto e amarelo #facc15).
+   Carregado em último lugar: define os cantos, botões, menus e tamanhos comuns a toda a app. */
+:root {
+  --r-card: 20px;
+  --r-ctl: 14px;
+  --r-pill: 999px;
+  --surface: #121212;
+  --surface-2: #1a1a1a;
+}
+
+/* ---------- Superfícies ---------- */
+.card,
+.modal,
+.loginCard,
+.passwordCard,
+.studioCard,
+[class*="Card"]:not(button):not(svg):not([class*="CardHeader"]):not([class*="CardFooter"]):not([class*="CardContent"]),
+[class*="Panel"]:not(button),
+.tdxSection,
+.ufChSection,
+.assessmentFormSection,
+.assessmentReadSection,
+.formSection,
+.ufPaymentList > article,
+.ufPaymentStats > div,
+.ufPaymentHistory,
+.pilKpis,
+.studioLedgerResult,
+.invModal,
+.invData {
+  border-radius: var(--r-card) !important;
+}
+.card, .modal { background: var(--surface) !important; border-color: #1f1f1f !important; }
+.pilKpis, .invData { overflow: hidden; }
+
+/* Linhas de listas: cantos médios */
+[class*="Row"]:not(.ufPaymentRow):not(tr):not([class*="Grid"]),
+[class*="Item"]:not(button):not(li[class*="nav"]),
+.pilClass,
+.pilPayout {
+  border-radius: var(--r-ctl);
+}
+
+/* ---------- Botões ---------- */
+button,
+[role="button"],
+a.button,
+input[type="button"],
+input[type="submit"] {
+  border-radius: var(--r-ctl) !important;
+}
+
+.primary,
+.secondary,
+[class*="Button"]:not([class*="IconButton"]),
+.invButton,
+.ufPaymentActionStack button,
+.ufPaymentActions button,
+.ufPaymentFilters button,
+.studioTabs button,
+.studioRowActions button:not(.studioIconButton) {
+  border-radius: var(--r-pill) !important;
+}
+
+.primary, .secondary { text-transform: none; letter-spacing: 0; font-weight: 800; }
+.secondary { background: var(--surface-2) !important; border: 1px solid #262626 !important; }
+
+/* Botões só com ícone: círculos */
+[class*="IconButton"],
+.invIcon,
+.tdxIconButton,
+.ufPaymentMonth > button,
+.studioPeriod > button,
+button[aria-label][class*="icon"] {
+  border-radius: 50% !important;
+}
+
+/* ---------- Campos ---------- */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  border-radius: 12px !important;
+}
+
+/* ---------- Etiquetas, estados e barras ---------- */
+.badge,
+.chip,
+[class*="Badge"],
+[class*="badge"],
+[class*="Pill"],
+[class*="pill"],
+[class*="Chip"],
+[class*="chip"],
+[class*="Status"]:not(div):not(section),
+.pilStatus,
+.pilTag,
+.ledgerFrom,
+.metricTabs button,
+.profileChips span,
+.uf-scope-toggle,
+.uf-plan-session-tags span,
+.progress,
+.progress span,
+.trainingVolumeBar,
+.trainingVolumeBar span,
+.uf-volume-chart-track,
+.uf-volume-chart-track span,
+.studioComparisonTrack,
+.toggle,
+.toggle span {
+  border-radius: var(--r-pill) !important;
+}
+
+/* ---------- Menu lateral (computador) ---------- */
+.navList { padding: 0 10px; }
+.navList button {
+  border-radius: var(--r-ctl) !important;
+  font-family: Montserrat, sans-serif !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: #a3a3a3 !important;
+  padding: 10px 14px !important;
+}
+.navList button:hover { color: #fff !important; background: var(--surface-2) !important; }
+.navList button.active,
+.navList button.active:hover { background: var(--y) !important; color: #000 !important; font-weight: 800 !important; }
+.navList .navSection { padding: 0 14px; }
+
+/* ---------- Navegação inferior (telemóvel): barra flutuante ---------- */
+nav.bottomNav {
+  left: 12px !important;
+  right: 12px !important;
+  bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+  width: auto !important;
+  border: 1px solid #222 !important;
+  border-radius: 32px !important;
+  background: rgba(18, 18, 18, .96) !important;
+  backdrop-filter: blur(12px);
+  padding: 6px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .55);
+}
+nav.bottomNav button {
+  border-radius: 26px !important;
+  box-shadow: none !important;
+  color: #8a8a8a !important;
+}
+nav.bottomNav button.active {
+  background: var(--y) !important;
+  color: #000 !important;
+  box-shadow: none !important;
+}
+nav.bottomNav button small {
+  font-family: Montserrat, sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ---------- Títulos: menos peso, mais hierarquia ---------- */
+.heading h1,
+main > header h1,
+.studioHeading h1,
+.ufPaymentHeading h1 {
+  letter-spacing: .02em;
+}
+.heading p,
+.ufPaymentHeading p {
+  font-size: 13px;
+  color: #8a8a8a;
+}
+
+/* ---------- Janelas ---------- */
+.modal,
+.invModal,
+[role="dialog"] > section,
+.studioModal {
+  border-radius: 24px !important;
+}
+
+/* Pontos de progresso mantêm-se circulares */
+.ufProgressDots button {
+  border-radius: 50% !important;
+}
+
+/* ---------- Modo "ver como aluno" ---------- */
+.viewAsBanner { position: sticky; top: 0; z-index: 70; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px 8px 16px; margin: 8px 12px 0; border-radius: 999px; background: var(--y); color: #000; font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
+.viewAsBanner b { font-weight: 800; }
+.viewAsBanner button { background: #000 !important; color: #fff !important; border: 0 !important; padding: 7px 14px !important; border-radius: 999px !important; font-weight: 800; font-size: 12px; width: auto !important; margin: 0 !important; }
+
+/* ---------- Telemóvel: barra inferior compacta e espaço para ela ---------- */
+@media (max-width: 760px) {
+  nav.bottomNav {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  nav.bottomNav > button {
+    height: 56px !important;
+    min-height: 0 !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 6px 2px !important;
+    border-radius: 20px !important;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    transform: none !important;
+  }
+  nav.bottomNav > button svg { width: 20px !important; height: 20px !important; }
+  nav.bottomNav > button small {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.1;
+  }
+  nav.bottomNav .mobileMoreMenuIcon { transform: scale(.85); }
+  .content { padding-bottom: 112px !important; }
+  .appCopyrightFooter { padding-bottom: 96px !important; }
+}
+
+/* ---------- Janelas: página de trás fica parada ---------- */
+html:has(.studioModalBackdrop, .invModalBackdrop, .modalBackdrop, [aria-modal="true"]),
+html:has(.studioModalBackdrop, .invModalBackdrop, .modalBackdrop, [aria-modal="true"]) body {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+.studioModalBackdrop, .invModalBackdrop { overscroll-behavior: contain; }
+.studioModal, .invModal { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* ---------- Janelas do estúdio (Pilates, Gestão, Leads) ---------- */
+.studioModal { border-color: #262626 !important; }
+.studioModal > header h2 { font-family: Montserrat, sans-serif !important; font-size: 19px !important; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.studioModal > header .studioIconButton { width: 38px !important; height: 38px !important; border-radius: 50% !important; background: #1a1a1a !important; border: 0 !important; flex: 0 0 auto; }
+.studioModal .studioFormGrid { gap: 12px; }
+.studioModal .studioFormGrid label, .studioModal form > label { font-size: 12px; color: #a3a3a3; font-weight: 600; }
+.studioModal input:not([type="checkbox"]):not([type="radio"]), .studioModal select, .studioModal textarea { min-height: 46px !important; font-size: 16px !important; background: #0b0b0b !important; border-color: #2a2a2a !important; }
+.studioModal input[type="date"] { text-align: left; -webkit-appearance: none; appearance: none; }
+/* Vistos como linhas de interruptor */
+.studioModal .studioCheckField,
+.studioModal .studioFormGrid .studioCheckField {
+  grid-column: 1 / -1;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px !important;
+  margin: 0;
+  border-radius: 14px;
+  background: #161616;
+  color: #fff !important;
+  font-size: 14px !important;
+  font-weight: 600;
+}
+.studioModal .studioCheckField input[type="checkbox"] { order: 2; width: 22px !important; height: 22px !important; min-height: 0 !important; margin: 0; accent-color: var(--y); flex: 0 0 auto; }
+.studioModal form { display: flex; flex-direction: column; gap: 12px; }
+.studioModal .studioFormHint { margin: 0; font-size: 12px; color: #737373; }
+.studioModal form > footer {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 6px !important;
+}
+.studioModal form > footer button { height: 48px !important; min-height: 48px !important; margin: 0 !important; padding: 0 12px !important; width: 100% !important; font-size: 15px !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 6px; }
+.studioModal form > footer .studioDangerButton,
+.studioModal form > footer .pilDelete {
+  grid-column: 1 / -1;
+  order: 3;
+  height: 40px !important;
+  min-height: 40px !important;
+  background: transparent !important;
+  border: 0 !important;
+  color: #f87171 !important;
+}
+@media (max-width: 760px) {
+  .studioModalBackdrop, .invModalBackdrop { align-items: flex-end !important; padding: 0 !important; }
+  .studioModal, .invModal {
+    width: 100% !important;
+    max-height: 92dvh !important;
+    border-radius: 24px 24px 0 0 !important;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom)) !important;
+  }
+  .studioModal .studioModalIntro { display: none; }
+  .studioModal .studioFormGrid { grid-template-columns: 1fr 1fr; }
+}
+
+/* Botão "Ver a app como este aluno" no perfil */
+.viewAsStudentButton { display: flex !important; align-items: center; justify-content: center; gap: 8px; width: 100% !important; height: 48px !important; min-height: 48px !important; margin: 12px 0 !important; padding: 0 16px !important; border: 1px solid rgba(250, 204, 21, .45) !important; border-radius: 999px !important; background: rgba(250, 204, 21, .08) !important; color: var(--y) !important; font-weight: 800 !important; font-size: 14px !important; }
+@media (min-width: 761px) { .viewAsStudentButton { width: auto !important; display: inline-flex !important; } }
+.goalWeightField { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 12px; }
+.goalWeightField label { display: grid; gap: 6px; font-size: 12px; color: #a3a3a3; font-weight: 600; flex: 1; min-width: 140px; }
+.goalWeightField button { width: auto !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 18px !important; }
+.goalWeightField small { flex-basis: 100%; color: #a3a3a3; }
+
+/* ---------- Menu da conta (avatar) ---------- */
+.userMenu { position: relative; }
+.userMenuPanel { position: absolute; top: calc(100% + 10px); right: 0; z-index: 80; min-width: 260px; padding: 10px; border-radius: 20px; background: #141414; border: 1px solid #262626; box-shadow: 0 18px 40px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 2px; }
+.userMenuEmail { display: block; padding: 6px 12px 10px; color: #9ca3af; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.userMenuPanel button { display: flex !important; align-items: center; gap: 12px; width: 100% !important; height: 46px !important; min-height: 0 !important; margin: 0 !important; padding: 0 12px !important; border: 0 !important; border-radius: 14px !important; background: transparent !important; color: #f5f5f5 !important; font-size: 15px !important; font-weight: 600 !important; text-align: left; justify-content: flex-start !important; }
+.userMenuPanel button:hover { background: #1f1f1f !important; }
+.userMenuPanel button svg { color: #a3a3a3; flex: 0 0 auto; }
+.userMenuPanel button.danger, .userMenuPanel button.danger svg { color: #f87171 !important; }
+.userMenuPanel hr { border: 0; border-top: 1px solid #262626; margin: 6px 4px; }

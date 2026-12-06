@@ -9,6 +9,10 @@ import {fetchAssessments} from '../lib/assessments';
 import {fetchExercises,fetchWorkoutPlans,fetchMuscleGroups,fetchWorkoutBlockTypes,fetchWorkoutCompletions} from '../lib/training';
 import {fetchActivities,fetchNotices} from '../lib/community';
 import {fetchNutritionDocuments,fetchNutritionConsultationRequests} from '../lib/nutrition';
+import {installViewAsGuard,onViewAsChange,readStoredViewAs,setViewAs as storeViewAs} from '../lib/viewAs';
+import {supabase} from '../lib/supabase';
+
+installViewAsGuard();
 
 const AppContext=createContext(null);
 const demoInitial={users:seedUsers,exercises:[],settings:{comingSoon:true,studioName:'ULTIMATE FIT'}};
@@ -122,13 +126,31 @@ export function AppProvider({children}){
 
  useEffect(()=>{refreshStudents();refreshAssessments();refreshTraining();refreshCommunity();refreshNutrition()},[profile?.id]);
 
- const currentUser=profile?{
+ const realUser=profile?{
   id:profile.id,role:roleMap[profile.role]||'aluno',systemRole:profile.role,roleLabel:roleLabels[profile.role]||'Aluno',name:profile.full_name||profile.email,
   firstName:profile.first_name||profile.full_name?.split(' ')[0]||'',lastName:profile.last_name||profile.full_name?.split(' ').slice(1).join(' ')||'',email:profile.email,phone:profile.phone||'',
   avatarPath:profile.avatar_path||'',avatarUrl:profile.avatar_url||'',avatarThumbUrl:profile.avatar_thumb_url||profile.avatar_url||'',active:profile.is_active,deletedAt:profile.deleted_at,
  }:data.users[0];
 
  const allStudents=useMemo(()=>data.students.filter(student=>!student.deletedAt),[data.students]);
+ // "Ver como aluno": a equipa vê a app com a identidade de um aluno, só para consulta.
+ const [viewAs,setViewAsState]=useState(()=>{const stored=readStoredViewAs();if(stored)storeViewAs(stored);return stored;});
+ useEffect(()=>onViewAsChange(setViewAsState),[]);
+ const viewAsStudent=viewAs&&realUser&&realUser.role!=='aluno'?allStudents.find(student=>student.id===viewAs.studentId):null;
+ const currentUser=viewAsStudent?{
+  id:viewAsStudent.userId||'view-as-'+viewAsStudent.id,role:'aluno',systemRole:'student',roleLabel:'Aluno',name:viewAsStudent.name,
+  firstName:(viewAsStudent.name||'').split(' ')[0],lastName:(viewAsStudent.name||'').split(' ').slice(1).join(' '),email:viewAsStudent.email||'',phone:viewAsStudent.phone||'',
+  avatarPath:'',avatarUrl:viewAsStudent.avatarUrl||viewAsStudent.photoUrl||'',avatarThumbUrl:viewAsStudent.thumbUrl||viewAsStudent.photoUrl||'',active:true,
+  viewAs:true,realUser,
+ }:realUser;
+ async function startViewAs(student){
+  let perms={agenda:true,payments:true};
+  try{const {data:result,error}=await supabase.rpc('get_student_module_permissions',{p_student:student.id});if(!error&&result)perms=result;}catch{/* usa valores por omissão */}
+  storeViewAs({studentId:student.id,userId:student.userId||null,name:student.name,agenda:perms.agenda===false?'none':'read',payments:perms.payments===false?'none':'read',returnTo:window.location.pathname});
+  // Recarregar evita conflitos entre o ecrã da equipa (alterado por scripts antigos) e o ecrã do aluno.
+  window.location.assign('/inicio');
+ }
+ function stopViewAs(){const back=viewAs?.returnTo||'/alunos';storeViewAs(null);window.location.assign(back);}
  const assignedStudents=useMemo(()=>{
   if(!currentUser) return [];
   if(currentUser.role==='aluno') return allStudents.filter(student=>student.userId===currentUser.id);
@@ -142,6 +164,10 @@ export function AppProvider({children}){
  },[allStudents,assignedStudents,currentUser?.role,staffStudentScope]);
  const visibleStudentIds=useMemo(()=>new Set(visibleStudents.map(student=>student.id)),[visibleStudents]);
  const scopedData=useMemo(()=>{
+  if(viewAsStudent){
+   const own=items=>(items||[]).filter(item=>!item?.studentId||item.studentId===viewAsStudent.id);
+   return {...data,students:[viewAsStudent],assessments:own(data.assessments),plans:own(data.plans),workoutCompletions:own(data.workoutCompletions),nutrition:own(data.nutrition),nutritionConsultationRequests:own(data.nutritionConsultationRequests),goals:own(data.goals),messages:own(data.messages)};
+  }
   if(!currentUser||currentUser.role==='aluno') return data;
   const filterByStudent=items=>(items||[]).filter(item=>!item?.studentId||visibleStudentIds.has(item.studentId));
   return {...data,students:visibleStudents,assessments:filterByStudent(data.assessments),plans:filterByStudent(data.plans),workoutCompletions:filterByStudent(data.workoutCompletions),nutrition:filterByStudent(data.nutrition),nutritionConsultationRequests:filterByStudent(data.nutritionConsultationRequests),goals:filterByStudent(data.goals),messages:filterByStudent(data.messages)};
@@ -172,7 +198,7 @@ export function AppProvider({children}){
  },[location.pathname,currentUser?.id,currentUser?.role,initialDataLoading]);
 
  const update=(key,fn)=>setData(d=>({...d,[key]:typeof fn==='function'?fn(d[key]):fn}));
- const api=useMemo(()=>({data:scopedData,setData,update,currentUser,staffStudentScope,setStaffStudentScope,allStudentsCount:allStudents.length,assignedStudentsCount:assignedStudents.length,refreshStudents,studentsLoading,studentsError,refreshAssessments,assessmentsLoading,assessmentsError,refreshTraining,trainingLoading,trainingError,refreshCommunity,communityLoading,communityError,refreshNutrition,nutritionLoading,nutritionError}),[scopedData,currentUser,staffStudentScope,allStudents.length,assignedStudents.length,studentsLoading,studentsError,assessmentsLoading,assessmentsError,trainingLoading,trainingError,communityLoading,communityError,nutritionLoading,nutritionError]);
+ const api=useMemo(()=>({data:scopedData,setData,update,currentUser,viewAs:viewAsStudent?viewAs:null,startViewAs,stopViewAs,staffStudentScope,setStaffStudentScope,allStudentsCount:allStudents.length,assignedStudentsCount:assignedStudents.length,refreshStudents,studentsLoading,studentsError,refreshAssessments,assessmentsLoading,assessmentsError,refreshTraining,trainingLoading,trainingError,refreshCommunity,communityLoading,communityError,refreshNutrition,nutritionLoading,nutritionError}),[scopedData,currentUser,staffStudentScope,allStudents.length,assignedStudents.length,studentsLoading,studentsError,assessmentsLoading,assessmentsError,trainingLoading,trainingError,communityLoading,communityError,nutritionLoading,nutritionError]);
 
  return <AppContext.Provider value={api}>
   {!initialDataLoading&&children}

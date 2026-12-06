@@ -58,6 +58,7 @@ export default class AppErrorBoundary extends React.Component {
           <p style={{ color: '#9b9ba3', lineHeight: 1.55, margin: '0 0 24px' }}>
             A aplicação encontrou um erro inesperado. Podes voltar a carregar sem perder os teus dados guardados no servidor.
           </p>
+          <p style={{ margin: '0 0 16px', color: '#6b6b6b', fontSize: 11, wordBreak: 'break-word' }}>Detalhe: {String(this.state.error?.message || this.state.error || '').slice(0, 160)}</p>
           <button
             type="button"
             onClick={freshReload}

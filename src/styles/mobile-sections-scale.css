@@ -74,12 +74,12 @@
 
   /* Student and professional profiles. */
   .appShell .content .studentProfilePage .studentProfileHero.profileHeroV2 { grid-template-columns:72px minmax(0,1fr); grid-template-rows:auto auto; padding:14px; gap:12px; }
-  .appShell .content .studentProfilePage .studentProfileHero .studentPhoto.large { width:72px; height:72px; min-width:72px; border-radius:0; }
+  .appShell .content .studentProfilePage .studentProfileHero .studentPhoto.large { width:72px; height:72px; min-width:72px; border-radius:14px; }
   .appShell .content .studentProfilePage .studentProfileHero .profileIdentity .eyebrow { position:static; width:auto; text-align:left; margin-bottom:4px; }
   .appShell .content .studentProfilePage .studentProfileHero .profileIdentity h1 { font-size:26px; line-height:1.1; overflow-wrap:anywhere; }
   .appShell .content .studentProfilePage .studentProfileHero .profileIdentity > p { font-size:12px; }
   .appShell .content .studentProfilePage .profileQuickActions button { min-height:60px; }
-  .appShell .content .studentProfilePage .profileQuickActions button svg { width:38px; height:38px; flex-basis:38px; padding:9px; border-radius:0; }
+  .appShell .content .studentProfilePage .profileQuickActions button svg { width:38px; height:38px; flex-basis:38px; padding:9px; border-radius:11px; }
   .appShell .content .studentSelfProfilePage .studentSelfHero.profileHeroV2 { grid-template-columns:64px minmax(0,1fr)!important; padding:14px!important; gap:12px!important; }
   .appShell .content .studentSelfProfilePage .studentSelfHero.profileHeroV2 > .studentPhoto.large { width:64px!important; height:64px!important; }
   .appShell .content .studentSelfProfilePage .studentSelfHero.profileHeroV2 h1 { font-size:26px!important; line-height:1.1!important; overflow-wrap:anywhere; }
@@ -210,7 +210,7 @@
   white-space:normal;
   overflow-wrap:anywhere;
   line-height:1.35;
-  border-radius:0;
+  border-radius:10px;
 }
 @media(max-width:900px) {
   .assessmentNumbersGrid { grid-template-columns:repeat(2,minmax(0,1fr)); }

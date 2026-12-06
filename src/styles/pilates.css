@@ -64,3 +64,70 @@
 .pilInactiveToggle{display:flex;justify-content:flex-end;margin-bottom:8px}
 .pilInactiveToggle button{margin:0;width:auto;padding:7px 12px;font-size:13px}
 .studioDangerButton{margin-right:auto;color:#f87171!important;border-color:rgba(248,113,113,.4)!important}
+
+/* ---------- Estilo arredondado ---------- */
+.pilKpis { gap: 10px; background: transparent; border: 0; overflow: visible !important; border-radius: 0 !important; }
+.pilKpis > div { background: #121212; border-radius: 20px; padding: 14px 16px; }
+.pilKpis > div:last-child { background: var(--y); }
+.pilKpis > div:last-child small, .pilKpis > div:last-child strong, .pilKpis > div:last-child em { color: #000; }
+.pilKpis small { text-transform: none; letter-spacing: 0; font-size: 12px; }
+.pilKpis strong { font-size: 26px; font-weight: 800; }
+.pilClass { border-top: 0; background: #161616; border-radius: 16px; padding: 10px 12px; margin-top: 8px; }
+.pilClass:first-child { margin-top: 0; }
+.pilStatus { border: 0; background: #262626; text-transform: none; letter-spacing: 0; font-weight: 700; }
+.pilStatus.is-given { background: rgba(34, 197, 94, .14); }
+.pilPayout { border-top: 0; background: #161616; border-radius: 16px; padding: 12px; margin-top: 8px; }
+.pilPayout:first-of-type { margin-top: 0; }
+.pilTag { border: 0; background: rgba(250, 204, 21, .14); }
+
+/* ---------- Pilates v2 (estilo arredondado, como o esboço) ---------- */
+.pilV2 { display: flex; flex-direction: column; gap: 12px; max-width: 760px; margin: 0 auto; }
+.pilV2 .pilTop { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; text-align: left; }
+.pilV2 .pilTop small { display: block; color: #9ca3af; font-size: 12px; font-weight: 600; }
+.pilV2 .pilTop h1 { margin: 2px 0 0; font-family: Montserrat, sans-serif !important; font-weight: 800; font-size: 26px; line-height: 1.1; letter-spacing: 0; text-transform: none; }
+.pilMonthPicker { display: flex; align-items: center; gap: 2px; background: #141414; border-radius: 999px; padding: 4px; }
+.pilMonthPicker span { min-width: 76px; text-align: center; font-size: 13px; font-weight: 700; text-transform: capitalize; }
+.pilMonthPicker button { width: 32px !important; height: 32px !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 50% !important; background: #222 !important; color: #fff !important; display: grid !important; place-items: center; }
+.pilSegment { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #141414; border-radius: 999px; padding: 4px; }
+.pilSegment button { height: 38px !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 999px !important; background: transparent !important; color: #a3a3a3 !important; font-weight: 700; font-size: 14px; width: auto !important; }
+.pilSegment button.active { background: var(--y) !important; color: #000 !important; }
+.pilHero { display: flex; align-items: center; gap: 16px; background: #141414; border-radius: 22px; padding: 14px 16px; }
+.pilRing { width: 96px; height: 96px; flex: 0 0 auto; }
+.pilHero small { display: block; color: #9ca3af; font-size: 12px; }
+.pilHero b { display: block; font-size: 28px; font-weight: 800; margin: 2px 0; }
+.pilHero em { font-style: normal; color: var(--y); font-size: 13px; font-weight: 700; }
+.pilStats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pilStats button { all: unset; box-sizing: border-box; cursor: pointer; background: #141414; border-radius: 20px !important; padding: 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pilStats small { color: #9ca3af; font-size: 12px; }
+.pilStats strong { font-size: 24px; font-weight: 800; color: #fff; }
+.pilStats em { font-style: normal; font-size: 12px; color: var(--y); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pilSectionHead { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+.pilSectionHead h2 { margin: 0; font-family: Montserrat, sans-serif !important; font-size: 17px !important; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.pilSectionHead > div { display: flex; gap: 8px; align-items: center; }
+.pilIconBtn { width: 36px !important; height: 36px !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; border-radius: 50% !important; background: #1a1a1a !important; border: 0 !important; color: #fff !important; display: grid !important; place-items: center; }
+.pilAddBtn { height: 36px !important; min-height: 0 !important; padding: 0 14px !important; margin: 0 !important; border: 0 !important; border-radius: 999px !important; background: var(--y) !important; color: #000 !important; font-weight: 800; font-size: 13px; display: inline-flex !important; align-items: center; gap: 4px; width: auto !important; }
+.pilLink { all: unset; cursor: pointer; color: var(--y); font-size: 13px; font-weight: 700; }
+.pilRows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pilRow { display: flex; align-items: center; gap: 8px; }
+.pilRowMain { all: unset; box-sizing: border-box; cursor: pointer; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; background: #141414; border-radius: 18px !important; padding: 10px 12px; }
+.pilRowDate { width: 44px; height: 44px; border-radius: 14px; background: #1f1f1f; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 auto; }
+.pilRowDate b { font-size: 10px; font-weight: 700; color: #9ca3af; text-transform: uppercase; line-height: 1; }
+.pilRowDate small { font-size: 17px; font-weight: 800; color: #fff; line-height: 1.1; }
+.pilRow.is-given .pilRowDate { background: rgba(250, 204, 21, .14); }
+.pilRow.is-given .pilRowDate small { color: var(--y); }
+.pilRowWho { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pilRowWho b { font-size: 14px; color: #fff; display: flex; align-items: center; gap: 6px; }
+.pilRowWho small { font-size: 12px; color: #9ca3af; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pilChip { flex: 0 0 auto; padding: 5px 10px; border-radius: 999px; background: #262626; color: #d4d4d4; font-size: 11px; font-weight: 700; }
+.pilChip.is-given { background: rgba(34, 197, 94, .15); color: #4ade80; }
+.pilChip.is-cancelled { color: #737373; text-decoration: line-through; }
+.pilRow.is-cancelled .pilRowWho { opacity: .5; }
+.pilCheck { width: 44px !important; height: 44px !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; flex: 0 0 auto; border: 0 !important; border-radius: 50% !important; background: var(--y) !important; color: #000 !important; display: grid !important; place-items: center; }
+.pilPayRows { display: flex; flex-direction: column; gap: 8px; }
+.pilPayRow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: #141414; border-radius: 18px; padding: 10px 12px; }
+.pilPayRow > strong { font-size: 17px; font-weight: 800; color: #fff; }
+.pilAvatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #facc15, #a16207); color: #000; font-weight: 800; display: grid; place-items: center; flex: 0 0 auto; }
+.pilPayBtn { height: 34px !important; min-height: 0 !important; padding: 0 14px !important; margin: 0 !important; border: 0 !important; border-radius: 999px !important; background: var(--y) !important; color: #000 !important; font-weight: 800; font-size: 13px; width: auto !important; display: inline-flex !important; align-items: center; gap: 4px; }
+.pilPayBtn.isPaid { background: rgba(34, 197, 94, .15) !important; color: #4ade80 !important; }
+.pilPayRow .pilWarn { flex-basis: 100%; }
+@media (min-width: 900px) { .pilV2 { max-width: 820px; } }

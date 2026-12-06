@@ -30,7 +30,7 @@ function ensureStyle() {
     .ufInlineLoadCell.current input::placeholder{color:#d8c866!important;font-size:10px!important;font-weight:800!important}
     .ufInlineLoadCell.current input:focus{outline:none!important;border-color:#facc15!important;box-shadow:0 0 0 3px rgba(250,204,21,.13)!important}
     .ufInlineLoadCell.current:has(input:not(:disabled))::after{content:'CAMPO EDITÁVEL';font-size:7px;font-weight:900;letter-spacing:.06em;color:#d7c55d;margin-top:2px}
-    .ufNoLoadButton{margin-top:5px;width:100%;min-height:24px;border:1px solid rgba(255,255,255,.12);border-radius:0;background:#111114;color:#a9a9af;font:inherit;font-size:8px;font-weight:850;cursor:pointer;letter-spacing:.03em}
+    .ufNoLoadButton{margin-top:5px;width:100%;min-height:24px;border:1px solid rgba(255,255,255,.12);border-radius:5px;background:#111114;color:#a9a9af;font:inherit;font-size:8px;font-weight:850;cursor:pointer;letter-spacing:.03em}
     .ufNoLoadButton:hover{border-color:rgba(250,204,21,.45);color:#facc15;background:rgba(250,204,21,.06)}
     .ufNoLoadButton.selected{border-color:rgba(250,204,21,.65);color:#facc15;background:rgba(250,204,21,.10)}
     .ufNoLoadButton:disabled{display:none}

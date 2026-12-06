@@ -4,7 +4,7 @@ import {
   Activity, AlertTriangle, Apple, Archive, ArrowLeft, CalendarDays, Camera,
   Check, CheckCircle2, ChevronRight, Dumbbell, Edit3, ExternalLink, FileText,
   Mail, MessageCircle, MoreVertical, Plus, Power, RefreshCw, Search, Send,
-  Target, Trash2, UserRound, Users, X, Flag,
+  Target, Trash2, UserRound, Users, X, Flag, Eye,
 } from 'lucide-react';
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '../contexts/AppContext';
@@ -223,8 +223,33 @@ function StudentGoalPanel({ student, editable = false, onRefresh }) {
   return <section className="card pad studentGoalPanel"><div className="panelTitle"><div><span className="eyebrow">OBJETIVOS</span><h2>Foco do acompanhamento</h2><p>As metas ficam integradas no perfil do aluno.</p></div><Target size={25}/></div>
     {editing ? <div className="goalEditor"><textarea value={value} onChange={event => setValue(event.target.value)} rows="4" placeholder="Ex.: melhorar mobilidade, reduzir perímetro da cintura, ganhar força…"/><div className="modalActions"><button className="secondary" onClick={() => { setEditing(false); setValue(student.mainGoal || ''); }}>Cancelar</button><button className="primary" onClick={save} disabled={busy}>{busy ? 'A guardar…' : 'Guardar objetivo'}</button></div></div>
       : <div className="goalSummary"><strong>{student.mainGoal || 'Objetivo ainda não definido.'}</strong>{editable && <button className="secondary" onClick={() => setEditing(true)}><Edit3 size={16}/>{student.mainGoal ? 'Editar objetivo' : 'Definir objetivo'}</button>}</div>}
+    {editable && <GoalWeightField student={student} onRefresh={onRefresh}/>}
     {message && <small className="challengeInlineMessage">{message}</small>}
   </section>;
+}
+
+// Peso objetivo: alimenta a régua "O teu objetivo" no Início do aluno.
+function GoalWeightField({ student, onRefresh }) {
+  const [value, setValue] = useState(student.goalWeightKg != null ? String(student.goalWeightKg).replace('.', ',') : '');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  useEffect(() => setValue(student.goalWeightKg != null ? String(student.goalWeightKg).replace('.', ',') : ''), [student.goalWeightKg]);
+  async function save(event) {
+    event.preventDefault(); setBusy(true); setNote('');
+    const parsed = value.trim() === '' ? null : Number(value.replace(',', '.'));
+    try {
+      if (parsed !== null && !Number.isFinite(parsed)) throw new Error('Indica um número, por exemplo 72,5.');
+      const { error } = await supabase.rpc('set_student_goal_weight', { p_student: student.id, p_weight: parsed });
+      if (error) throw new Error(error.message);
+      setNote(parsed === null ? 'Peso objetivo removido.' : 'Peso objetivo guardado.'); await onRefresh?.();
+    } catch (err) { setNote(err.message || 'Não foi possível guardar.'); }
+    finally { setBusy(false); }
+  }
+  return <form className="goalWeightField" onSubmit={save}>
+    <label>Peso objetivo (kg)<input inputMode="decimal" placeholder="Ex.: 72,5" value={value} onChange={event => setValue(event.target.value)}/></label>
+    <button type="submit" className="secondary" disabled={busy}>{busy ? 'A guardar…' : 'Guardar'}</button>
+    {note && <small>{note}</small>}
+  </form>;
 }
 
 function useStudentChallengeSummary(studentId) {
@@ -333,6 +358,9 @@ function AssessmentPreferencePanel({ student, currentUser }) {
   </section>;
 }
 function StudentProfile({ student, currentUser, trainers, assessments, onBack, onEdit, onRefresh, onNavigate }) {
+  const { startViewAs } = useApp();
+  const [viewAsBusy, setViewAsBusy] = useState(false);
+  async function viewAsStudent() { setViewAsBusy(true); try { await startViewAs(student); } catch { setViewAsBusy(false); } }
   const { data, refreshTraining } = useApp();
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
@@ -361,6 +389,7 @@ function StudentProfile({ student, currentUser, trainers, assessments, onBack, o
     <button className="backButton profileBack" onClick={onBack}><ArrowLeft size={18}/>Voltar aos alunos</button>
     {message && <div className="successBanner"><CheckCircle2 size={18}/>{message}</div>}{error && <div className="errorBanner"><AlertTriangle size={18}/>{error}</div>}
     <section className="studentProfileHero profileHeroV2"><StudentPhoto student={student} large/><div className="profileIdentity"><span className="eyebrow">{student.studentCode}</span><h1>{student.name}</h1><p>{student.age ?? '—'} anos · {formatDate(student.birth)}</p><div className="profileChips"><span>{trackingLabels[student.trackingType] || 'Acompanhamento por definir'}</span><span>{studentStatusLabels[student.status] || student.status}</span><span>Professor: {student.primaryTrainer?.name || 'Por definir'}</span></div></div><div className="profileQuickActions"><button onClick={onEdit}><Edit3 size={19}/><span>Editar perfil</span></button><button onClick={() => openWhatsApp(whatsappUrl(student.phone, buildStudentAccessMessage(student)))} disabled={!canWhatsappStudent}><Send size={19}/><span>Enviar app</span></button><button onClick={() => onNavigate?.('assessments',{studentId:student.id})}><Activity size={19}/><span>Avaliação física</span></button><button onClick={()=>setShowTrainingLog(true)}><CheckCircle2 size={19}/><span>Registar treino</span></button><button onClick={() => openWhatsApp(whatsappUrl(student.phone))} disabled={!canWhatsappStudent}><MessageCircle size={19}/><span>WhatsApp</span></button></div></section>
+    {startViewAs && <button type="button" className="viewAsStudentButton" onClick={viewAsStudent} disabled={viewAsBusy}><Eye size={18}/><span>{viewAsBusy ? 'A abrir…' : 'Ver a app como este aluno'}</span></button>}
 
     <StudentModuleAccess key={`access-${student.id}`} student={student} currentUser={currentUser}/>
     <AssessmentPreferencePanel key={student.id} student={student} currentUser={currentUser}/>

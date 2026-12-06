@@ -116,3 +116,54 @@ button.tdxChip { cursor: pointer; }
   .tdxNext strong { font-size: 28px; }
   .tdxSlot, .tdxUpcoming { grid-template-columns: 46px minmax(0, 1fr) auto; padding: 7px 9px; }
 }
+
+/* ---------- Estilo arredondado ---------- */
+.tdxHead h1 { font-family: Montserrat, sans-serif !important; font-weight: 800 !important; font-size: 26px !important; text-transform: none; letter-spacing: 0; }
+.tdxHead small { letter-spacing: .08em; }
+.tdxActions button { padding: 10px 16px !important; }
+.tdxKpis { gap: 10px; }
+.tdxKpis button { padding: 14px; background: #121212; border: 0; border-radius: 20px !important; min-height: 96px; }
+.tdxKpis button:first-child { background: var(--y); }
+.tdxKpis button:first-child b, .tdxKpis button:first-child em { color: #000; }
+.tdxKpis button:first-child span { color: #3f3a00; }
+.tdxKpis b { font-family: Montserrat, sans-serif; font-weight: 800; font-size: 28px; order: 2; margin-top: 4px; }
+.tdxKpis span { order: 1; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.tdxKpis em { order: 3; font-size: 12px; }
+.tdxNext { border-radius: 22px !important; padding: 14px 16px; background: linear-gradient(120deg, #1f1a05, #121212 60%); border: 1px solid #3a3205; }
+.tdxNext strong { font-family: Montserrat, sans-serif; font-weight: 800; font-size: 26px; }
+.tdxNext b { font-size: 15px; }
+.tdxNext > svg { width: 36px; height: 36px; padding: 9px; border-radius: 50%; background: var(--y); color: #000; }
+.tdxSection > header h2 { font-size: 16px !important; font-weight: 700 !important; letter-spacing: 0; text-transform: none; color: #fff !important; }
+.tdxList { border: 0; background: transparent; display: flex; flex-direction: column; gap: 8px; }
+.tdxSlot, .tdxUpcoming { border-top: 0; background: #121212; border-radius: 18px !important; padding: 10px 12px; }
+.tdxSlot.isPending { background: linear-gradient(120deg, #1f1a05, #121212 70%); box-shadow: none; }
+.tdxTime b { font-family: Montserrat, sans-serif; font-weight: 800; font-size: 15px; }
+.tdxTime small { font-size: 10px; text-transform: none; letter-spacing: 0; }
+.tdxWho .tdAvatar { width: 34px !important; height: 34px !important; border-radius: 50% !important; }
+.tdxWho b, .tdxWhoText b { font-size: 14px; }
+.tdxChip { padding: 5px 10px; border: 0; border-radius: 999px !important; background: #262626; font-size: 11px; letter-spacing: 0; text-transform: none; color: #d4d4d4; }
+.tdxChip.present { background: rgba(74, 222, 128, .14); }
+.tdxChip.absent { background: rgba(255, 133, 133, .14); }
+.tdxChip.next { background: var(--y); color: #000; }
+.tdxQuick button { border-radius: 50% !important; width: 34px !important; height: 34px !important; }
+.tdxAlert { border: 0; background: #121212; border-radius: 18px !important; padding: 10px 12px; }
+.tdxIcon { border: 0; border-radius: 50% !important; background: #1f1f1f; width: 34px; height: 34px; }
+.tdxIcon.red { background: rgba(255, 133, 133, .12); }
+.tdxIcon.amber { background: rgba(250, 204, 21, .12); }
+.tdxStudio { border: 0; background: #121212; border-radius: 20px !important; padding: 14px 16px; }
+.tdxStudio .tdxStudioTotal b { font-family: Montserrat, sans-serif; font-weight: 800; font-size: 26px; }
+.tdxChart { border: 0; background: #121212; border-radius: 20px !important; height: 120px; padding: 14px 16px 10px; }
+.tdxChart i { border-radius: 8px 8px 4px 4px; background: #2a2a2a; }
+.tdxEmpty { border-radius: 18px; }
+@media (max-width: 760px) {
+  .tdxKpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tdxKpis b { font-size: 26px; }
+  .tdxKpis span, .tdxKpis em { font-size: 11px; }
+  .tdxHead h1 { font-size: 22px !important; }
+}
+.tdxActions { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tdxActions button { height: 46px !important; min-height: 46px !important; margin: 0 !important; padding: 0 14px !important; font-size: 14px !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 8px; width: 100% !important; }
+.tdxAlert { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.tdxAlert > span:nth-child(2) { display: flex; flex-direction: column; min-width: 0; }
+.tdxAlert > span:nth-child(2) b { font-size: 14px; }
+.tdxAlert > span:nth-child(2) small { font-size: 12px; color: #9ca3af; }

@@ -1,0 +1,89 @@
+/* Início do aluno — próxima sessão e desafio em destaque */
+.shs { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+.shsNext { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 22px !important; background: linear-gradient(120deg, #1f1a05, #121212 60%); border: 1px solid #3a3205; }
+.shsNext strong { font-size: 24px; font-weight: 800; color: var(--y); min-width: 64px; }
+.shsNext span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.shsNext b { font-size: 15px; color: #fff; }
+.shsNext small { font-size: 12px; color: #9ca3af; }
+.shsNext i { width: 38px; height: 38px; border-radius: 50%; background: var(--y); color: #000; display: grid; place-items: center; flex: 0 0 auto; }
+.shsChallenge { background: #121212; border-radius: 22px; padding: 16px; }
+.shsChallengeTop { display: flex; align-items: center; gap: 14px; }
+.shsRing { width: 104px; height: 104px; flex: 0 0 auto; }
+.shsChallengeTop small { display: block; color: #9ca3af; font-size: 12px; }
+.shsChallengeTop b { display: block; font-size: 17px; margin: 2px 0 8px; color: #fff; }
+.shsChip { display: inline-block; padding: 5px 10px; border-radius: 999px; background: var(--y); color: #000; font-size: 11px; font-weight: 800; }
+.shsBars { display: flex; gap: 8px; height: 84px; margin-top: 14px; }
+.shsBars > div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.shsBars i { width: 100%; border-radius: 8px; background: #262626; }
+.shsBars i.on { background: var(--y); }
+.shsBars small { font-size: 10px; color: #737373; }
+.shsActions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.shsActions button { display: inline-flex !important; align-items: center; justify-content: center; gap: 6px; width: 100% !important; height: 46px !important; min-height: 46px !important; margin: 0 !important; padding: 0 12px !important; border-radius: 999px !important; font-size: 14px !important; }
+.shsOpen { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 22px !important; background: #121212; }
+.shsOpen span { flex: 1; display: flex; flex-direction: column; }
+.shsOpen small { color: #9ca3af; font-size: 12px; }
+.shsOpen b { color: #fff; font-size: 15px; }
+.shsOpen em { font-style: normal; padding: 8px 14px; border-radius: 999px; background: var(--y); color: #000; font-weight: 800; font-size: 13px; }
+@media (min-width: 900px) { .shs { display: grid; grid-template-columns: 1fr 1.3fr; align-items: start; } }
+
+/* ---------- Início do aluno v3 ---------- */
+.shHome { display: flex; flex-direction: column; gap: 14px; max-width: 640px; margin: 0 auto; }
+.shHero { position: relative; background: linear-gradient(140deg, #1f1a05, #121212 55%); border: 1px solid #2a2406; border-radius: 24px; padding: 18px 16px 16px; display: flex; flex-direction: column; gap: 4px; }
+.shHero > small { color: #9ca3af; font-size: 13px; text-transform: none !important; }
+.shHero h1 { margin: 0; font-family: Montserrat, sans-serif !important; font-size: 30px !important; font-weight: 800; letter-spacing: -.01em; text-transform: none; color: #fff; line-height: 1.1; }
+.shHero > p { margin: 10px 0 4px; color: #a3a3a3; font-size: 14px; }
+.shTalk { position: absolute; top: 14px; right: 14px; width: 42px; height: 42px; border-radius: 50%; background: #1a1a1a; color: var(--y); display: grid; place-items: center; }
+.shSession { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 14px; }
+.shDateBlock { width: 88px; min-height: 76px; border-radius: 18px; background: var(--y); color: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 auto; }
+.shDateBlock small { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.shDateBlock b { font-size: 32px; font-weight: 800; line-height: 1; }
+.shSessionInfo { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.shSessionInfo b { color: #fff; font-size: 19px; font-weight: 800; }
+.shSessionInfo small { color: #a3a3a3; font-size: 13px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.shChip { align-self: flex-start; font-style: normal; margin-top: 4px; padding: 4px 10px; border-radius: 999px; background: rgba(250, 204, 21, .14); color: var(--y); font-size: 12px; font-weight: 700; }
+.shSessionEmpty { color: #a3a3a3; font-size: 14px; padding: 12px 14px; border-radius: 16px; background: #161616; }
+.shAlert { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 18px !important; background: rgba(248, 113, 113, .1); border: 1px solid rgba(248, 113, 113, .35); color: #fca5a5; font-size: 14px; }
+.shAlert span { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; font-size: 13px; }
+.shCardBlock { background: #121212; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.shHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.shHead h2 { margin: 0; font-family: Montserrat, sans-serif !important; font-size: 18px !important; font-weight: 800; letter-spacing: 0; text-transform: none; color: #fff; }
+.shHead button { all: unset; cursor: pointer; color: var(--y); font-size: 13px; font-weight: 700; }
+.shSub { margin: 4px 0 0; font-size: 15px; font-weight: 700; color: #fff; }
+.shMuted { margin: 0; color: #9ca3af; font-size: 13px; }
+.shWorkoutTitle { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.shWorkoutTitle b { color: #fff; font-size: 16px; }
+.shWorkoutTitle span { padding: 4px 10px; border-radius: 999px; border: 1px solid #333; color: #d4d4d4; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.shExercises { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: #e5e5e5; font-size: 14px; }
+.shExercises span { color: #8a8a8a; }
+.shExercises .more { list-style: none; margin-left: -18px; color: #8a8a8a; font-size: 13px; }
+.shStart { display: flex !important; align-items: center; justify-content: center; gap: 8px; width: 100% !important; height: 50px !important; min-height: 50px !important; margin: 4px 0 0 !important; border: 0 !important; border-radius: 999px !important; background: var(--y) !important; color: #000 !important; font-weight: 800 !important; font-size: 15px !important; }
+.shWeek { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.shWeek > div { display: flex; align-items: center; gap: 10px; }
+.shWeek span { color: #d4d4d4; font-size: 13px; line-height: 1.25; }
+.shWeek > div:only-child { grid-column: 1 / -1; }
+.shRuler { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
+.shRulerFlags { position: relative; height: 30px; margin: 0 6px; }
+.shRulerFlags span { position: absolute; top: 0; transform: translateX(-50%); padding: 4px 8px; border-radius: 8px; background: #e5e5e5; color: #000; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.shRulerFlags span.now { background: #fff; }
+.shRulerBar { position: relative; height: 50px; margin: 0 6px; border-radius: 10px; background: #facc15; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18); overflow: visible; }
+.shRulerDone { position: absolute; top: 0; bottom: 0; background: rgba(0,0,0,.16); }
+.shRulerBar b { position: absolute; top: 0; width: 1.5px; height: 9px; background: #2a2300; transform: translateX(-50%); }
+.shRulerBar b.major { height: 16px; width: 2px; }
+.shRulerBar b small { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 800; color: #2a2300; }
+.shRulerBar em { position: absolute; top: -6px; bottom: -8px; width: 2px; background: #f5f5f5; transform: translateX(-50%); }
+.shRulerLegend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; color: #a3a3a3; font-size: 11px; line-height: 1.3; margin-top: 4px; }
+.shRulerLegend span:nth-child(2) { text-align: center; }
+.shRulerLegend span:nth-child(3) { text-align: right; }
+.shRulerLegend b { display: block; font-size: 13px; }
+.shRulerLegend b { color: #fff; }
+.shMetrics { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #262626; border-radius: 18px; overflow: hidden; }
+.shMetrics > div { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid #262626; border-bottom: 1px solid #262626; }
+.shMetrics > div:nth-child(2n) { border-right: 0; }
+.shMetrics small { color: #a3a3a3; font-size: 12px; }
+.shMetrics strong { color: #fff; font-size: 26px; font-weight: 800; line-height: 1.1; }
+.shMetrics strong span { font-size: 13px; color: #a3a3a3; font-weight: 600; }
+.shMetrics em { font-style: normal; font-size: 13px; font-weight: 700; }
+.shMetrics em.good { color: #4ade80; }
+.shMetrics em.bad { color: #fbbf24; }
+.shHome .trainingActivityCalendar { border-radius: 22px !important; }
+.shHome .trainingActivityCalendar .eyebrow { display: none !important; }
