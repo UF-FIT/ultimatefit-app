@@ -92,8 +92,8 @@ export default function TeacherDashboard({onNavigate}){
    {model.enabled&&summary.upcoming.length>0&&<section className="tdxSection">
     <header><h2>Próximos dias</h2></header>
     <div className="tdxList">{summary.upcoming.slice(0,6).map(s=><button type="button" className="tdxSlot tdxUpcoming" key={s.id} onClick={()=>open('agenda')}>
-     <div className="tdxTime"><b>{new Date(s.starts_at).toLocaleDateString('pt-PT',{weekday:'short',day:'numeric',timeZone:'Europe/Lisbon'}).replace('.','')}</b><small>{time(s)}</small></div>
-     <span className="tdxWhoText"><b>{(summary.members.get(s.id)||[]).filter(a=>a.status!=='cancelled').map(a=>studentById.get(a.student_id)?.name||'Aluno').join(', ')}</b><small>{sessionKinds[s.kind]}</small></span>
+     <div className="tdxDate"><small>{['dom','seg','ter','qua','qui','sex','sáb'][new Date(new Date(s.starts_at).toLocaleString('en-US',{timeZone:'Europe/Lisbon'})).getDay()]}</small><b>{new Date(s.starts_at).toLocaleDateString('pt-PT',{day:'numeric',timeZone:'Europe/Lisbon'})}</b></div>
+     <span className="tdxWhoText"><b>{(summary.members.get(s.id)||[]).filter(a=>a.status!=='cancelled').map(a=>studentById.get(a.student_id)?.name||'Aluno').join(', ')}</b><small>{time(s)} · {sessionKinds[s.kind]}</small></span>
      <ChevronRight size={16}/>
     </button>)}</div>
    </section>}
