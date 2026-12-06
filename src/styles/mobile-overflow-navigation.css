@@ -71,7 +71,7 @@
     gap: 8px;
     padding: 12px;
     border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 0;
+    border-radius: 16px;
     background: rgba(13, 13, 14, 0.98);
     box-shadow: 0 20px 55px rgba(0, 0, 0, 0.55);
     backdrop-filter: blur(18px);
@@ -101,7 +101,7 @@
   .mobileNavOverflowItem {
     appearance: none;
     border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 0;
+    border-radius: 12px;
     background: rgba(255, 255, 255, 0.035);
     color: #c7c7ca;
     min-height: 58px;

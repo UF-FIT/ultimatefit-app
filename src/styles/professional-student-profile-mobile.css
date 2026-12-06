@@ -27,7 +27,7 @@
     width: 101px;
     height: 101px;
     min-width: 101px;
-    border-radius: 0;
+    border-radius: 19px;
     align-self: start;
   }
 
@@ -104,7 +104,7 @@
     padding: 11px;
     flex: 0 0 46px;
     border: 1px solid rgba(255,255,255,.13);
-    border-radius: 0;
+    border-radius: 13px;
     background: #171719;
     color: #facc15;
     stroke-width: 2.1;
@@ -166,14 +166,14 @@
     min-height: 74px;
     padding: 10px;
     gap: 8px;
-    border-radius: 0;
+    border-radius: 14px;
   }
 
   .studentProfilePage .profileHubIcon {
     width: 36px;
     height: 36px;
     min-width: 36px;
-    border-radius: 0;
+    border-radius: 10px;
   }
 
   .studentProfilePage .profileHubIcon svg {
@@ -279,7 +279,7 @@
     flex-direction: column;
     overflow: hidden;
     border: 1px solid rgba(255,255,255,.14);
-    border-radius: 0;
+    border-radius: 22px;
     background: #111113;
     box-shadow: 0 24px 70px rgba(0,0,0,.55);
   }
@@ -313,7 +313,7 @@
     height: 40px;
     flex: 0 0 40px;
     border: 1px solid rgba(255,255,255,.13);
-    border-radius: 0;
+    border-radius: 12px;
     background: #19191c;
     color: #fff;
     font-size: 27px;
@@ -345,7 +345,7 @@
     min-height: 64px;
     padding: 10px;
     border: 1px solid rgba(255,255,255,.10);
-    border-radius: 0;
+    border-radius: 11px;
     background: #0b0b0d;
   }
 
@@ -374,7 +374,7 @@
     width: 100%;
     min-height: 46px;
     border: 0;
-    border-radius: 0;
+    border-radius: 12px;
     background: #facc15;
     color: #070707;
     font-size: 14px;

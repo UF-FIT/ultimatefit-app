@@ -15,7 +15,7 @@ function ensureStyle(){
   if(document.getElementById(STYLE_ID))return;
   const style=document.createElement('style');style.id=STYLE_ID;style.textContent=`
   .ufInlineLoad{margin-left:auto;display:grid;grid-template-columns:repeat(3,minmax(92px,112px));gap:8px;align-items:stretch;position:relative;z-index:3}
-  .ufInlineLoadCell{min-height:50px;padding:7px 9px;border:1px solid #29292d;border-radius:0;background:#0a0a0c;display:grid;gap:3px;align-content:center;text-align:left}
+  .ufInlineLoadCell{min-height:50px;padding:7px 9px;border:1px solid #29292d;border-radius:8px;background:#0a0a0c;display:grid;gap:3px;align-content:center;text-align:left}
   .ufInlineLoadCell small{font-size:8px;line-height:1;color:#73737a;font-weight:800;letter-spacing:.045em;text-transform:uppercase}.ufInlineLoadCell b{font-size:13px;line-height:1.2;color:#fff}.ufInlineLoadCell.previous{border-color:rgba(90,155,255,.35);background:rgba(40,90,180,.08)}.ufInlineLoadCell.current{border-color:rgba(255,90,90,.38);background:rgba(160,35,35,.08)}
   .ufInlineLoadCell input{width:100%;height:27px;min-width:0;border:0;border-bottom:1px solid rgba(255,255,255,.18);border-radius:0;background:transparent;padding:0 2px;color:#fff;font-size:14px;font-weight:800;outline:none}.ufInlineLoadCell input:focus{border-bottom-color:var(--y)}.ufInlineLoadCell .unit{font-size:10px;color:#8b8b91;margin-left:3px}
   .trainingExerciseView{gap:12px}.trainingExerciseView>.trainingExerciseCopy{min-width:0;flex:1}

@@ -9,7 +9,7 @@
 .trainingViewer .trainingSessionTitle>svg{grid-column:1!important;grid-row:1!important;width:26px!important;height:26px!important;margin-top:3px!important;color:var(--y,#facc15)!important}
 .trainingViewer .trainingSessionTitle>div{grid-column:2!important;grid-row:1!important;min-width:0!important}
 .trainingViewer .trainingSessionTitle h2{margin-top:0!important}
-.trainingViewer .trainingSessionTitle button,.trainingViewer .trainingSessionTitle .iconButton{grid-column:3!important;grid-row:1!important;width:44px!important;height:44px!important;min-width:44px!important;padding:0!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:0!important;background:#0d0d0f!important;display:grid!important;place-items:center!important}
+.trainingViewer .trainingSessionTitle button,.trainingViewer .trainingSessionTitle .iconButton{grid-column:3!important;grid-row:1!important;width:44px!important;height:44px!important;min-width:44px!important;padding:0!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:10px!important;background:#0d0d0f!important;display:grid!important;place-items:center!important}
 #uf-training-volume-analysis .trainingVolumeHeader,#uf-load-analytics .trainingVolumeHeader{padding-right:54px!important;position:relative!important}
 #uf-training-volume-analysis .trainingVolumeHeaderIcon,#uf-load-analytics .trainingVolumeHeaderIcon{display:none!important}
 }

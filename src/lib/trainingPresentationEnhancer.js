@@ -8,8 +8,8 @@ function ensureStyles() {
   style.id = 'uf-training-presentation-styles';
   style.textContent = `
     .ufAccordionHeader{cursor:pointer!important;position:relative!important;padding-right:48px!important;user-select:none}
-    .ufAccordionHeader:focus-visible{outline:2px solid var(--y);outline-offset:3px;border-radius:0}
-    .ufAccordionChevron{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:1px solid #2a2a2e;border-radius:0;background:#0b0b0d;color:#fff;display:grid;place-items:center;font-size:22px;line-height:1;transition:transform .18s ease,border-color .18s ease,color .18s ease;pointer-events:none}
+    .ufAccordionHeader:focus-visible{outline:2px solid var(--y);outline-offset:3px;border-radius:8px}
+    .ufAccordionChevron{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:1px solid #2a2a2e;border-radius:8px;background:#0b0b0d;color:#fff;display:grid;place-items:center;font-size:22px;line-height:1;transition:transform .18s ease,border-color .18s ease,color .18s ease;pointer-events:none}
     .ufAccordionHeader[aria-expanded="true"] .ufAccordionChevron{transform:translateY(-50%) rotate(90deg);border-color:rgba(250,204,21,.42);color:var(--y)}
     #uf-load-analytics.ufCollapsed>:not(.ufah),#uf-training-volume-analysis.ufCollapsed>:not(.trainingVolumeHeader){display:none!important}
     #uf-load-analytics.ufCollapsed,#uf-training-volume-analysis.ufCollapsed{padding:0!important;overflow:hidden}

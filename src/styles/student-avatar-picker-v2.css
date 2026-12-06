@@ -21,7 +21,7 @@
   padding: 0;
   position: relative;
   border: 1px solid rgba(255,255,255,.15);
-  border-radius: 0;
+  border-radius: 28px;
   overflow: visible;
   background: #171717;
   display: grid;
@@ -104,7 +104,7 @@
   .studentAvatarPreviewButton {
     width: 142px;
     height: 142px;
-    border-radius: 0;
+    border-radius: 24px;
   }
 
   .studentAvatarEditBadge {

@@ -1,0 +1,186 @@
+/* ULTIMATE FIT — estilo arredondado (cores atuais: preto e amarelo #facc15).
+   Carregado em último lugar: define os cantos, botões, menus e tamanhos comuns a toda a app. */
+:root {
+  --r-card: 20px;
+  --r-ctl: 14px;
+  --r-pill: 999px;
+  --surface: #121212;
+  --surface-2: #1a1a1a;
+}
+
+/* ---------- Superfícies ---------- */
+.card,
+.modal,
+.loginCard,
+.passwordCard,
+.studioCard,
+[class*="Card"]:not(button):not(svg):not([class*="CardHeader"]):not([class*="CardFooter"]):not([class*="CardContent"]),
+[class*="Panel"]:not(button),
+.tdxSection,
+.ufChSection,
+.assessmentFormSection,
+.assessmentReadSection,
+.formSection,
+.ufPaymentList > article,
+.ufPaymentStats > div,
+.ufPaymentHistory,
+.pilKpis,
+.studioLedgerResult,
+.invModal,
+.invData {
+  border-radius: var(--r-card) !important;
+}
+.card, .modal { background: var(--surface) !important; border-color: #1f1f1f !important; }
+.pilKpis, .invData { overflow: hidden; }
+
+/* Linhas de listas: cantos médios */
+[class*="Row"]:not(.ufPaymentRow):not(tr):not([class*="Grid"]),
+[class*="Item"]:not(button):not(li[class*="nav"]),
+.pilClass,
+.pilPayout {
+  border-radius: var(--r-ctl);
+}
+
+/* ---------- Botões ---------- */
+button,
+[role="button"],
+a.button,
+input[type="button"],
+input[type="submit"] {
+  border-radius: var(--r-ctl) !important;
+}
+
+.primary,
+.secondary,
+[class*="Button"]:not([class*="IconButton"]),
+.invButton,
+.ufPaymentActionStack button,
+.ufPaymentActions button,
+.ufPaymentFilters button,
+.studioTabs button,
+.studioRowActions button:not(.studioIconButton) {
+  border-radius: var(--r-pill) !important;
+}
+
+.primary, .secondary { text-transform: none; letter-spacing: 0; font-weight: 800; }
+.secondary { background: var(--surface-2) !important; border: 1px solid #262626 !important; }
+
+/* Botões só com ícone: círculos */
+[class*="IconButton"],
+.invIcon,
+.tdxIconButton,
+.ufPaymentMonth > button,
+.studioPeriod > button,
+button[aria-label][class*="icon"] {
+  border-radius: 50% !important;
+}
+
+/* ---------- Campos ---------- */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  border-radius: 12px !important;
+}
+
+/* ---------- Etiquetas, estados e barras ---------- */
+.badge,
+.chip,
+[class*="Badge"],
+[class*="badge"],
+[class*="Pill"],
+[class*="pill"],
+[class*="Chip"],
+[class*="chip"],
+[class*="Status"]:not(div):not(section),
+.pilStatus,
+.pilTag,
+.ledgerFrom,
+.metricTabs button,
+.profileChips span,
+.uf-scope-toggle,
+.uf-plan-session-tags span,
+.progress,
+.progress span,
+.trainingVolumeBar,
+.trainingVolumeBar span,
+.uf-volume-chart-track,
+.uf-volume-chart-track span,
+.studioComparisonTrack,
+.toggle,
+.toggle span {
+  border-radius: var(--r-pill) !important;
+}
+
+/* ---------- Menu lateral (computador) ---------- */
+.navList { padding: 0 10px; }
+.navList button {
+  border-radius: var(--r-ctl) !important;
+  font-family: Montserrat, sans-serif !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: #a3a3a3 !important;
+  padding: 10px 14px !important;
+}
+.navList button:hover { color: #fff !important; background: var(--surface-2) !important; }
+.navList button.active,
+.navList button.active:hover { background: var(--y) !important; color: #000 !important; font-weight: 800 !important; }
+.navList .navSection { padding: 0 14px; }
+
+/* ---------- Navegação inferior (telemóvel): barra flutuante ---------- */
+nav.bottomNav {
+  left: 12px !important;
+  right: 12px !important;
+  bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+  width: auto !important;
+  border: 1px solid #222 !important;
+  border-radius: 32px !important;
+  background: rgba(18, 18, 18, .96) !important;
+  backdrop-filter: blur(12px);
+  padding: 6px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .55);
+}
+nav.bottomNav button {
+  border-radius: 26px !important;
+  box-shadow: none !important;
+  color: #8a8a8a !important;
+}
+nav.bottomNav button.active {
+  background: var(--y) !important;
+  color: #000 !important;
+  box-shadow: none !important;
+}
+nav.bottomNav button small {
+  font-family: Montserrat, sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ---------- Títulos: menos peso, mais hierarquia ---------- */
+.heading h1,
+main > header h1,
+.studioHeading h1,
+.ufPaymentHeading h1 {
+  letter-spacing: .02em;
+}
+.heading p,
+.ufPaymentHeading p {
+  font-size: 13px;
+  color: #8a8a8a;
+}
+
+/* ---------- Janelas ---------- */
+.modal,
+.invModal,
+[role="dialog"] > section,
+.studioModal {
+  border-radius: 24px !important;
+}
+
+/* Pontos de progresso mantêm-se circulares */
+.ufProgressDots button {
+  border-radius: 50% !important;
+}

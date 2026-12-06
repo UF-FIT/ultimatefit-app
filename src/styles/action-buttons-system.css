@@ -124,7 +124,7 @@ button.primary { font-weight: 800; }
     height: 38px !important;
     min-height: 38px !important;
     padding-inline: 14px !important;
-    border-radius: 0 !important;
+    border-radius: 999px !important;
     gap: 6px !important;
     font-size: 13px !important;
     line-height: 1 !important;

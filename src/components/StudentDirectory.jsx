@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import StudentHomeStrip from './StudentHomeStrip';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity, AlertTriangle, Apple, Archive, ArrowLeft, CalendarDays, Camera,
@@ -480,6 +481,7 @@ export function StudentSelfHome({ student, assessments = [], onNavigate, onRefre
   return <div className="studentSelfProfilePage">
     {notice&&<div className="successBanner"><CheckCircle2 size={18}/>{notice}</div>}
     <section className="studentSelfHero profileHeroV2"><StudentPhoto student={student} large/><div><span className="eyebrow">A MINHA ÁREA</span><h1>{student.name}</h1><p>{student.age ?? '—'} anos · {trackingLabels[student.trackingType] || 'Acompanhamento ULTIMATE FIT'}</p><div className="profileChips"><span>Professor: {student.primaryTrainer?.name || 'Por definir'}</span><span>{studentStatusLabels[student.status] || student.status}</span></div></div><div className="selfActions"><button onClick={()=>setEditing(true)}><Edit3/><span>Editar perfil</span></button>{showAssessments&&<button onClick={exportLatestAssessment} disabled={!latestAssessment}><FileText/><span>Exportar avaliação em PDF</span></button>}<button onClick={()=>professorUrl&&window.open(professorUrl,'_blank','noopener,noreferrer')} disabled={!professorUrl}><MessageCircle/><span>Falar com o professor</span></button></div></section>
+    <StudentHomeStrip student={student} onNavigate={onNavigate}/>
     <TrainingActivityCalendar completions={(data.workoutCompletions||[]).filter(item=>item.studentId===student.id)}/>
     <ProfileModuleHub student={student} assessments={assessments} onNavigate={onNavigate} studentView/>
     <AssignedTrainerProfile trainer={student.primaryTrainer} studentName={student.name}/>

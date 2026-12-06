@@ -35,7 +35,7 @@
     min-height:0!important;
     margin:0!important;
     padding:15px!important;
-    border-radius:0!important;
+    border-radius:16px!important;
     background:linear-gradient(135deg,rgba(250,204,21,.075),rgba(250,204,21,.018) 58%,rgba(255,255,255,.018))!important;
     border-color:rgba(250,204,21,.18)!important;
   }
@@ -71,7 +71,7 @@
   }
   .trainingViewer .trainingHeroMeta .badge{
     padding:4px 7px!important;
-    border-radius:0!important;
+    border-radius:6px!important;
     font-size:8px!important;
   }
   .trainingViewer .trainingHeroMeta>span{
@@ -105,7 +105,7 @@
     margin:0!important;
     padding:0 10px!important;
     gap:5px!important;
-    border-radius:0!important;
+    border-radius:9px!important;
     font-size:9.5px!important;
     line-height:1!important;
     white-space:nowrap!important;
@@ -127,7 +127,7 @@
     height:82px!important;
     margin:0!important;
     padding:0!important;
-    border-radius:0!important;
+    border-radius:14px!important;
     overflow:hidden!important;
     background:#0f0f11!important;
     border:1px solid #292a2f!important;
@@ -175,7 +175,7 @@
     right:8px!important;
     width:27px!important;
     height:27px!important;
-    border-radius:0!important;
+    border-radius:8px!important;
     font-size:18px!important;
   }
 
@@ -201,7 +201,7 @@
   }
   .trainingViewer .trainingSessionView{
     margin:0!important;
-    border-radius:0!important;
+    border-radius:14px!important;
   }
   .trainingViewer .trainingSessionView.ufCollapsed{
     min-height:60px!important;

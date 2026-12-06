@@ -32,7 +32,7 @@
     min-height:42px!important;
     height:42px!important;
     padding:0 16px!important;
-    border-radius:0!important;
+    border-radius:13px!important;
     font-size:13px!important;
     font-weight:800!important;
     box-shadow:0 10px 28px rgba(250,204,21,.14)!important;
@@ -57,7 +57,7 @@
     height:46px!important;
     margin:0!important;
     border:1px solid #34353b!important;
-    border-radius:0!important;
+    border-radius:13px!important;
     background:#111113!important;
     overflow:hidden!important;
   }
@@ -122,7 +122,7 @@
     margin:0!important;
     padding:0 24px 0 10px!important;
     border:1px solid #303136!important;
-    border-radius:0!important;
+    border-radius:11px!important;
     background:#151517!important;
     color:#ececef!important;
     font-size:16px!important;
@@ -152,7 +152,7 @@
     justify-content:center!important;
     gap:3px!important;
     border:1px solid #303136!important;
-    border-radius:0!important;
+    border-radius:11px!important;
     background:#151517!important;
     color:#a6a6ad!important;
     font-size:9.2px!important;
@@ -202,7 +202,7 @@
     align-items:stretch!important;
     text-align:left!important;
     border:1px solid #303136!important;
-    border-radius:0!important;
+    border-radius:16px!important;
     background:linear-gradient(110deg,#121214 0%,#101012 72%,rgba(250,204,21,.03) 100%)!important;
     overflow:hidden!important;
     box-shadow:none!important;
@@ -232,7 +232,7 @@
     min-width:44px!important;
     display:grid!important;
     place-items:center!important;
-    border-radius:0!important;
+    border-radius:12px!important;
     background:rgba(250,204,21,.10)!important;
     border:1px solid rgba(250,204,21,.09)!important;
     color:#facc15!important;
@@ -247,7 +247,7 @@
     top:13px!important;
     max-width:88px!important;
     padding:5px 8px!important;
-    border-radius:0!important;
+    border-radius:7px!important;
     font-size:8px!important;
     font-weight:900!important;
     letter-spacing:.02em!important;
@@ -343,5 +343,5 @@
     color:#fff!important;
   }
 
-  .trainingPlansPage.uf-training-plans-redesign .trainingEmpty{border-radius:0!important}
+  .trainingPlansPage.uf-training-plans-redesign .trainingEmpty{border-radius:16px!important}
 }
