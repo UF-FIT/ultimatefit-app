@@ -146,9 +146,11 @@ export function AppProvider({children}){
  async function startViewAs(student){
   let perms={agenda:true,payments:true};
   try{const {data:result,error}=await supabase.rpc('get_student_module_permissions',{p_student:student.id});if(!error&&result)perms=result;}catch{/* usa valores por omissão */}
-  storeViewAs({studentId:student.id,userId:student.userId||null,name:student.name,agenda:perms.agenda===false?'none':'read',payments:perms.payments===false?'none':'read'});
+  storeViewAs({studentId:student.id,userId:student.userId||null,name:student.name,agenda:perms.agenda===false?'none':'read',payments:perms.payments===false?'none':'read',returnTo:window.location.pathname});
+  // Recarregar evita conflitos entre o ecrã da equipa (alterado por scripts antigos) e o ecrã do aluno.
+  window.location.assign('/inicio');
  }
- function stopViewAs(){storeViewAs(null);}
+ function stopViewAs(){const back=viewAs?.returnTo||'/alunos';storeViewAs(null);window.location.assign(back);}
  const assignedStudents=useMemo(()=>{
   if(!currentUser) return [];
   if(currentUser.role==='aluno') return allStudents.filter(student=>student.userId===currentUser.id);

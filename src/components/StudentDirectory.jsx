@@ -336,7 +336,7 @@ function AssessmentPreferencePanel({ student, currentUser }) {
 function StudentProfile({ student, currentUser, trainers, assessments, onBack, onEdit, onRefresh, onNavigate }) {
   const { startViewAs } = useApp();
   const [viewAsBusy, setViewAsBusy] = useState(false);
-  async function viewAsStudent() { setViewAsBusy(true); try { await startViewAs(student); onNavigate?.('dashboard'); } finally { setViewAsBusy(false); } }
+  async function viewAsStudent() { setViewAsBusy(true); try { await startViewAs(student); } catch { setViewAsBusy(false); } }
   const { data, refreshTraining } = useApp();
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
