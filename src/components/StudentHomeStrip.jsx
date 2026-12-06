@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
-import {ChevronRight,Plus,Trophy} from 'lucide-react';
+import {CalendarDays,ChevronRight,Dumbbell,MessageCircle,Plus,Trophy} from 'lucide-react';
+import {fetchPayments} from '../lib/payments';
 import {agendaRpc,addDays,monday,sessionKinds,todayLisbonDate} from '../lib/agenda';
 import {fetchChallenges,fetchChallengeLeaderboard,fetchChallengeRecords} from '../lib/challenges';
 import {paymentRpc} from '../lib/payments';
@@ -95,4 +96,75 @@ export default function StudentHomeStrip({student,onNavigate}){
    <span><small>Novo desafio</small><b>{challenge.open.title}</b></span><em>Aceitar</em>
   </button>}
  </section>;
+}
+
+
+async function loadPaymentStatus(){
+ const mode=await paymentRpc('payment_access');
+ if(!['read','manage'].includes(mode))return null;
+ const {payments}=await fetchPayments();
+ const today=todayLisbonDate();
+ const open=(payments||[]).filter(p=>p.status==='pending');
+ const overdue=open.filter(p=>p.due_on&&p.due_on<today);
+ const next=open.filter(p=>!p.due_on||p.due_on>=today).sort((a,b)=>String(a.due_on).localeCompare(String(b.due_on)))[0];
+ const due=sum=>sum.reduce((t,p)=>t+Number(p.amount_cents||0),0);
+ return {overdue:overdue.length,overdueCents:due(overdue),next:next?{due_on:next.due_on,amount:Number(next.amount_cents||0)}:null};
+}
+const euro=c=>(Number(c||0)/100).toLocaleString('pt-PT',{style:'currency',currency:'EUR'}).replace(',00','');
+const shortDay=d=>d?new Date(d+'T12:00:00Z').toLocaleDateString('pt-PT',{day:'numeric',month:'short',timeZone:'UTC'}).replace('.',''):'';
+
+function assessmentSummary(assessments){
+ const published=[...(assessments||[])].filter(a=>a.status==='published'&&a.date).sort((a,b)=>a.date.localeCompare(b.date));
+ const last=published.at(-1);
+ if(!last)return null;
+ const prev=published.at(-2);
+ const w=a=>Number(a?.modules?.bioimpedance?.weight_kg);
+ const days=Math.round((Date.now()-new Date(last.date+'T12:00:00Z').getTime())/86400000);
+ const delta=prev&&Number.isFinite(w(last))&&Number.isFinite(w(prev))?w(last)-w(prev):null;
+ return {days,delta,weight:Number.isFinite(w(last))?w(last):null};
+}
+
+// Início do aluno (estilo do esboço): saudação, próxima sessão, desafio, plano, avaliação e pagamentos.
+export function StudentHome({student,plans=[],assessments=[],onNavigate,children}){
+ const key='student-home-extra:'+student.id;
+ const [pay,setPay]=useState(()=>readViewCache(key)?.pay||null);
+ useEffect(()=>{let alive=true;loadPaymentStatus().then(v=>{if(alive){setPay(v);writeViewCache(key,{pay:v});}}).catch(()=>{});return()=>{alive=false;};},[student.id]);
+ const firstName=(student.name||'').split(' ')[0];
+ const female=String(student.sex||'').toLowerCase().startsWith('f');
+ const plan=plans.filter(p=>p.studentId===student.id&&p.active&&p.status!=='archived'&&p.status!=='draft').sort((a,b)=>String(b.startDate||b.createdAt).localeCompare(String(a.startDate||a.createdAt)))[0];
+ const sessions=(plan?.sessions||[]).slice(0,6);
+ const evalInfo=assessmentSummary(assessments);
+ const trainerPhone=student.primaryTrainer?.whatsappPhone;
+ const trainerUrl=trainerPhone?`https://wa.me/${String(trainerPhone).replace(/\D/g,'').replace(/^(?!351)(\d{9})$/,'351$1')}?text=${encodeURIComponent('Olá '+(student.primaryTrainer?.name||'')+', sou '+student.name+'.')}`:'';
+ const initials=(student.name||'?').split(' ').filter(Boolean).map(x=>x[0]).slice(0,2).join('').toUpperCase();
+ return <div className="shHome">
+  <header className="shHello">
+   {student.thumbUrl||student.photoUrl?<img className="shAvatar" src={student.thumbUrl||student.photoUrl} alt=""/>:<span className="shAvatar">{initials}</span>}
+   <div><small>{female?'Bem-vinda de volta':'Bem-vindo de volta'}</small><b>{firstName}</b></div>
+   {trainerUrl&&<a className="shRound" href={trainerUrl} target="_blank" rel="noopener noreferrer" aria-label="Falar com o professor"><MessageCircle size={19}/></a>}
+  </header>
+
+  <StudentHomeStrip student={student} onNavigate={onNavigate}/>
+
+  <section className="shBlock">
+   <div className="shHead"><h2>O meu plano</h2>{plan&&<button type="button" onClick={()=>onNavigate?.('plans')}>Abrir ›</button>}</div>
+   {plan?<div className="shPills">{sessions.map((x,i)=><button key={x.id||i} type="button" className={i===0?'on':''} onClick={()=>onNavigate?.('plans')}>{x.title||('Treino '+String.fromCharCode(65+i))}</button>)}{!sessions.length&&<button type="button" className="on" onClick={()=>onNavigate?.('plans')}>{plan.title}</button>}</div>
+    :<div className="shEmpty"><Dumbbell size={18}/><span>O teu plano de treino está a ser preparado.</span></div>}
+  </section>
+
+  <div className="shGrid">
+   <button type="button" className="shCard" onClick={()=>onNavigate?.('assessments')}>
+    <small>Última avaliação</small>
+    {evalInfo?<><strong>{evalInfo.delta!=null?(evalInfo.delta>0?'+':'')+evalInfo.delta.toFixed(1).replace('.',',')+' kg':evalInfo.weight!=null?evalInfo.weight.toFixed(1).replace('.',',')+' kg':'Feita'}</strong><em>há {evalInfo.days} {evalInfo.days===1?'dia':'dias'}</em></>:<><strong className="sm">Por fazer</strong><em>Fala com o teu professor</em></>}
+   </button>
+   {pay?<button type="button" className="shCard" onClick={()=>onNavigate?.('payments')}>
+    <small>Pagamentos</small>
+    {pay.overdue?<><strong className="sm warn">{euro(pay.overdueCents)} em atraso</strong><em className="warn">{pay.overdue} {pay.overdue===1?'pagamento':'pagamentos'}</em></>
+     :<><strong className="sm">Em dia ✓</strong><em>{pay.next?'próx. '+shortDay(pay.next.due_on):'sem pagamentos pendentes'}</em></>}
+   </button>
+   :<button type="button" className="shCard" onClick={()=>onNavigate?.('challenges')}><small>Desafios</small><strong className="sm">Ver desafios</strong><em>Aceita e sobe no ranking</em></button>}
+  </div>
+
+  {children}
+ </div>;
 }

@@ -18,10 +18,38 @@
 .shsBars i.on { background: var(--y); }
 .shsBars small { font-size: 10px; color: #737373; }
 .shsActions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.shsActions button { display: inline-flex !important; align-items: center; justify-content: center; gap: 6px; width: 100% !important; padding: 12px !important; border-radius: 999px !important; }
+.shsActions button { display: inline-flex !important; align-items: center; justify-content: center; gap: 6px; width: 100% !important; height: 46px !important; min-height: 46px !important; margin: 0 !important; padding: 0 12px !important; border-radius: 999px !important; font-size: 14px !important; }
 .shsOpen { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 22px !important; background: #121212; }
 .shsOpen span { flex: 1; display: flex; flex-direction: column; }
 .shsOpen small { color: #9ca3af; font-size: 12px; }
 .shsOpen b { color: #fff; font-size: 15px; }
 .shsOpen em { font-style: normal; padding: 8px 14px; border-radius: 999px; background: var(--y); color: #000; font-weight: 800; font-size: 13px; }
 @media (min-width: 900px) { .shs { display: grid; grid-template-columns: 1fr 1.3fr; align-items: start; } }
+
+/* ---------- Início do aluno (como o esboço) ---------- */
+.shHome { display: flex; flex-direction: column; gap: 14px; max-width: 640px; margin: 0 auto; }
+.shHome .shs { margin: 0; display: flex !important; }
+.shHello { display: flex; align-items: center; gap: 12px; }
+.shAvatar { width: 46px; height: 46px; border-radius: 50% !important; object-fit: cover; background: linear-gradient(135deg, #facc15, #a16207); color: #000; font-weight: 800; display: grid; place-items: center; flex: 0 0 auto; }
+.shHello div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.shHello small { color: #9ca3af; font-size: 13px; }
+.shHello b { color: #fff; font-size: 22px; font-weight: 800; line-height: 1.15; }
+.shRound { width: 44px; height: 44px; border-radius: 50%; background: #1a1a1a; color: var(--y); display: grid; place-items: center; flex: 0 0 auto; }
+.shBlock { display: flex; flex-direction: column; gap: 10px; }
+.shHead { display: flex; align-items: center; justify-content: space-between; }
+.shHead h2 { margin: 0; font-family: Montserrat, sans-serif !important; font-size: 17px !important; font-weight: 800; letter-spacing: 0; text-transform: none; color: #fff; }
+.shHead button { all: unset; cursor: pointer; color: var(--y); font-size: 13px; font-weight: 700; }
+.shPills { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.shPills::-webkit-scrollbar { display: none; }
+.shPills button { flex: 0 0 auto; height: 38px !important; min-height: 0 !important; margin: 0 !important; padding: 0 16px !important; border: 0 !important; border-radius: 999px !important; background: #1a1a1a !important; color: #d4d4d4 !important; font-weight: 700; font-size: 13px; width: auto !important; white-space: nowrap; }
+.shPills button.on { background: var(--y) !important; color: #000 !important; }
+.shEmpty { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 18px; background: #141414; color: #a3a3a3; font-size: 14px; }
+.shEmpty svg { color: var(--y); }
+.shGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.shCard { all: unset; box-sizing: border-box; cursor: pointer; background: #141414; border-radius: 20px !important; padding: 14px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.shCard small { color: #9ca3af; font-size: 12px; }
+.shCard strong { color: #fff; font-size: 26px; font-weight: 800; line-height: 1.15; }
+.shCard strong.sm { font-size: 19px; margin-top: 4px; }
+.shCard em { font-style: normal; color: var(--y); font-size: 12px; font-weight: 600; }
+.shCard .warn { color: #f87171; }
+.shHome .trainingActivityCalendar { border-radius: 20px !important; }

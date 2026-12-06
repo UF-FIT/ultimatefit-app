@@ -27,6 +27,9 @@ import {LineChart,Line,XAxis,YAxis,Tooltip,ResponsiveContainer,CartesianGrid} fr
 const PaymentsModule=lazy(()=>import('./components/PaymentsModule'));
 const AgendaModule=lazy(()=>import('./components/AgendaModule'));
 const StudioManagement=lazy(()=>import('./components/StudioManagement'));
+import {StudentHome} from './components/StudentHomeStrip';
+import ParqStatusCard from './components/ParqStatusCard';
+import TrainingActivityCalendar from './components/TrainingActivityCalendar';
 const PilatesModule=lazy(()=>import('./components/PilatesModule'));
 const LeadsPage=lazy(()=>import('./components/LeadsPage'));
 // Faixa do modo "ver como aluno": lembra que é só consulta e permite sair.
@@ -211,7 +214,11 @@ function Dashboard({onNavigate}){
  if(currentUser.role==='aluno') return <StudentDashboard student={student} onNavigate={onNavigate}/>;
  return <Suspense fallback={<PageFallback/>}><TeacherDashboard onNavigate={onNavigate}/></Suspense>;
 }
-function StudentDashboard({student,onNavigate}){const {data,refreshStudents}=useApp();return <><StudentNoticeBoard/><StudentSelfHome student={student} assessments={data.assessments.filter(a=>a.studentId===student?.id)} onNavigate={onNavigate} onRefresh={refreshStudents}/></>;}
+function StudentDashboard({student,onNavigate}){const {data}=useApp();if(!student)return <StudentSelfHome student={student} onNavigate={onNavigate}/>;return <StudentHome student={student} plans={data.plans||[]} assessments={data.assessments.filter(a=>a.studentId===student.id)} onNavigate={onNavigate}>
+ <StudentNoticeBoard/>
+ <ParqStatusCard studentId={student.id} studentName={student.name} compact/>
+ <section className="shBlock"><div className="shHead"><h2>Consistência</h2></div><TrainingActivityCalendar compact completions={(data.workoutCompletions||[]).filter(item=>item.studentId===student.id)}/></section>
+</StudentHome>;}
 
 function Students({onNavigate}){return <StudentDirectory onNavigate={onNavigate}/>;}
 function Trainers(){
