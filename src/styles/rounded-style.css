@@ -225,3 +225,69 @@ main > header h1,
   .content { padding-bottom: 112px !important; }
   .appCopyrightFooter { padding-bottom: 96px !important; }
 }
+
+/* ---------- Janelas: página de trás fica parada ---------- */
+html:has(.studioModalBackdrop, .invModalBackdrop, .modalBackdrop, [aria-modal="true"]),
+html:has(.studioModalBackdrop, .invModalBackdrop, .modalBackdrop, [aria-modal="true"]) body {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+.studioModalBackdrop, .invModalBackdrop { overscroll-behavior: contain; }
+.studioModal, .invModal { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* ---------- Janelas do estúdio (Pilates, Gestão, Leads) ---------- */
+.studioModal { border-color: #262626 !important; }
+.studioModal > header h2 { font-family: Montserrat, sans-serif !important; font-size: 19px !important; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.studioModal > header .studioIconButton { width: 38px !important; height: 38px !important; border-radius: 50% !important; background: #1a1a1a !important; border: 0 !important; flex: 0 0 auto; }
+.studioModal .studioFormGrid { gap: 12px; }
+.studioModal .studioFormGrid label, .studioModal form > label { font-size: 12px; color: #a3a3a3; font-weight: 600; }
+.studioModal input:not([type="checkbox"]):not([type="radio"]), .studioModal select, .studioModal textarea { min-height: 46px !important; font-size: 16px !important; background: #0b0b0b !important; border-color: #2a2a2a !important; }
+.studioModal input[type="date"] { text-align: left; -webkit-appearance: none; appearance: none; }
+/* Vistos como linhas de interruptor */
+.studioModal .studioCheckField,
+.studioModal .studioFormGrid .studioCheckField {
+  grid-column: 1 / -1;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px !important;
+  margin: 0;
+  border-radius: 14px;
+  background: #161616;
+  color: #fff !important;
+  font-size: 14px !important;
+  font-weight: 600;
+}
+.studioModal .studioCheckField input[type="checkbox"] { order: 2; width: 22px !important; height: 22px !important; min-height: 0 !important; margin: 0; accent-color: var(--y); flex: 0 0 auto; }
+.studioModal form { display: flex; flex-direction: column; gap: 12px; }
+.studioModal .studioFormHint { margin: 0; font-size: 12px; color: #737373; }
+.studioModal form > footer {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 6px !important;
+}
+.studioModal form > footer button { height: 48px !important; min-height: 48px !important; margin: 0 !important; padding: 0 12px !important; width: 100% !important; font-size: 15px !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 6px; }
+.studioModal form > footer .studioDangerButton,
+.studioModal form > footer .pilDelete {
+  grid-column: 1 / -1;
+  order: 3;
+  height: 40px !important;
+  min-height: 40px !important;
+  background: transparent !important;
+  border: 0 !important;
+  color: #f87171 !important;
+}
+@media (max-width: 760px) {
+  .studioModalBackdrop, .invModalBackdrop { align-items: flex-end !important; padding: 0 !important; }
+  .studioModal, .invModal {
+    width: 100% !important;
+    max-height: 92dvh !important;
+    border-radius: 24px 24px 0 0 !important;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom)) !important;
+  }
+  .studioModal .studioModalIntro { display: none; }
+  .studioModal .studioFormGrid { grid-template-columns: 1fr 1fr; }
+}
