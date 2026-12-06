@@ -291,3 +291,7 @@ html:has(.studioModalBackdrop, .invModalBackdrop, .modalBackdrop, [aria-modal="t
   .studioModal .studioModalIntro { display: none; }
   .studioModal .studioFormGrid { grid-template-columns: 1fr 1fr; }
 }
+
+/* Botão "Ver a app como este aluno" no perfil */
+.viewAsStudentButton { display: flex !important; align-items: center; justify-content: center; gap: 8px; width: 100% !important; height: 48px !important; min-height: 48px !important; margin: 12px 0 !important; padding: 0 16px !important; border: 1px solid rgba(250, 204, 21, .45) !important; border-radius: 999px !important; background: rgba(250, 204, 21, .08) !important; color: var(--y) !important; font-weight: 800 !important; font-size: 14px !important; }
+@media (min-width: 761px) { .viewAsStudentButton { width: auto !important; display: inline-flex !important; } }
