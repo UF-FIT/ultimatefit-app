@@ -223,8 +223,33 @@ function StudentGoalPanel({ student, editable = false, onRefresh }) {
   return <section className="card pad studentGoalPanel"><div className="panelTitle"><div><span className="eyebrow">OBJETIVOS</span><h2>Foco do acompanhamento</h2><p>As metas ficam integradas no perfil do aluno.</p></div><Target size={25}/></div>
     {editing ? <div className="goalEditor"><textarea value={value} onChange={event => setValue(event.target.value)} rows="4" placeholder="Ex.: melhorar mobilidade, reduzir perímetro da cintura, ganhar força…"/><div className="modalActions"><button className="secondary" onClick={() => { setEditing(false); setValue(student.mainGoal || ''); }}>Cancelar</button><button className="primary" onClick={save} disabled={busy}>{busy ? 'A guardar…' : 'Guardar objetivo'}</button></div></div>
       : <div className="goalSummary"><strong>{student.mainGoal || 'Objetivo ainda não definido.'}</strong>{editable && <button className="secondary" onClick={() => setEditing(true)}><Edit3 size={16}/>{student.mainGoal ? 'Editar objetivo' : 'Definir objetivo'}</button>}</div>}
+    {editable && <GoalWeightField student={student} onRefresh={onRefresh}/>}
     {message && <small className="challengeInlineMessage">{message}</small>}
   </section>;
+}
+
+// Peso objetivo: alimenta a régua "O teu objetivo" no Início do aluno.
+function GoalWeightField({ student, onRefresh }) {
+  const [value, setValue] = useState(student.goalWeightKg != null ? String(student.goalWeightKg).replace('.', ',') : '');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  useEffect(() => setValue(student.goalWeightKg != null ? String(student.goalWeightKg).replace('.', ',') : ''), [student.goalWeightKg]);
+  async function save(event) {
+    event.preventDefault(); setBusy(true); setNote('');
+    const parsed = value.trim() === '' ? null : Number(value.replace(',', '.'));
+    try {
+      if (parsed !== null && !Number.isFinite(parsed)) throw new Error('Indica um número, por exemplo 72,5.');
+      const { error } = await supabase.rpc('set_student_goal_weight', { p_student: student.id, p_weight: parsed });
+      if (error) throw new Error(error.message);
+      setNote(parsed === null ? 'Peso objetivo removido.' : 'Peso objetivo guardado.'); await onRefresh?.();
+    } catch (err) { setNote(err.message || 'Não foi possível guardar.'); }
+    finally { setBusy(false); }
+  }
+  return <form className="goalWeightField" onSubmit={save}>
+    <label>Peso objetivo (kg)<input inputMode="decimal" placeholder="Ex.: 72,5" value={value} onChange={event => setValue(event.target.value)}/></label>
+    <button type="submit" className="secondary" disabled={busy}>{busy ? 'A guardar…' : 'Guardar'}</button>
+    {note && <small>{note}</small>}
+  </form>;
 }
 
 function useStudentChallengeSummary(studentId) {

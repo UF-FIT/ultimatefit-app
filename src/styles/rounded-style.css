@@ -295,3 +295,17 @@ html:has(.studioModalBackdrop, .invModalBackdrop, .modalBackdrop, [aria-modal="t
 /* Botão "Ver a app como este aluno" no perfil */
 .viewAsStudentButton { display: flex !important; align-items: center; justify-content: center; gap: 8px; width: 100% !important; height: 48px !important; min-height: 48px !important; margin: 12px 0 !important; padding: 0 16px !important; border: 1px solid rgba(250, 204, 21, .45) !important; border-radius: 999px !important; background: rgba(250, 204, 21, .08) !important; color: var(--y) !important; font-weight: 800 !important; font-size: 14px !important; }
 @media (min-width: 761px) { .viewAsStudentButton { width: auto !important; display: inline-flex !important; } }
+.goalWeightField { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 12px; }
+.goalWeightField label { display: grid; gap: 6px; font-size: 12px; color: #a3a3a3; font-weight: 600; flex: 1; min-width: 140px; }
+.goalWeightField button { width: auto !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 18px !important; }
+.goalWeightField small { flex-basis: 100%; color: #a3a3a3; }
+
+/* ---------- Menu da conta (avatar) ---------- */
+.userMenu { position: relative; }
+.userMenuPanel { position: absolute; top: calc(100% + 10px); right: 0; z-index: 80; min-width: 260px; padding: 10px; border-radius: 20px; background: #141414; border: 1px solid #262626; box-shadow: 0 18px 40px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 2px; }
+.userMenuEmail { display: block; padding: 6px 12px 10px; color: #9ca3af; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.userMenuPanel button { display: flex !important; align-items: center; gap: 12px; width: 100% !important; height: 46px !important; min-height: 0 !important; margin: 0 !important; padding: 0 12px !important; border: 0 !important; border-radius: 14px !important; background: transparent !important; color: #f5f5f5 !important; font-size: 15px !important; font-weight: 600 !important; text-align: left; justify-content: flex-start !important; }
+.userMenuPanel button:hover { background: #1f1f1f !important; }
+.userMenuPanel button svg { color: #a3a3a3; flex: 0 0 auto; }
+.userMenuPanel button.danger, .userMenuPanel button.danger svg { color: #f87171 !important; }
+.userMenuPanel hr { border: 0; border-top: 1px solid #262626; margin: 6px 4px; }

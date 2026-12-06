@@ -1,4 +1,4 @@
-import React,{Fragment,lazy,Suspense,useEffect,useMemo,useState} from 'react';
+import React,{Fragment,lazy,Suspense,useEffect,useMemo,useRef,useState} from 'react';
 import {useLocation,useNavigate} from 'react-router-dom';
 import {AppProvider,useApp} from './contexts/AppContext';
 import {AuthProvider,useAuth} from './contexts/AuthContext';
@@ -21,7 +21,7 @@ import {paymentRpc} from './lib/payments';
 import {readViewCache,writeViewCache} from './lib/viewCache';
 import {fetchRuntimeSettings,saveRuntimeSettings} from './lib/runtime';
 import {defaultTrainerPermissions,fetchTeamMembers,invokeTeamAction,trainerPermissionOptions,updateTrainerWhatsApp} from './lib/team';
-import {Activity,AlertTriangle,Apple,BarChart3,BookOpen,Building2,CalendarDays,CheckCircle2,ClipboardList,Dumbbell,FileText,Flag,Home,LogOut,Mail,ExternalLink,MessageSquare,Plus,Power,RefreshCw,Search,Settings,ShieldCheck,SlidersHorizontal,Target,Trash2,User,UserCog,Users,X} from 'lucide-react';
+import {Activity,AlertTriangle,Bell,Apple,BarChart3,BookOpen,Building2,CalendarDays,CheckCircle2,ClipboardList,Dumbbell,FileText,Flag,Home,LogOut,Mail,ExternalLink,MessageSquare,Plus,Power,RefreshCw,Search,Settings,ShieldCheck,SlidersHorizontal,Target,Trash2,User,UserCog,Users,X} from 'lucide-react';
 import {LineChart,Line,XAxis,YAxis,Tooltip,ResponsiveContainer,CartesianGrid} from 'recharts';
 
 const PaymentsModule=lazy(()=>import('./components/PaymentsModule'));
@@ -31,6 +31,35 @@ import {StudentHome} from './components/StudentHomeStrip';
 import TrainingActivityCalendar from './components/TrainingActivityCalendar';
 const PilatesModule=lazy(()=>import('./components/PilatesModule'));
 const LeadsPage=lazy(()=>import('./components/LeadsPage'));
+// Menu do avatar (canto superior direito): email, perfil, notificações e terminar sessão.
+function UserMenu({user,onNavigate,onSignOut}){
+ const [open,setOpen]=useState(false);
+ const ref=useRef(null);
+ useEffect(()=>{
+  if(!open)return;
+  const close=event=>{if(ref.current&&!ref.current.contains(event.target))setOpen(false);};
+  const esc=event=>{if(event.key==='Escape')setOpen(false);};
+  document.addEventListener('pointerdown',close);document.addEventListener('keydown',esc);
+  return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',esc);};
+ },[open]);
+ const go=(page,after)=>{setOpen(false);onNavigate(page);if(after)setTimeout(after,350);};
+ const initials=(user.name||'?').split(' ').filter(Boolean).map(x=>x[0]).slice(0,2).join('');
+ const isStudent=user.role==='aluno';
+ return <div className="userMenu" ref={ref}>
+  <button type="button" className="profileShortcut" aria-haspopup="menu" aria-expanded={open} onClick={()=>setOpen(v=>!v)} title="Conta">
+   <div className="userIdentity"><b>{user.name}</b><small>{user.roleLabel}</small></div>
+   <div className="avatar">{user.avatarThumbUrl||user.avatarUrl?<img src={user.avatarThumbUrl||user.avatarUrl} alt={user.name}/>:initials}</div>
+  </button>
+  {open&&<div className="userMenuPanel" role="menu">
+   {user.email&&<small className="userMenuEmail">{user.email}</small>}
+   <button type="button" role="menuitem" onClick={()=>go('profile')}><User size={19}/>Perfil e privacidade</button>
+   {isStudent&&<button type="button" role="menuitem" onClick={()=>go('dashboard',()=>document.querySelector('.studentNoticeBoard')?.scrollIntoView({behavior:'smooth',block:'start'}))}><Bell size={19}/>Notificações</button>}
+   <hr/>
+   <button type="button" role="menuitem" className="danger" onClick={()=>{setOpen(false);onSignOut();}}><LogOut size={19}/>Terminar sessão</button>
+  </div>}
+ </div>;
+}
+
 // Faixa do modo "ver como aluno": lembra que é só consulta e permite sair.
 function ViewAsBanner({name,onExit}){return <div className="viewAsBanner" role="status"><span><b>A ver como {name}</b> · só consulta</span><button type="button" onClick={onExit}>Sair</button></div>;}
 // Página vazia enquanto o código do ecrã chega (evita textos "A carregar…" a piscar).
@@ -178,7 +207,7 @@ function Shell(){
  const nav=[...baseNav.filter(([key])=>currentUser.role!=='aluno'||key!=='assessments'||assessmentPreference!=='not_applicable'),...(['manage','read'].includes(agendaAccess)?[['agenda','Agenda',CalendarDays]]:[]),...(['manage','read'].includes(paymentAccess)?[['payments','Pagamentos',FileText]]:[])];
  return <div className="appShell" data-assessment-preference={currentUser.role==='aluno'?assessmentPreference:undefined}>
   <aside className="sidebar"><Logo/><div className="navList">{groupNav(nav,currentUser.role).map(({title,items})=><Fragment key={title||'main'}>{title&&<div className="navSection" role="presentation">{title}</div>}{items.map(([key,label,Icon])=><button key={key} className={(page===key||(page==='assessments'&&key==='students'))?'active':''} onClick={()=>navigate(key)}><Icon size={18}/>{label}</button>)}</Fragment>)}</div></aside>
-  <main className="main">{currentUser.viewAs&&<ViewAsBanner name={currentUser.name} onExit={stopViewAs}/>}<header className="topbar"><div className="mobileLogo"><Logo/></div><div className="userTools"><button className="profileShortcut" onClick={()=>navigate('profile')} title="Abrir o meu perfil"><div className="userIdentity"><b>{currentUser.name}</b><small>{currentUser.roleLabel}</small></div><div className="avatar">{currentUser.avatarThumbUrl||currentUser.avatarUrl?<img src={currentUser.avatarThumbUrl||currentUser.avatarUrl} alt={currentUser.name}/>:currentUser.name.split(' ').map(x=>x[0]).slice(0,2).join('')}</div></button><button className="logoutButton" onClick={signOut} title="Terminar sessão"><LogOut size={18}/></button></div></header>
+  <main className="main">{currentUser.viewAs&&<ViewAsBanner name={currentUser.name} onExit={stopViewAs}/>}<header className="topbar"><div className="mobileLogo"><Logo/></div><div className="userTools"><UserMenu user={currentUser} onNavigate={navigate} onSignOut={signOut}/></div></header>
   <div className="content"><PageRouter page={page} context={pageContext} onNavigate={navigate}/></div>
   <footer className="appCopyrightFooter">© {new Date().getFullYear()} Ultimate Fit. Todos os direitos reservados.</footer>
   {currentUser.role==='aluno'&&<StudentNoticePopup/>}
@@ -213,7 +242,7 @@ function Dashboard({onNavigate}){
  if(currentUser.role==='aluno') return <StudentDashboard student={student} onNavigate={onNavigate}/>;
  return <Suspense fallback={<PageFallback/>}><TeacherDashboard onNavigate={onNavigate}/></Suspense>;
 }
-function StudentDashboard({student,onNavigate}){const {data}=useApp();if(!student)return <StudentSelfHome student={student} onNavigate={onNavigate}/>;return <StudentHome student={student} plans={data.plans||[]} assessments={data.assessments.filter(a=>a.studentId===student.id)} onNavigate={onNavigate}>
+function StudentDashboard({student,onNavigate}){const {data}=useApp();if(!student)return <StudentSelfHome student={student} onNavigate={onNavigate}/>;return <StudentHome student={student} plans={data.plans||[]} assessments={data.assessments.filter(a=>a.studentId===student.id)} completions={(data.workoutCompletions||[]).filter(item=>item.studentId===student.id)} onNavigate={onNavigate}>
  <StudentNoticeBoard/>
  <section className="shBlock"><div className="shHead"><h2>Consistência</h2></div><TrainingActivityCalendar compact completions={(data.workoutCompletions||[]).filter(item=>item.studentId===student.id)}/></section>
 </StudentHome>;}

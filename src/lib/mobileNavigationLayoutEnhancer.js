@@ -101,20 +101,7 @@ function rebuildMobileNavigation() {
   const isProfessional = labels.includes('alunos');
   if (isProfessional && dashboardButton) available.unshift(dashboardButton);
 
-  const profileShortcut = document.querySelector('.profileShortcut');
-  if (profileShortcut && profileButton) {
-    profileShortcut.setAttribute('aria-label', 'Abrir o meu perfil');
-    profileShortcut.style.setProperty('cursor', 'pointer');
-
-    if (!profileShortcut.dataset.mobileProfileShortcutBound) {
-      profileShortcut.addEventListener('click', (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        profileButton.click();
-      });
-      profileShortcut.dataset.mobileProfileShortcutBound = 'true';
-    }
-  }
+  // O botão do avatar abre agora o menu da conta (React); já não é redirecionado para o perfil.
 
   const assessmentMenuOnly = !isProfessional && document.querySelector('.appShell')?.dataset.assessmentPreference === 'declined';
   const primaryAvailable = assessmentMenuOnly ? available.filter(button => normalizeLabel(button.textContent) !== 'avaliações') : available;
