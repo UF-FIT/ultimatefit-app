@@ -53,3 +53,4 @@
 .shCard em { font-style: normal; color: var(--y); font-size: 12px; font-weight: 600; }
 .shCard .warn { color: #f87171; }
 .shHome .trainingActivityCalendar { border-radius: 20px !important; }
+.shHome .trainingActivityCalendar .eyebrow { display: none !important; }
