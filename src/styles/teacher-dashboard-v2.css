@@ -181,3 +181,5 @@ button.tdxChip { cursor: pointer; }
 .tdxDuoNames { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .tdxDuoLines { grid-column: 2 / -1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .tdxDuoLine { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.tdxAvatars { display: flex; flex: 0 0 auto; }
+.tdxAvatars .tdAvatar + .tdAvatar { margin-left: -12px; box-shadow: 0 0 0 2px #111; }

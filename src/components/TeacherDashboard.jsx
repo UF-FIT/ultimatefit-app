@@ -91,7 +91,7 @@ export default function TeacherDashboard({onNavigate}){
         <div className="tdxTime"><b>{time(session)}</b><small>{session.duration?session.duration+' min':''}</small></div>
         {!duo?<>{who(rows[0])}{rowAction(rows[0])}</>
          :live?<div className="tdxDuoLines">{rows.map(x=><div key={x.row.student_id} className="tdxDuoLine">{who(x)}{rowAction(x)}</div>)}</div>
-         :<><div className="tdxDuoNames">{rows.map(x=><React.Fragment key={x.row.student_id}>{who(x)}</React.Fragment>)}</div>{rowAction(rows[0])}</>}
+         :<><button type="button" className="tdxWho tdxDuoWho" onClick={()=>open('agenda')}><span className="tdxAvatars">{rows.map(x=><Avatar key={x.row.student_id} student={x.student}/>)}</span><span><b>{rows.map(x=>x.student?.name||'Aluno').join(', ')}</b><small>{session.location||'Treino duo'}</small></span></button>{rowAction(rows[0])}</>}
        </div>;})}</div>}
    </section>
    {model.enabled&&summary.upcoming.length>0&&<section className="tdxSection">
