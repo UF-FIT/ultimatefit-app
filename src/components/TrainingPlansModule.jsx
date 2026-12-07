@@ -167,7 +167,7 @@ function PlanViewer({ plan, student, canManage, readOnlyReason = '', blockTypes 
   </div>;
 }
 
-function ExercisePicker({ item, exercises, onChange }) {
+function ExercisePicker({ item, exercises, onChange, libraryOnly = false, emptyLabel = 'Pesquisar e selecionar exercício…' }) {
   const selected = exercises.find(exercise => exercise.id === item.exerciseId) || item.exercise || null;
   const initialMode = item.manualName && !item.exerciseId ? 'manual' : 'library';
   const [mode, setMode] = useState(initialMode);
@@ -203,10 +203,10 @@ function ExercisePicker({ item, exercises, onChange }) {
   }
 
   return <div className="exercisePicker">
-    <div className="exercisePickerModes">
+    {!libraryOnly && <div className="exercisePickerModes">
       <button type="button" className={mode==='library'?'active':''} onClick={()=>changeMode('library')}><Search size={14}/>Biblioteca</button>
       <button type="button" className={mode==='manual'?'active':''} onClick={()=>changeMode('manual')}><FilePenLine size={14}/>Texto livre</button>
-    </div>
+    </div>}
 
     {mode === 'manual' ? <div className="manualExerciseInput">
       <input value={item.manualName || ''} onChange={event=>onChange({exerciseId:'',manualName:event.target.value})} placeholder="Escrever nome do exercício…"/>
@@ -217,7 +217,7 @@ function ExercisePicker({ item, exercises, onChange }) {
         <div><b>{selected.name}</b><small>{selected.group}{selected.equipment ? ` · ${selected.equipment}` : ''}</small></div>
         <button type="button" className="secondary" onClick={()=>setOpen(current=>!current)}>{open?'Fechar':'Alterar'}</button>
       </div>}
-      {!selected && <button type="button" className="exercisePickerOpen" onClick={()=>setOpen(true)}><Search size={16}/><span>Pesquisar e selecionar exercício…</span></button>}
+      {!selected && <button type="button" className="exercisePickerOpen" onClick={()=>setOpen(true)}><Search size={16}/><span>{emptyLabel}</span></button>}
       {open && <div className="exercisePickerPanel">
         <div className="exercisePickerFilters">
           <div className="search"><Search size={16}/><input autoFocus value={query} onChange={event=>setQuery(event.target.value)} placeholder="Ex.: agachamento…"/></div>
@@ -349,11 +349,15 @@ function PlanEditor({ initialPlan, students, exercises, blockTypes = [], onCance
               <button type="button" className="ufWizItemRow" onClick={() => setOpenItem(open ? '' : key)}>
                 <span className="ufWizNum">{itemIndex + 1}</span>
                 <span className="ufWizThumb">{exercise ? <ExerciseMedia exercise={exercise} compact/> : <Dumbbell size={18}/>}</span>
-                <span className="ufWizItemText"><b className={!item.exerciseId && !item.manualName ? 'empty' : ''}>{itemName(item)}</b><small>{itemSummary(item)}</small></span>
+                <span className="ufWizItemText"><b className={!item.exerciseId && !item.manualName ? 'empty' : ''}>{itemName(item)}</b><small>{itemSummary(item)}{item.alternativeExerciseId ? ' · alt.: ' + (exerciseById(item.alternativeExerciseId)?.name || '') : ''}</small></span>
                 <ChevronDown size={18} className="ufWizChevron"/>
               </button>
               {open && <div className="ufWizItemEdit trainingItemEditor">
                 <ExercisePicker item={item} exercises={exercises} onChange={patch => patchItem(currentSessionIndex, blockIndex, itemIndex, patch)}/>
+                {item.exerciseId && <div className="ufWizAlt"><span>Exercício alternativo <small>(opcional · o aluno pode trocar durante o treino)</small></span>
+                  <ExercisePicker key={'alt-' + (item.alternativeExerciseId || 'none')} libraryOnly emptyLabel="Escolher alternativa…" item={{ exerciseId: item.alternativeExerciseId || '', manualName: '' }} exercises={exercises.filter(exercise => exercise.id !== item.exerciseId)} onChange={patch => patchItem(currentSessionIndex, blockIndex, itemIndex, { alternativeExerciseId: patch.exerciseId || '' })}/>
+                  {item.alternativeExerciseId && <button type="button" className="ufWizLink danger" onClick={() => patchItem(currentSessionIndex, blockIndex, itemIndex, { alternativeExerciseId: '' })}><X size={14}/>Remover alternativa</button>}
+                </div>}
                 <div className="trainingPrescriptionGrid"><label>Séries<input type="number" min="1" value={item.sets ?? ''} onChange={event => patchItem(currentSessionIndex, blockIndex, itemIndex, { sets: event.target.value })}/></label><label>Repetições<input value={item.reps} onChange={event => patchItem(currentSessionIndex, blockIndex, itemIndex, { reps: event.target.value })} placeholder="10-12"/></label><label>Duração (seg)<input type="number" min="0" value={item.durationSeconds ?? ''} onChange={event => patchItem(currentSessionIndex, blockIndex, itemIndex, { durationSeconds: event.target.value })}/></label><label>Descanso (seg)<input type="number" min="0" value={item.restSeconds ?? ''} onChange={event => patchItem(currentSessionIndex, blockIndex, itemIndex, { restSeconds: event.target.value })}/></label><label>Tempo<input value={item.tempo} onChange={event => patchItem(currentSessionIndex, blockIndex, itemIndex, { tempo: event.target.value })} placeholder="3-1-1"/></label><label>Carga<input value={item.loadText} onChange={event => patchItem(currentSessionIndex, blockIndex, itemIndex, { loadText: event.target.value })} placeholder="20 kg / moderada"/></label><label className="wide">Notas<input value={item.notes} onChange={event => patchItem(currentSessionIndex, blockIndex, itemIndex, { notes: event.target.value })} placeholder="Indicações técnicas ou adaptações"/></label></div>
                 <div className="ufWizItemActions"><button type="button" className="ufWizLink danger" onClick={() => { removeItem(currentSessionIndex, blockIndex, itemIndex); setOpenItem(''); }}><Trash2 size={15}/>Remover</button><button type="button" className="primary" onClick={() => setOpenItem('')}><Check size={16}/>Feito</button></div>
               </div>}

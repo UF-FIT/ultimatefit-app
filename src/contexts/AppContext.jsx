@@ -6,7 +6,7 @@ import {useAuth} from './AuthContext';
 import {seedUsers} from '../data/seed';
 import {fetchStudents} from '../lib/students';
 import {fetchAssessments} from '../lib/assessments';
-import {fetchExercises,fetchWorkoutPlans,fetchMuscleGroups,fetchWorkoutBlockTypes,fetchWorkoutCompletions} from '../lib/training';
+import {attachAlternativeExercises,fetchExercises,fetchWorkoutPlans,fetchMuscleGroups,fetchWorkoutBlockTypes,fetchWorkoutCompletions} from '../lib/training';
 import {fetchActivities,fetchNotices} from '../lib/community';
 import {fetchNutritionDocuments,fetchNutritionConsultationRequests} from '../lib/nutrition';
 import {installViewAsGuard,onViewAsChange,readStoredViewAs,setViewAs as storeViewAs} from '../lib/viewAs';
@@ -105,7 +105,7 @@ export function AppProvider({children}){
  async function refreshTraining(){
   if(!profile){setData(d=>({...d,exercises:[],muscleGroups:[],blockTypes:[],plans:[],workoutCompletions:[]}));setTrainingLoading(false);return {exercises:[],muscleGroups:[],blockTypes:[],plans:[],workoutCompletions:[]}}
   setTrainingLoading(true);setTrainingError('');
-  try{const [exercises,muscleGroups,blockTypes,plans,workoutCompletions]=await Promise.all([fetchExercises(),fetchMuscleGroups(),fetchWorkoutBlockTypes(),fetchWorkoutPlans(),fetchWorkoutCompletions()]);setData(d=>({...d,exercises,muscleGroups,blockTypes,plans,workoutCompletions}));return {exercises,muscleGroups,blockTypes,plans,workoutCompletions};}
+  try{const [exercises,muscleGroups,blockTypes,rawPlans,workoutCompletions]=await Promise.all([fetchExercises(),fetchMuscleGroups(),fetchWorkoutBlockTypes(),fetchWorkoutPlans(),fetchWorkoutCompletions()]);const plans=attachAlternativeExercises(rawPlans,exercises);setData(d=>({...d,exercises,muscleGroups,blockTypes,plans,workoutCompletions}));return {exercises,muscleGroups,blockTypes,plans,workoutCompletions};}
   catch(error){setTrainingError(error.message||'Não foi possível carregar os planos e a biblioteca de exercícios.');return {error,exercises:[],muscleGroups:[],blockTypes:[],plans:[],workoutCompletions:[]};}
   finally{setTrainingLoading(false)}
  }
