@@ -2,6 +2,7 @@ import React,{Fragment,lazy,Suspense,useEffect,useMemo,useRef,useState} from 're
 import {useLocation,useNavigate} from 'react-router-dom';
 import {AppProvider,useApp} from './contexts/AppContext';
 import AppLoadingScreen from './components/AppLoadingScreen';
+import JoinScreen,{JoinPendingScreen,joinCodeFromPath} from './components/JoinScreen';
 import {AuthProvider,useAuth} from './contexts/AuthContext';
 import LoginScreen from './components/LoginScreen';
 const TeacherDashboard=lazy(()=>import('./components/TeacherDashboard'));
@@ -410,11 +411,14 @@ function AppGate(){
  if(path==='/definir-palavra-passe') return <PasswordSetupScreen mode="invite"/>;
  const adminRole=profile?.role==='owner'||profile?.role==='admin';
  if(runtime?.maintenanceMode&&!adminRole&&!maintenanceBypass) return <MaintenanceScreen message={runtime.maintenanceMessage} onAdminAccess={()=>setMaintenanceBypass(true)}/>;
+ const joinCode=joinCodeFromPath(path);
+ if(!session&&joinCode) return <JoinScreen code={joinCode}/>;
  if(!session) return <LoginScreen/>;
  if(!profile) return <div className="appState"><Logo/><h1>Perfil indisponível</h1><p>Não foi possível carregar o perfil associado a esta conta.</p></div>;
  if(runtime?.maintenanceMode&&!adminRole) return <MaintenanceScreen message={runtime.maintenanceMessage} onAdminAccess={async()=>{await signOut();setMaintenanceBypass(true)}}/>;
  if(profile.deleted_at) return <div className="appState"><Logo/><h1>Acesso eliminado</h1><p>Esta conta já não faz parte da equipa ULTIMATE FIT.</p></div>;
- if(!profile.is_active) return <div className="appState"><Logo/><h1>Conta desativada</h1><p>Contacta a administração do ULTIMATE FIT.</p></div>;
+ const disabledScreen=()=><div className="appState"><Logo/><h1>Conta desativada</h1><p>Contacta a administração do ULTIMATE FIT.</p></div>;
+ if(!profile.is_active) return profile.role==='student'?<JoinPendingScreen onFallback={disabledScreen}/>:disabledScreen();
  if(profile.role==='student') return <ParqOnboarding profile={profile}><AppProvider><AppDataGate><Shell/></AppDataGate></AppProvider></ParqOnboarding>;
  return <AppProvider><Shell/></AppProvider>;
 }

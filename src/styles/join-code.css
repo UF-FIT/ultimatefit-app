@@ -1,0 +1,36 @@
+.ufJcOpen{display:grid;place-items:center;width:48px;height:48px;border-radius:999px !important;border:1px solid rgba(255,255,255,.14);background:#141414;color:#fff;cursor:pointer;padding:0}
+html.ufSheetOpen,html.ufSheetOpen body{overflow:hidden}
+.ufJcLayer{position:fixed;inset:0;z-index:1500;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.ufJcSheet{position:relative;width:100%;max-width:520px;max-height:92vh;overflow:auto;background:#0f0f10;border-radius:28px 28px 0 0;padding:12px 24px calc(env(safe-area-inset-bottom,0px) + 24px);color:#fff;display:flex;flex-direction:column;align-items:center;gap:16px;animation:ufJcUp .22s ease-out}
+@media (min-width:700px){.ufJcLayer{align-items:center}.ufJcSheet{border-radius:28px}}
+@keyframes ufJcUp{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+.ufJcGrip{width:44px;height:5px;border-radius:9px;background:rgba(255,255,255,.2)}
+.ufJcSheet header{width:100%;display:flex;align-items:center;justify-content:space-between}
+.ufJcSheet h2{margin:0;font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:28px;letter-spacing:.5px}
+.ufJcClose{background:none !important;border:0 !important;color:#fff;padding:6px;cursor:pointer;min-height:0;width:auto;height:auto}
+.ufJcLead{margin:0;text-align:center;font-size:14px;line-height:1.5;color:rgba(255,255,255,.65)}
+.ufJcQr{width:min(250px,64vw);aspect-ratio:1;background:#fff;border-radius:24px;padding:14px;display:grid;place-items:center}
+.ufJcQr img{width:100%;height:100%;display:block;image-rendering:pixelated}
+.ufJcCode{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:56px;line-height:1;letter-spacing:3px}
+.ufJcActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.ufJcActions button{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:999px !important;border:1px solid rgba(255,255,255,.16);background:#161616;color:#fff;font:600 14px Montserrat,sans-serif;cursor:pointer}
+.ufJcActions button:disabled{opacity:.5}
+.ufJcNote{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.05);font-size:13px;line-height:1.4;color:rgba(255,255,255,.7)}
+.ufJcNote svg{flex:none;color:#facc15}
+.ufJcRenew{display:flex;align-items:center;gap:8px;background:none !important;border:0 !important;color:rgba(255,255,255,.8);font:600 14px Montserrat,sans-serif;cursor:pointer;padding:6px;min-height:0;width:auto;height:auto}
+.ufJcRenew.isConfirm{color:#fca5a5}
+.ufJcFlash{position:absolute;left:50%;top:18px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:#facc15;color:#0a0a0a;font:700 13px Montserrat,sans-serif}
+.ufJcError{margin:0;color:#fca5a5;font-size:13px}
+.ufJcPending{margin:0 0 18px;padding:16px;border-radius:24px;background:#121006;border:1px solid rgba(250,204,21,.3)}
+.ufJcPending header{display:flex;align-items:center;gap:8px;color:#facc15;margin-bottom:10px}
+.ufJcPending h2{margin:0;font-size:15px;font-weight:700;color:#fff}
+.ufJcMsg{margin:0 0 10px;font-size:13px;color:#86efac}
+.ufJcReq{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}
+.ufJcReq:first-of-type{border-top:0}
+.ufJcReq>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ufJcReq b{font-size:15px;color:#fff}
+.ufJcReq small{font-size:12px;color:rgba(255,255,255,.55);overflow:hidden;text-overflow:ellipsis}
+.ufJcReqActions{display:flex;gap:8px;flex:none}
+.ufJcReqActions button{height:38px;padding:0 16px;border-radius:999px !important;font:700 13px Montserrat,sans-serif;cursor:pointer;border:1px solid rgba(255,255,255,.16);background:#1a1a1a;color:#fff;min-height:0;width:auto}
+.ufJcReqActions .isYes{background:#facc15;border-color:#facc15;color:#0a0a0a}
+.ufJcReqActions button:disabled{opacity:.5}

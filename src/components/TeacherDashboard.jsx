@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {useNavigate} from 'react-router-dom';
-import {CalendarDays,Users,Plus,Check,X,MessageCircle,Cake,TrendingUp,AlertCircle,ChevronRight,ClipboardCheck} from 'lucide-react';
+import {CalendarDays,Users,Plus,Check,X,MessageCircle,Cake,TrendingUp,AlertCircle,ChevronRight,ClipboardCheck,UserPlus} from 'lucide-react';
 import {useApp} from '../contexts/AppContext';
 import {AttendanceForm,SessionForm} from './AgendaModule';
 import {localDateTime,sessionKinds,attendanceLabels} from '../lib/agenda';
@@ -8,6 +8,7 @@ import {today,money,ensureMonthlyPayments} from '../lib/payments';
 import {readViewCache,writeViewCache} from '../lib/viewCache';
 import {loadTeacherDashboard,dashboardSummary,studentHighlights} from '../lib/teacherDashboard';
 import {loadStudioDashboardSummary} from '../lib/studio';
+import {pendingJoinRequests} from '../lib/joinCodes';
 import '../styles/teacher-dashboard.css';
 import '../styles/studio-management.css';
 import '../styles/teacher-dashboard-v2.css';
@@ -51,7 +52,10 @@ export default function TeacherDashboard({onNavigate}){
  const nextNames=next?(summary.members.get(next.id)||[]).filter(a=>a.status!=='cancelled').map(a=>studentById.get(a.student_id)?.name||'Aluno'):[];
  const firstName=(currentUser.name||'Professor').split(' ')[0];
  const maxMonth=Math.max(1,...summary.months.map(m=>m.value));
+ const [joinPending,setJoinPending]=useState([]);
+ useEffect(()=>{let live=true;pendingJoinRequests().then(r=>live&&setJoinPending(r)).catch(()=>{});return()=>{live=false};},[revision]);
  const attention=[
+  ...(joinPending.length?[{id:'join-requests',icon:UserPlus,tone:'yellow',title:joinPending.length===1?'1 pedido de novo aluno':joinPending.length+' pedidos de novos alunos',detail:joinPending.map(r=>r.full_name).join(', '),page:'students'}]:[]),
   ...(pending.length?[{id:'pending-attendance',icon:ClipboardCheck,tone:'red',title:pending.length===1?'1 presença por registar':pending.length+' presenças por registar',detail:'Sessões de hoje: '+[...new Set(pending.map(x=>localDateTime(x.session.starts_at).slice(11)))].join(', '),page:'agenda'}]:[]),
   ...highlights.alerts.map(item=>({...item,icon:AlertCircle,title:item.title+(item.amount!=null?' · '+money(item.amount)+' em atraso':'')})),
   ...highlights.celebrations.map(item=>({...item,icon:item.id.startsWith('birthday')?Cake:TrendingUp})),
