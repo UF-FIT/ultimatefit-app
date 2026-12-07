@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 
 export const JOIN_BASE_URL = 'https://app.ultimatefit.pt/aderir/';
 export const joinLink = code => JOIN_BASE_URL + encodeURIComponent(code || '');
+export const STUDIO_JOIN_URL = 'https://app.ultimatefit.pt/aderir';
 
 async function rpc(name, args) {
   const { data, error } = await supabase.rpc(name, args);
@@ -33,3 +34,5 @@ export async function myJoinRequest() {
 export const pendingJoinRequests = () => rpc('pending_join_requests').then(rows => rows || []);
 export const submitJoinRequest = fields => invoke({ action: 'submit', ...fields });
 export const decideJoinRequest = (requestId, approve) => invoke({ action: approve ? 'approve' : 'reject', requestId });
+
+export const studioJoinTrainers = () => invoke({ action: 'trainers' }).then(data => data?.trainers || []);
