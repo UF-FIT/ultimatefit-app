@@ -17,7 +17,6 @@ import AssessmentsModule from './components/AssessmentsModule';
 import ParqOnboarding from './components/ParqOnboarding';
 import TrainingPlansModule from './components/TrainingPlansModule';
 import ExerciseLibraryModule from './components/ExerciseLibraryModule';
-import ActivitiesModule from './components/ActivitiesModule';
 import NutritionModule from './components/NutritionModule';
 import {NoticeManager,StudentNoticeBoard,StudentNoticePopup} from './components/NoticeCenter';
 import {whatsappUrl} from './lib/students';
@@ -76,14 +75,14 @@ function prefetchStaffPages(){
  if('requestIdleCallback' in window)window.requestIdleCallback(load,{timeout:3000});else setTimeout(load,1500);
 }
 
-const adminNav=[['dashboard','Dashboard',Home],['profile','O meu perfil',User],['students','Alunos',Users],['plans','Planos de treino',Dumbbell],['nutrition','Nutrição',Apple],['challenges','Desafios',Flag],['activities','Atividades',CalendarDays],['exercises','Biblioteca',BookOpen],['settings','Backoffice',Settings]];
+const adminNav=[['dashboard','Dashboard',Home],['profile','O meu perfil',User],['students','Alunos',Users],['plans','Planos de treino',Dumbbell],['nutrition','Nutrição',Apple],['challenges','Desafios',Flag],['exercises','Biblioteca',BookOpen],['settings','Backoffice',Settings]];
 const ownerNav=[...adminNav.slice(0,3),['pilates','Pilates',Activity],['studio','Gestão do Estúdio',Building2],['leads','Leads',Target],...adminNav.slice(3)];
 const trainerNav=adminNav.filter(x=>x[0]!=='settings');
-const studentNav=[['dashboard','Hoje',Home],['plans','Treino',Dumbbell],['nutrition','Nutrição',Apple],['assessments','Avaliações',ClipboardList],['challenges','Desafios',Flag],['activities','Atividades',CalendarDays],['profile','Perfil',User]];
+const studentNav=[['dashboard','Hoje',Home],['plans','Treino',Dumbbell],['nutrition','Nutrição',Apple],['assessments','Avaliações',ClipboardList],['challenges','Desafios',Flag],['profile','Perfil',User]];
 // Secções do menu lateral para a equipa (o aluno mantém a lista simples).
 const staffNavSections=[
  ['Geral',['dashboard','profile']],
- ['Alunos e treino',['students','agenda','plans','nutrition','challenges','activities','exercises']],
+ ['Alunos e treino',['students','agenda','plans','nutrition','challenges','exercises']],
  ['Estúdio',['pilates','studio','leads','payments','settings']],
 ];
 function groupNav(nav,role){
@@ -124,7 +123,6 @@ const pagePaths={
  plans:{aluno:'/treino',default:'/planos'},
  nutrition:{default:'/nutricao'},
  challenges:{default:'/desafios'},
- activities:{default:'/atividades'},
  exercises:{default:'/biblioteca'},
  settings:{default:'/backoffice'},
 };
@@ -133,7 +131,7 @@ function routeFromPath(pathname,role){
  const rawPath=pathname||'/';
  const path=rawPath.toLowerCase().replace(/\/+$/,'')||'/';
  const activityMatch=rawPath.match(/^\/atividades\/([^/?#]+)/i);
- if(activityMatch) return {page:'activities',context:{slug:decodeURIComponent(activityMatch[1])}};
+ if(activityMatch) return {page:'dashboard',context:{}}; // secção Atividades retirada da app
  const challengeMatch=rawPath.match(/^\/desafios\/([^/?#]+)/i);
  if(challengeMatch) return {page:'challenges',context:{challengeId:decodeURIComponent(challengeMatch[1])}};
  const assessmentDetailMatch=rawPath.match(/^\/avaliacoes\/aluno\/([^/?#]+)\/avaliacao\/([^/?#]+)/i);
@@ -158,14 +156,13 @@ function routeFromPath(pathname,role){
  if(path.startsWith('/treino')||path.startsWith('/planos')) return {page:'plans',context:{}};
  if(path.startsWith('/nutricao')) return {page:'nutrition',context:{}};
  if(path.startsWith('/desafios')) return {page:'challenges',context:{}};
- if(path.startsWith('/atividades')) return {page:'activities',context:{}};
+ if(path.startsWith('/atividades')) return {page:'dashboard',context:{}};
  if(path.startsWith('/biblioteca')) return {page:'exercises',context:{}};
  if(path.startsWith('/backoffice')) return {page:'settings',context:{tab:'settings'}};
  return {page:'dashboard',context:{}};
 }
 
 function pathForPage(key,role,context={}){
- if(key==='activities'&&context?.slug) return `/atividades/${encodeURIComponent(context.slug)}`;
  if(key==='challenges'&&context?.challengeId) return `/desafios/${encodeURIComponent(context.challengeId)}`;
  if(key==='assessments'&&context?.studentId&&context?.assessmentId) return `/avaliacoes/aluno/${encodeURIComponent(context.studentId)}/avaliacao/${encodeURIComponent(context.assessmentId)}`;
  if(key==='assessments'&&context?.studentId) return `/avaliacoes/aluno/${encodeURIComponent(context.studentId)}`;
@@ -229,7 +226,7 @@ function PageRouter({page,context,onNavigate}){
  }
  if(currentUser.role==='aluno'&&['students','trainers','exercises','settings'].includes(page)) return <Dashboard onNavigate={onNavigate}/>;
  if((page==='studio'||page==='pilates'||page==='leads')&&currentUser.role!=='admin'&&currentUser.systemRole!=='owner') return <Dashboard onNavigate={onNavigate}/>;
- const map={studio:<Suspense fallback={<PageFallback/>}><StudioManagement onNavigate={onNavigate}/></Suspense>,pilates:<Suspense fallback={<PageFallback/>}><PilatesModule onNavigate={onNavigate}/></Suspense>,leads:<Suspense fallback={<PageFallback/>}><LeadsPage/></Suspense>,agenda:<Suspense fallback={<PageFallback/>}><AgendaModule/></Suspense>,payments:<Suspense fallback={<PageFallback/>}><PaymentsModule/></Suspense>,dashboard:<Dashboard onNavigate={onNavigate}/>,students:<Students onNavigate={onNavigate}/>,trainers:<Trainers/>,assessments:<AssessmentsModule context={context} onNavigate={onNavigate}/>,plans:<TrainingPlansModule context={context} onNavigate={onNavigate}/>,nutrition:<NutritionModule context={context}/>,challenges:<ChallengesModule context={context} onNavigate={onNavigate}/>,activities:<ActivitiesModule context={context}/>,exercises:<ExerciseLibraryModule/>,settings:<SettingsPage context={context} onNavigate={onNavigate}/>,profile:<Profile onNavigate={onNavigate}/>};
+ const map={studio:<Suspense fallback={<PageFallback/>}><StudioManagement onNavigate={onNavigate}/></Suspense>,pilates:<Suspense fallback={<PageFallback/>}><PilatesModule onNavigate={onNavigate}/></Suspense>,leads:<Suspense fallback={<PageFallback/>}><LeadsPage/></Suspense>,agenda:<Suspense fallback={<PageFallback/>}><AgendaModule/></Suspense>,payments:<Suspense fallback={<PageFallback/>}><PaymentsModule/></Suspense>,dashboard:<Dashboard onNavigate={onNavigate}/>,students:<Students onNavigate={onNavigate}/>,trainers:<Trainers/>,assessments:<AssessmentsModule context={context} onNavigate={onNavigate}/>,plans:<TrainingPlansModule context={context} onNavigate={onNavigate}/>,nutrition:<NutritionModule context={context}/>,challenges:<ChallengesModule context={context} onNavigate={onNavigate}/>,exercises:<ExerciseLibraryModule/>,settings:<SettingsPage context={context} onNavigate={onNavigate}/>,profile:<Profile onNavigate={onNavigate}/>};
  return map[page]||<Dashboard onNavigate={onNavigate}/>;
 }
 function DeclinedAssessment({student}){
@@ -389,7 +386,7 @@ function SettingsPage({context={},onNavigate}){
   {section==='trainers'?<div className="backofficeEmbedded"><Trainers/></div>:section==='notices'?<div className="backofficeEmbedded"><NoticeManager/></div>:<div className="grid two section">
    <Card className="pad maintenanceSettings"><div className="maintenanceSettingsHead"><div><h2>Modo manutenção</h2><p>Usa esta opção durante atualizações ou intervenções técnicas. A administração mantém acesso para concluir a manutenção.</p></div><button disabled={runtimeLoading} className={runtime.maintenanceMode?'toggle on':'toggle'} onClick={()=>setRuntime(v=>({...v,maintenanceMode:!v.maintenanceMode}))}><span/></button></div><label>Mensagem apresentada na app<textarea rows="4" value={runtime.maintenanceMessage||''} onChange={e=>setRuntime(v=>({...v,maintenanceMessage:e.target.value}))} placeholder="Ex.: Estamos a atualizar a ULTIMATE FIT APP. Voltamos às 22h."/></label>{runtimeError&&<div className="errorBanner">{runtimeError}</div>}{runtimeMessage&&<div className="successBanner"><CheckCircle2 size={17}/>{runtimeMessage}</div>}<button className="primary" disabled={runtimeLoading||runtimeSaving} onClick={persistRuntime}>{runtimeSaving?'A guardar…':'Guardar modo manutenção'}</button></Card>
    <StudioJoinCard/>
-   <Card className="pad"><h2>Perfis da aplicação</h2><p><b>Administrador:</b> gestão global da aplicação.</p><p><b>Professor:</b> gestão dos alunos atribuídos e das áreas autorizadas.</p><p><b>Aluno:</b> acesso apenas aos próprios dados, planos, avaliações, atividades e comunicações.</p></Card>
+   <Card className="pad"><h2>Perfis da aplicação</h2><p><b>Administrador:</b> gestão global da aplicação.</p><p><b>Professor:</b> gestão dos alunos atribuídos e das áreas autorizadas.</p><p><b>Aluno:</b> acesso apenas aos próprios dados, planos, avaliações e comunicações.</p></Card>
    <Card className="pad"><h2>Convites</h2><p>Fluxo: criação do utilizador → email para definir palavra-passe → entrada segura na ULTIMATE FIT APP.</p></Card>
   </div>}
  </div>

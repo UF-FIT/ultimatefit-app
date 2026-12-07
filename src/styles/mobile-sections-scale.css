@@ -107,11 +107,7 @@
   .appShell .content .challengeChoiceCard { min-height:200px; padding:16px; }
   .appShell .content .challengeChoiceCard h2 { font-size:20px; }
   .appShell .content .challengeStats > div { padding:14px; }
-  .appShell .content .challengeStats strong { font-size:24px; }
-  .appShell .content .activityCardBody { padding:16px; }
-  .appShell .content .activityCardBody h2 { font-size:19px; }
-  .appShell .content .activityPosterPlaceholder { height:120px; aspect-ratio:auto; }
-  .noticePopup { padding:22px 18px; }
+  .appShell .content .challengeStats strong { font-size:24px; }  .noticePopup { padding:22px 18px; }
   .noticePopup h2 { font-size:26px; line-height:1.15; }
   .appShell .content .backofficeEmbedded > .heading h1 { font-size:24px; }
 

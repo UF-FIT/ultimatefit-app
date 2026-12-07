@@ -7,7 +7,7 @@ import {seedUsers} from '../data/seed';
 import {fetchStudents} from '../lib/students';
 import {fetchAssessments} from '../lib/assessments';
 import {attachAlternativeExercises,fetchExercises,fetchWorkoutPlans,fetchMuscleGroups,fetchWorkoutBlockTypes,fetchWorkoutCompletions} from '../lib/training';
-import {fetchActivities,fetchNotices} from '../lib/community';
+import {fetchNotices} from '../lib/community';
 import {fetchNutritionDocuments,fetchNutritionConsultationRequests} from '../lib/nutrition';
 import {installViewAsGuard,onViewAsChange,readStoredViewAs,setViewAs as storeViewAs} from '../lib/viewAs';
 import {supabase} from '../lib/supabase';
@@ -36,8 +36,6 @@ function buildInitial(){
   goals:[],
   messages:[],
   notices:[],
-  activities:[],
-  activityRegistrations:[],
  };
 }
 
@@ -74,7 +72,7 @@ export function AppProvider({children}){
  const [nutritionError,setNutritionError]=useState('');
 
  useEffect(()=>{
-  const {students,assessments,exercises,muscleGroups,blockTypes,plans,workoutCompletions,nutrition,nutritionConsultationRequests,goals,messages,notices,activities,activityRegistrations,...safeToStore}=data;
+  const {students,assessments,exercises,muscleGroups,blockTypes,plans,workoutCompletions,nutrition,nutritionConsultationRequests,goals,messages,notices,...safeToStore}=data;
   save('ultimatefit-mvp',safeToStore);
  },[data]);
 
@@ -110,10 +108,10 @@ export function AppProvider({children}){
   finally{setTrainingLoading(false)}
  }
  async function refreshCommunity(){
-  if(!profile){setData(d=>({...d,notices:[],activities:[],activityRegistrations:[]}));setCommunityLoading(false);return {notices:[],activities:[],registrations:[]}}
+  if(!profile){setData(d=>({...d,notices:[]}));setCommunityLoading(false);return {notices:[]}}
   setCommunityLoading(true);setCommunityError('');
-  try{const [notices,activityData]=await Promise.all([fetchNotices(),fetchActivities()]);setData(d=>({...d,notices,activities:activityData.activities,activityRegistrations:activityData.registrations}));return {notices,activities:activityData.activities,registrations:activityData.registrations};}
-  catch(error){setCommunityError(error.message||'Não foi possível carregar avisos e atividades.');return {notices:[],activities:[],registrations:[]}}
+  try{const notices=await fetchNotices();setData(d=>({...d,notices}));return {notices};}
+  catch(error){setCommunityError(error.message||'Não foi possível carregar os avisos.');return {notices:[]}}
   finally{setCommunityLoading(false)}
  }
  async function refreshNutrition(){
