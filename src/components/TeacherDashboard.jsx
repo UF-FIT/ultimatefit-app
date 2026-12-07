@@ -142,7 +142,7 @@ export default function TeacherDashboard({onNavigate}){
     <div className="tdxChart" role="img" aria-label={summary.months.map(m=>m.label+': '+money(m.value)).join('; ')}>{summary.months.map((m,i)=><div key={m.key} className={i===5?'isCurrent':''}><i style={{height:Math.max(3,m.value/maxMonth*100)+'%'}} title={money(m.value)}/><small>{m.label}</small></div>)}</div>
    </section>}
   </div></div>
-  {dialog?.type==='attendance'&&<AttendanceForm row={dialog.row} initialStatus={dialog.initialStatus} name={studentById.get(dialog.row.student_id)?.name||'Presença'} packs={packs} onClose={()=>setDialog(null)} onSaved={saved}/>}
+  {dialog?.type==='attendance'&&<AttendanceForm row={dialog.row} initialStatus={dialog.initialStatus} name={studentById.get(dialog.row.student_id)?.name||'Presença'} packs={packs} duration={model.sessions.find(x=>x.id===dialog.row.session_id)?.duration} onClose={()=>setDialog(null)} onSaved={saved}/>}
   {dialog?.type==='session'&&<SessionForm attendance={model.attendance} students={active} packs={packs} sessions={model.sessions} date={day} onClose={()=>setDialog(null)} onSaved={saved}/>}
  </main>;
 }
