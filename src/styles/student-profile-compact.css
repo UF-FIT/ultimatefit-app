@@ -1,0 +1,62 @@
+/* Ficha do aluno · opção B (compacta) */
+html body .studentProfilePage .ufProfileDuo{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:12px 0}
+html body .studentProfilePage .ufProfileDuo .viewAsStudentButton{margin:0 !important;width:100%;min-height:46px;height:46px;padding:0 10px !important;border-radius:999px !important;font-size:13px !important;gap:7px;white-space:nowrap}
+html body .studentProfilePage .ufProfileDuo .ufTrainerModeButton{background:#facc15 !important;color:#0a0a0a !important;border-color:#facc15 !important}
+html body .studentProfilePage .ufProfileDuo .ufTrainerModeButton svg{color:#0a0a0a !important}
+
+/* Semana */
+.ufWeekCal{padding:14px !important;border-radius:20px !important}
+.ufWeekCalHead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.ufWeekCalHead h2{margin:2px 0 0 !important;font:700 17px/1.2 Montserrat,sans-serif !important;text-transform:none !important;letter-spacing:0 !important}
+.ufWeekCalHead p{margin:0;font-size:12px;color:#8b8b93;white-space:nowrap}
+.ufWeekCalHead p b{color:#fff}
+.ufWeekCalDays{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px}
+.ufWeekCalDays span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:48px;border-radius:12px;background:#161616;color:#aaa}
+.ufWeekCalDays small{font-size:10px}
+.ufWeekCalDays b{font-size:13px;color:#fff}
+.ufWeekCalDays span.today{box-shadow:inset 0 0 0 1.5px #facc15}
+.ufWeekCalDays span.completed{background:#facc15;color:#0a0a0a}
+.ufWeekCalDays span.completed b{color:#0a0a0a}
+.ufWeekCalMore{all:unset;cursor:pointer;display:block;margin:10px auto 0;padding:4px 8px;font:700 12.5px Montserrat,sans-serif;color:#facc15;text-align:center}
+.trainingActivityCalendar .ufWeekCalMore{display:block}
+
+/* Lista agrupada (acordeão) */
+html body .studentProfilePage .ufPAcc{padding:4px 14px !important;border-radius:20px !important;margin-top:12px}
+.ufPAccItem{border-top:1px solid #1e1e1e}
+.ufPAccItem:first-child{border-top:0}
+.ufPAccItem.access:not(:has(.studentModuleAccess)){display:none}
+.ufPAccItem.access:not(:has(.studentModuleAccess))+.ufPAccItem{border-top:0}
+.ufPAccItem>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:13px 0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ufPAccItem>summary::-webkit-details-marker{display:none}
+.ufPAccItem>summary>i{flex:none;width:34px;height:34px;border-radius:11px;background:#1a1a1a;color:#facc15;display:grid;place-items:center}
+.ufPAccItem>summary>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ufPAccItem>summary b{font-size:14px;color:#fff}
+.ufPAccItem>summary small{font-size:12px;color:#8b8b93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none}
+.ufPAccChevron{flex:none;color:#71717a;transition:transform .18s}
+.ufPAccItem[open] .ufPAccChevron{transform:rotate(180deg)}
+.ufPAccBody{padding:0 0 14px}
+html body .studentProfilePage .ufPAccBody>section{margin:0 !important;padding:0 !important;background:none !important;border:0 !important;box-shadow:none !important;min-height:0 !important}
+html body .studentProfilePage .ufPAccBody>section>.eyebrow,
+html body .studentProfilePage .ufPAccBody>section>h2,
+html body .studentProfilePage .ufPAccBody>.studentModuleAccess>p:first-of-type,
+html body .studentProfilePage .ufPAccBody>section>.panelTitle,
+html body .studentProfilePage .ufPAccBody .ufProfessorWorkoutAnalyticsHead{display:none !important}
+html body .studentProfilePage .ufPAccBody .accessStatus{margin-top:0 !important}
+
+/* Interruptores nos acessos */
+html body .studentProfilePage .studentModuleAccess input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:42px !important;height:25px !important;margin:0;border-radius:999px !important;background:#333 !important;border:0 !important;position:relative;cursor:pointer;transition:background .15s}
+html body .studentProfilePage .studentModuleAccess input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#aaa;transition:transform .15s,background .15s}
+html body .studentProfilePage .studentModuleAccess input[type=checkbox]:checked{background:#facc15 !important}
+html body .studentProfilePage .studentModuleAccess input[type=checkbox]:checked::after{transform:translateX(17px);background:#0a0a0a}
+html body .studentProfilePage .studentModuleAccess input[type=checkbox]:disabled{opacity:.5}
+
+@media (max-width:760px){
+  html body .studentProfilePage .studentProfileHero.profileHeroV2{grid-template-columns:72px minmax(0,1fr) !important;grid-template-rows:auto auto !important;gap:12px 14px !important;padding:14px !important;border-radius:20px !important}
+  html body .studentProfilePage .studentProfileHero .studentPhoto.large{width:72px !important;height:72px !important;min-width:72px !important;border-radius:18px !important}
+  html body .studentProfilePage .studentProfileHero .profileIdentity .eyebrow{position:static !important;width:auto !important;text-align:left !important;font-size:10.5px !important;margin:0 0 4px !important}
+  html body .studentProfilePage .studentProfileHero .profileIdentity h1{font-size:clamp(24px,7vw,30px) !important;margin:0 0 4px !important}
+  html body .studentProfilePage .studentProfileHero .profileIdentity>p{font-size:12.5px !important}
+  html body .studentProfilePage .profileHub{margin-top:12px !important}
+  html body .studentProfilePage .profileHubHeader p{display:none}
+}
+html body .studentProfilePage .studentModuleAccess form>label{flex-direction:row-reverse;justify-content:space-between;padding:4px 0}

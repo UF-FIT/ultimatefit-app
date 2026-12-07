@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import DetailBar from './DetailBar';
 import PageLoader from './PageLoader';
 import {
   ArrowLeft, CalendarDays, CheckCircle2, ChevronRight, Copy, Flag, Medal, Pencil, Plus, RefreshCw,
@@ -218,7 +219,7 @@ function ChallengeForm({ challenge, onCancel, onSaved }) {
     finally { setBusy(false); }
   }
   return <div className="challengeFormPage">
-    <button className="backButton" onClick={onCancel}><ArrowLeft size={17}/>Voltar aos desafios</button>
+    <DetailBar title={challenge?.title || 'Novo desafio'} backLabel="Voltar aos desafios" onBack={onCancel}/>
     <div className="heading"><div><h1>{challenge?.id ? 'Editar desafio' : 'Novo desafio'}</h1><p>O desafio ficará ligado às mesmas contas da aplicação.</p></div></div>
     <form className="card pad challengeForm" onSubmit={submit}>
       {error && <div className="errorBanner wide">{error}</div>}
@@ -296,7 +297,7 @@ function StudentChallenge({ challenge, participant, onBack }) {
   }
 
   return <div className="challengeDetailPage">
-    <button className="backButton" onClick={onBack}><ArrowLeft size={17}/>Escolher outro desafio</button>
+    <DetailBar title={challenge.title} backLabel="Voltar aos desafios" onBack={onBack}/>
     <section className="challengeHero"><div><span className="eyebrow">DESAFIO ATIVO</span><h1>{challenge.title}</h1><p>{challenge.description}</p></div>{challenge.prize_text && <div className="challengePrize"><Trophy/><span>{challenge.prize_text}</span></div>}</section>
     <div className="challengeStats"><div><Flag/><small>Total realizado</small><strong>{total.toLocaleString('pt-PT')}</strong><span>/ {Number(challenge.target_total).toLocaleString('pt-PT')} {challenge.unit}</span></div><div><CalendarDays/><small>Dias preenchidos</small><strong>{records.length}</strong><span>/ {dates.length}</span></div><div><Target/><small>Objetivo diário</small><strong>{challenge.daily_target ?? '—'}</strong><span>{challenge.unit}</span></div><div><Trophy/><small>Melhor dia</small><strong>{best || '—'}</strong><span>{challenge.unit}</span></div></div>
     <div className="challengeProgress"><div><span>Progresso</span><b>{progress}% concluído</b></div><div className="progress"><span style={{ width: `${progress}%` }}/></div></div>
@@ -320,7 +321,7 @@ function JoinChallenge({ challenge, onBack, onJoined }) {
     finally { setBusy(false); }
   }
   return <div className="challengeDetailPage">
-    <button className="backButton" onClick={onBack}><ArrowLeft size={17}/>Escolher outro desafio</button>
+    <DetailBar title={challenge.title} backLabel="Voltar aos desafios" onBack={onBack}/>
     <section className="challengeHero"><div><span className="eyebrow">{open ? 'INSCRIÇÕES ABERTAS' : challengeStatusLabel(challenge.status).toUpperCase()}</span><h1>{challenge.title}</h1><p>{challenge.description || 'Desafio do estúdio.'}</p><div className="challengeHeroMeta"><span><CalendarDays size={16}/>{fmtDate(challenge.start_date)} → {fmtDate(challenge.end_date)}</span><span><Target size={16}/>{Number(challenge.target_total).toLocaleString('pt-PT')} {challenge.unit}</span>{challenge.daily_target != null && <span><Flag size={16}/>{Number(challenge.daily_target).toLocaleString('pt-PT')} {challenge.unit} por dia</span>}</div></div>{challenge.prize_text && <div className="challengePrize"><Trophy/><span>{challenge.prize_text}</span></div>}</section>
     {challenge.rules && <section className="card pad"><div className="panelTitle"><div><h2>Regras</h2></div></div><p style={{ whiteSpace: 'pre-line' }}>{challenge.rules}</p></section>}
     {error && <div className="errorBanner">{error}</div>}
@@ -335,7 +336,7 @@ function StaffChallengeDetail({ challenge, students, canManage, canEnroll, onBac
   const [error, setError] = useState('');
   useEffect(() => { fetchChallengeLeaderboard(challenge.id).then(setLeaderboard).catch(err => setError(err.message)); }, [challenge.id, challenge.challenge_participants?.length]);
   const activeParticipants = (challenge.challenge_participants || []).filter(item => item.status === 'active');
-  return <div className="challengeDetailPage"><div className="challengeDetailActions"><button className="backButton" onClick={onBack}><ArrowLeft size={17}/>Voltar aos desafios</button>{canManage && <button className="secondary" onClick={onEdit}><Pencil size={16}/>Editar desafio</button>}</div>
+  return <div className="challengeDetailPage"><DetailBar title={challenge.title} backLabel="Voltar aos desafios" onBack={onBack} actions={canManage ? [{ label: 'Editar desafio', onClick: onEdit }] : []}/>
     <section className="challengeHero"><div><span className="eyebrow">{challengeStatusLabel(challenge.status).toUpperCase()}</span><h1>{challenge.title}</h1><p>{challenge.description || 'Sem descrição.'}</p><div className="challengeHeroMeta"><span><CalendarDays size={16}/>{fmtDate(challenge.start_date)} → {fmtDate(challenge.end_date)}</span><span><Target size={16}/>{Number(challenge.target_total).toLocaleString('pt-PT')} {challenge.unit}</span><span><Users size={16}/>{activeParticipants.length} participantes</span></div></div>{challenge.prize_text && <div className="challengePrize"><Trophy/><span>{challenge.prize_text}</span></div>}</section>
     {error && <div className="errorBanner">{error}</div>}
     <div className="grid two challengeAdminGrid">{canEnroll && <ParticipantsEditor challenge={challenge} students={students} onSaved={onReload}/>}<Leaderboard rows={leaderboard}/></div>

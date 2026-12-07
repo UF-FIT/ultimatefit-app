@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import DetailBar from './DetailBar';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Circle,
@@ -460,7 +461,7 @@ function PlanDetail({ plan, selectedSessionId, activeRun, completions = [], onBa
     </div>;
   };
   return <div className="ufStudentPlanDetail ufCx">
-    <div className="ufCxTop"><button type="button" className="ufCxBack" onClick={onBack}><ArrowLeft size={16}/>Voltar</button><span>{plan.title}</span></div>
+    <DetailBar title={plan.title} backLabel="Voltar ao meu treino" onBack={onBack}/>
     <h1 className="ufCxTitle">{session?.description ? `${sessionShortName(session, sessionIndex)} · ${session.description}` : sessionShortName(session, sessionIndex)}</h1>
     {!!distribution.length && <div className="ufCxChips">{distribution.slice(0, 3).map(item => <span key={item.group}>{item.group} {item.percent}%</span>)}{distribution.length > 3 && <span>+{distribution.length - 3}</span>}</div>}
     {plan.sessions.length > 1 && <div className="ufCxTabs">{plan.sessions.map((item, index) => <button key={item.id || index} type="button" className={item.id === session?.id ? 'on' : ''} onClick={() => { setSessionId(item.id); setExpandedItem(''); }}>{sessionShortName(item, index)}</button>)}</div>}

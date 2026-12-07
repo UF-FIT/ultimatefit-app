@@ -1,11 +1,13 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import DetailBar from './DetailBar';
+import '../styles/student-profile-compact.css';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity, AlertTriangle, Apple, Archive, ArrowLeft, CalendarDays, Camera,
   Check, CheckCircle2, ChevronRight, Dumbbell, Edit3, ExternalLink, FileText,
   Mail, MessageCircle, MoreVertical, Plus, Power, RefreshCw, Search, Send,
   Target, Trash2, UserRound, Users, X, Flag, Eye,
-} from 'lucide-react';
+TrendingUp, KeyRound, ChevronDown, } from 'lucide-react';
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '../contexts/AppContext';
 import ParqStatusCard from './ParqStatusCard';
@@ -396,24 +398,30 @@ function StudentProfile({ student, currentUser, trainers, assessments, onBack, o
   </div>;
 
   return <div className="studentProfilePage">
-    <button className="backButton profileBack" onClick={onBack}><ArrowLeft size={18}/>Voltar aos alunos</button>
+    <DetailBar title={student.name} backLabel="Voltar aos alunos" onBack={onBack}/>
     {message && <div className="successBanner"><CheckCircle2 size={18}/>{message}</div>}{error && <div className="errorBanner"><AlertTriangle size={18}/>{error}</div>}
     <section className="studentProfileHero profileHeroV2"><StudentPhoto student={student} large/><div className="profileIdentity"><span className="eyebrow">{student.studentCode}</span><h1>{student.name}</h1><p>{student.age ?? '—'} anos · {formatDate(student.birth)}</p><div className="profileChips"><span>{trackingLabels[student.trackingType] || 'Acompanhamento por definir'}</span><span>{studentStatusLabels[student.status] || student.status}</span><span>Professor: {student.primaryTrainer?.name || 'Por definir'}</span></div></div><div className="profileQuickActions"><button onClick={onEdit}><Edit3 size={19}/><span>Editar perfil</span></button><button onClick={() => openWhatsApp(whatsappUrl(student.phone, buildStudentAccessMessage(student)))} disabled={!canWhatsappStudent}><Send size={19}/><span>Enviar app</span></button><button onClick={() => onNavigate?.('assessments',{studentId:student.id})}><Activity size={19}/><span>Avaliação física</span></button><button onClick={()=>setShowTrainingLog(true)}><CheckCircle2 size={19}/><span>Registar treino</span></button><button onClick={() => openWhatsApp(whatsappUrl(student.phone))} disabled={!canWhatsappStudent}><MessageCircle size={19}/><span>WhatsApp</span></button></div></section>
-    {currentUser.role !== 'aluno' && <button type="button" className="viewAsStudentButton ufTrainerModeButton" onClick={()=>window.location.assign('/alunos?aluno='+encodeURIComponent(student.id)+'&treino=1')}><Dumbbell size={18}/><span>Dar treino · modo treinador</span></button>}
-    {startViewAs && <button type="button" className="viewAsStudentButton" onClick={viewAsStudent} disabled={viewAsBusy}><Eye size={18}/><span>{viewAsBusy ? 'A abrir…' : 'Ver a app como este aluno'}</span></button>}
+    <div className="ufProfileDuo">
+    {currentUser.role !== 'aluno' && <button type="button" className="viewAsStudentButton ufTrainerModeButton" onClick={()=>window.location.assign('/alunos?aluno='+encodeURIComponent(student.id)+'&treino=1')}><Dumbbell size={17}/><span>Dar treino</span></button>}
+    {startViewAs && <button type="button" className="viewAsStudentButton" onClick={viewAsStudent} disabled={viewAsBusy}><Eye size={17}/><span>{viewAsBusy ? 'A abrir…' : 'Ver como aluno'}</span></button>}
+    </div>
 
-    <StudentModuleAccess key={`access-${student.id}`} student={student} currentUser={currentUser}/>
-    <AssessmentPreferencePanel key={student.id} student={student} currentUser={currentUser}/>
     <ProfileModuleHub student={student} assessments={assessments} onNavigate={onNavigate}/>
-    <TrainingActivityCalendar completions={studentCompletions}/>
+    <TrainingActivityCalendar completions={studentCompletions} weekFirst/>
     <StudentExerciseNotes studentId={student.id}/>
-    <ProfessorWorkoutAnalytics studentId={student.id}/>
     <div className="grid two profileOverviewGrid"><AssessmentSnapshot assessments={assessments} onOpen={() => onNavigate?.('assessments',{studentId:student.id})}/><AssignedTrainerProfile trainer={student.primaryTrainer} studentName={student.name}/></div>
     <div className="grid two profileOverviewGrid"><StudentGoalPanel student={student} editable={currentUser.role !== 'aluno'} onRefresh={onRefresh}/><StudentDetailsPanel student={student}/></div>
     <ParqStatusCard studentId={student.id} studentName={student.name}/>
     <ProfileSummaryChart assessments={assessments}/>
 
+    <div className="card ufPAcc">
+      <details className="ufPAccItem analytics"><summary><i><TrendingUp size={17}/></i><span><b>Acompanhamento de treino</b><small>Cargas, volume, duração e conclusão</small></span><ChevronDown className="ufPAccChevron" size={18}/></summary><div className="ufPAccBody"><ProfessorWorkoutAnalytics studentId={student.id}/></div></details>
+      <details className="ufPAccItem access"><summary><i><KeyRound size={17}/></i><span><b>Acessos do aluno</b><small>Agenda, pagamentos e faturas</small></span><ChevronDown className="ufPAccChevron" size={18}/></summary><div className="ufPAccBody"><StudentModuleAccess key={`access-${student.id}`} student={student} currentUser={currentUser}/></div></details>
+      <details className="ufPAccItem preference"><summary><i><Activity size={17}/></i><span><b>Preferência de avaliação</b><small>{({planned:'Prevista',declined:'Não pretende realizar',not_applicable:'Não aplicável'})[student.assessmentPreference || 'planned'] || 'Prevista'}</small></span><ChevronDown className="ufPAccChevron" size={18}/></summary><div className="ufPAccBody"><AssessmentPreferencePanel key={student.id} student={student} currentUser={currentUser}/></div></details>
+      <details className="ufPAccItem appAccess"><summary><i><Power size={17}/></i><span><b>Acesso à aplicação</b><small>{studentStatusLabels[student.status] || student.status} · {student.invitation?.status === 'pending' ? 'convite pendente' : student.active ? 'acesso disponível' : student.status === 'archived' ? 'arquivado' : 'sem acesso'}</small></span><ChevronDown className="ufPAccChevron" size={18}/></summary><div className="ufPAccBody">
     <section className="card pad accessPanel profileAccessPanel"><div className="panelTitle"><div><span className="eyebrow">GESTÃO</span><h2>Acesso à aplicação</h2><p>Arquivar preserva o histórico. Eliminar definitivamente apaga todos os dados do aluno.</p></div><Power size={24}/></div><div className="accessStatus"><div><small>ESTADO</small><strong>{studentStatusLabels[student.status] || student.status}</strong><span>{student.invitation?.status === 'pending' ? 'Convite pendente' : student.active ? 'Acesso disponível' : student.status === 'archived' ? 'Arquivado · pode ser reativado' : 'Sem acesso'}</span></div><div className="accessButtons"><button className="secondary" onClick={async()=>{setBusy('resend');try{const r=await invokeStudentAction({action:'resend_access',studentId:student.id});setMessage(r.message)}catch(e){setError(e.message)}finally{setBusy('')}}} disabled={busy==='resend'}><Mail size={16}/>Novo link</button>{student.active ? <button className="secondary" onClick={()=>action('deactivate')} disabled={busy}><Power size={16}/>Desativar</button> : <button className="primary" onClick={()=>action('reactivate')} disabled={busy}><RefreshCw size={16}/>Reativar</button>}{student.status !== 'archived' && <button className="secondary" onClick={()=>action('archive')} disabled={busy}><Archive size={16}/>Arquivar</button>}{canDelete && <button className="dangerButton" onClick={()=>action('delete')} disabled={busy}><Trash2 size={16}/>Eliminar definitivamente</button>}</div></div></section>
+      </div></details>
+    </div>
     {showTrainingLog&&<Modal title={`Registar treino · ${student.name}`} close={()=>setShowTrainingLog(false)}><form className="manualTrainingForm" onSubmit={async event=>{event.preventDefault();setBusy('training');setError('');try{await recordWorkoutCompletion({studentId:student.id,completedOn:trainingDate,source:'trainer',notes:trainingNotes});await refreshTraining();setMessage(`Treino de ${formatDate(trainingDate)} registado com sucesso.`);setTrainingNotes('');setShowTrainingLog(false)}catch(err){setError(err.message||'Não foi possível registar o treino.')}finally{setBusy('')}}}><label>Data do treino<input type="date" max={new Date().toISOString().slice(0,10)} value={trainingDate} onChange={event=>setTrainingDate(event.target.value)} required/></label><label>Nota opcional<textarea value={trainingNotes} onChange={event=>setTrainingNotes(event.target.value)} placeholder="Ex.: treino presencial de Personal Training"/></label><div className="modalActions"><button type="button" className="secondary" onClick={()=>setShowTrainingLog(false)}>Cancelar</button><button type="submit" className="primary" disabled={busy==='training'}><CheckCircle2 size={16}/>Registar treino</button></div></form></Modal>}
   </div>;
 }
@@ -509,7 +517,8 @@ export default function StudentDirectory({ onNavigate }) {
   }
 
   if (showForm) return <div className="studentFormPage">
-    <div className="heading"><div><button className="backButton" onClick={()=>{setShowForm(false);setFormStudent(null)}}><ArrowLeft size={18}/>Voltar aos alunos</button><h1>{formStudent ? `Editar · ${formStudent.name}` : 'Novo aluno'}</h1><p>{formStudent ? 'Atualiza os dados do aluno e a respetiva atribuição.' : 'Cria o registo real e envia o convite de acesso.'}</p></div></div>
+    <DetailBar title={formStudent ? formStudent.name : 'Novo aluno'} backLabel="Voltar aos alunos" onBack={()=>{setShowForm(false);setFormStudent(null)}}/>
+    <div className="heading"><div><h1>{formStudent ? `Editar · ${formStudent.name}` : 'Novo aluno'}</h1><p>{formStudent ? 'Atualiza os dados do aluno e a respetiva atribuição.' : 'Cria o registo real e envia o convite de acesso.'}</p></div></div>
     <div className="card pad studentFormPageCard"><StudentForm student={formStudent} trainers={trainers} currentUser={currentUser} onCancel={()=>{setShowForm(false);setFormStudent(null)}} onSaved={saved}/></div>
   </div>;
 
