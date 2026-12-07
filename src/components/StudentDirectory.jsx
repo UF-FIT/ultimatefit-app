@@ -373,7 +373,7 @@ function StudentProfile({ student, currentUser, trainers, assessments, onBack, o
   const [trainingDate, setTrainingDate] = useState(()=>new Date().toISOString().slice(0,10));
   const [trainingNotes, setTrainingNotes] = useState('');
   const studentCompletions=(data.workoutCompletions||[]).filter(item=>item.studentId===student.id);
-  const [trainerRun, setTrainerRun] = useState(() => new URLSearchParams(window.location.search).get('treino') === '1');
+  const [trainerRun] = useState(() => new URLSearchParams(window.location.search).get('treino') === '1');
   const isAdmin = currentUser.role === 'admin';
   const canDelete = isAdmin;
   const canWhatsappStudent = Boolean(student.phone);
@@ -391,7 +391,7 @@ function StudentProfile({ student, currentUser, trainers, assessments, onBack, o
   function openWhatsApp(url) { if (url) window.open(url, '_blank', 'noopener,noreferrer'); }
 
   if (trainerRun) return <div className="ufTrainerMode">
-    <div className="ufTrainerModeBar"><button type="button" onClick={()=>setTrainerRun(false)}><ArrowLeft size={17}/>Sair</button><span><Dumbbell size={15}/>Modo treinador</span></div>
+    <div className="ufTrainerModeBar"><button type="button" onClick={()=>window.location.assign('/alunos?aluno='+encodeURIComponent(student.id))}><ArrowLeft size={17}/>Sair</button><span><Dumbbell size={15}/>Modo treinador</span></div>
     <StudentTrainingExperience trainerMode student={student} plans={data.plans||[]} completions={studentCompletions} onRefreshTraining={refreshTraining}/>
   </div>;
 
@@ -399,7 +399,7 @@ function StudentProfile({ student, currentUser, trainers, assessments, onBack, o
     <button className="backButton profileBack" onClick={onBack}><ArrowLeft size={18}/>Voltar aos alunos</button>
     {message && <div className="successBanner"><CheckCircle2 size={18}/>{message}</div>}{error && <div className="errorBanner"><AlertTriangle size={18}/>{error}</div>}
     <section className="studentProfileHero profileHeroV2"><StudentPhoto student={student} large/><div className="profileIdentity"><span className="eyebrow">{student.studentCode}</span><h1>{student.name}</h1><p>{student.age ?? '—'} anos · {formatDate(student.birth)}</p><div className="profileChips"><span>{trackingLabels[student.trackingType] || 'Acompanhamento por definir'}</span><span>{studentStatusLabels[student.status] || student.status}</span><span>Professor: {student.primaryTrainer?.name || 'Por definir'}</span></div></div><div className="profileQuickActions"><button onClick={onEdit}><Edit3 size={19}/><span>Editar perfil</span></button><button onClick={() => openWhatsApp(whatsappUrl(student.phone, buildStudentAccessMessage(student)))} disabled={!canWhatsappStudent}><Send size={19}/><span>Enviar app</span></button><button onClick={() => onNavigate?.('assessments',{studentId:student.id})}><Activity size={19}/><span>Avaliação física</span></button><button onClick={()=>setShowTrainingLog(true)}><CheckCircle2 size={19}/><span>Registar treino</span></button><button onClick={() => openWhatsApp(whatsappUrl(student.phone))} disabled={!canWhatsappStudent}><MessageCircle size={19}/><span>WhatsApp</span></button></div></section>
-    {currentUser.role !== 'aluno' && <button type="button" className="viewAsStudentButton ufTrainerModeButton" onClick={()=>setTrainerRun(true)}><Dumbbell size={18}/><span>Dar treino · modo treinador</span></button>}
+    {currentUser.role !== 'aluno' && <button type="button" className="viewAsStudentButton ufTrainerModeButton" onClick={()=>window.location.assign('/alunos?aluno='+encodeURIComponent(student.id)+'&treino=1')}><Dumbbell size={18}/><span>Dar treino · modo treinador</span></button>}
     {startViewAs && <button type="button" className="viewAsStudentButton" onClick={viewAsStudent} disabled={viewAsBusy}><Eye size={18}/><span>{viewAsBusy ? 'A abrir…' : 'Ver a app como este aluno'}</span></button>}
 
     <StudentModuleAccess key={`access-${student.id}`} student={student} currentUser={currentUser}/>
