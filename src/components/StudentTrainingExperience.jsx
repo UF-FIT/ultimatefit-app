@@ -23,6 +23,7 @@ import {
   workoutRunSummary,
 } from '../lib/studentWorkoutRuns';
 import '../styles/student-training-experience.css';
+import '../styles/training-compact.css';
 
 const cx = (...items) => items.filter(Boolean).join(' ');
 const cloneValue = value => typeof structuredClone === 'function'
@@ -158,6 +159,37 @@ function sessionGroups(session) {
 
 function sessionExerciseCount(session) {
   return (session?.blocks || []).reduce((sum, block) => sum + (block.items || []).length, 0);
+}
+
+function sessionMinutes(session) {
+  let seconds = 0;
+  (session?.blocks || []).forEach(block => (block.items || []).forEach(item => {
+    const sets = Math.max(1, Number(item.sets) || 1) * (block.type !== 'standard' ? Math.max(1, Number(block.rounds) || 1) : 1);
+    const work = Number(item.durationSeconds) || 40;
+    seconds += sets * (work + (Number(item.restSeconds) || 30));
+  }));
+  return Math.max(5, Math.round(seconds / 300) * 5);
+}
+
+function sessionShortName(session, index) {
+  return `Treino ${index + 1}`;
+}
+
+function itemPrescription(item) {
+  const sets = Number(item.sets) || 0;
+  const volume = item.durationSeconds && !item.reps ? `${sets ? sets + ' × ' : ''}${Number(item.durationSeconds) >= 60 ? Math.round(Number(item.durationSeconds) / 60) + ' min' : item.durationSeconds + 's'}` : item.reps ? `${sets ? sets + ' × ' : ''}${item.reps}` : sets ? `${sets} séries` : '';
+  return [volume, item.loadText].filter(Boolean).join(' · ');
+}
+
+function sessionDistribution(session) {
+  const totals = new Map(); let total = 0;
+  (session?.blocks || []).forEach(block => (block.items || []).forEach(item => {
+    if (!item.exercise) return;
+    const sets = Math.max(1, Number(item.sets) || 1);
+    const group = item.exercise.group || 'Outro';
+    totals.set(group, (totals.get(group) || 0) + sets); total += sets;
+  }));
+  return [...totals.entries()].map(([group, sets]) => ({ group, percent: total ? Math.round(sets / total * 100) : 0 })).sort((a, b) => b.percent - a.percent);
 }
 
 function streakWeeks(completions = []) {
@@ -397,88 +429,50 @@ function PlanExerciseCard({ item, blockType, expanded, onToggle, onVideo }) {
 }
 
 function PlanDetail({ plan, selectedSessionId, activeRun, completions = [], onBack, onStart, onAccessRun }) {
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [sessionId, setSessionId] = useState(selectedSessionId || plan.sessions[0]?.id);
   const [expandedItem, setExpandedItem] = useState('');
   const [video, setVideo] = useState(null);
-  const selectedSession = plan.sessions.find(session => session.id === selectedSessionId) || plan.sessions[0];
-  const selectedSessionCompletions = completions.filter(item => item.planId === plan.id && item.sessionId === selectedSession?.id).length;
-
-  const distribution = useMemo(() => {
-    const totals = new Map();
-    let total = 0;
-    (plan.sessions || []).forEach(session => (session.blocks || []).forEach(block => (block.items || []).forEach(item => {
-      if (!item.exercise) return;
-      const sets = Math.max(1, Number(item.sets) || 1);
-      const group = item.exercise.group || 'Outro';
-      totals.set(group, (totals.get(group) || 0) + sets);
-      total += sets;
-    })));
-    return [...totals.entries()].map(([group, sets]) => ({ group, sets, percent: total ? Math.round((sets / total) * 100) : 0 })).sort((a,b)=>b.sets-a.sets);
-  }, [plan]);
-
-  return <div className="ufStudentPlanDetail">
-    <button type="button" className="ufRoundBack" onClick={onBack}><ArrowLeft/></button>
-    <section className="ufStudentPlanHero">
-      <div className="ufStudentPlanHeroIcon"><Dumbbell/></div>
-      <h1>{plan.title}</h1>
-      <p>{selectedSession?.title || 'Treino'}</p>
-      <span className="ufStudentPlanRunCount">{selectedSessionCompletions ? `${selectedSessionCompletions} treino${selectedSessionCompletions===1?'':'s'} realizado${selectedSessionCompletions===1?'':'s'}` : 'Nenhum treino realizado'}</span>
-      {activeRun ? <button type="button" className="ufBigYellowButton" onClick={onAccessRun}>Aceder ao treino em curso</button>
-        : <button type="button" className="ufBigYellowButton" onClick={() => onStart(selectedSession)}>Iniciar treino</button>}
-    </section>
-
-    <section className={cx('ufPlanDetailsPanel', detailsOpen && 'open')}>
-      <button type="button" onClick={()=>setDetailsOpen(value=>!value)}>Ver detalhes<ChevronDown/></button>
-      {detailsOpen && <div className="ufPlanDetailsContent">
-        <div><span>Data início</span><b>{plan.startDate || '—'}</b></div>
-        <div><span>Objetivo</span><b>{plan.goal || 'Plano individual'}</b></div>
-        {!!distribution.length && <div className="ufPlanDistribution">
-          {distribution.map(row => <div key={row.group}><span>{row.group}</span><i><b style={{width:`${Math.max(4,row.percent)}%`}}/></i><strong>{row.percent}%</strong></div>)}
-        </div>}
-      </div>}
-    </section>
-
-    <div className="ufPlanSessionsCompact">
-      {plan.sessions.map((session, sessionIndex) => <section key={session.id || sessionIndex} className={cx('ufPlanSessionCompact', session.id===selectedSession?.id && 'selected')}>
-        <div className="ufPlanSessionLabel">{sessionLabel(sessionIndex)}</div>
-        {session.id !== selectedSession?.id && <button type="button" className="ufPlanChooseSession" onClick={() => onStart(session)} disabled={Boolean(activeRun)}>Iniciar este treino</button>}
-        {(session.blocks || []).map((block, blockIndex) => block.type !== 'standard'
-          ? <React.Fragment key={block.id || blockIndex}>
-              <div className="ufPlanSpecialGroup">
-                <span className="ufPlanSpecialGroupTitle">{(block.title || block.type).replace(/-/g,' ').toUpperCase()}</span>
-                {(block.items || []).map((item, itemIndex) => <PlanExerciseCard
-                  key={item.id || itemIndex}
-                  item={item}
-                  expanded={expandedItem === item.id}
-                  onToggle={()=>setExpandedItem(current=>current===item.id?'':item.id)}
-                  onVideo={()=>setVideo({
-                    exerciseId:item.exerciseId, name:item.exercise?.name, group:item.exercise?.group,
-                    description:item.exercise?.description, instructions:item.exercise?.instructions,
-                    mediaUrl:item.exercise?.mediaUrl, mediaKind:item.exercise?.mediaKind,
-                    externalMediaUrl:item.exercise?.externalMediaUrl,
-                  })}
-                />)}
-              </div>
-              {Number(block.restAfterSeconds)>0 && <div className="ufPlanRestPill"><Timer size={15}/>Intervalo de {block.restAfterSeconds}s</div>}
-            </React.Fragment>
-          : (block.items || []).map((item, itemIndex) => <React.Fragment key={item.id || itemIndex}>
-              <PlanExerciseCard
-                item={item}
-                expanded={expandedItem === item.id}
-                onToggle={()=>setExpandedItem(current=>current===item.id?'':item.id)}
-                onVideo={()=>setVideo({
-                  exerciseId:item.exerciseId, name:item.exercise?.name, group:item.exercise?.group,
-                  description:item.exercise?.description, instructions:item.exercise?.instructions,
-                  mediaUrl:item.exercise?.mediaUrl, mediaKind:item.exercise?.mediaKind,
-                  externalMediaUrl:item.exercise?.externalMediaUrl,
-                })}
-              />
-              {Number(item.restSeconds)>0 && <div className="ufPlanRestPill"><Timer size={15}/>Intervalo de {item.restSeconds}s</div>}
-            </React.Fragment>)
-        )}
-      </section>)}
+  const sessionIndex = Math.max(0, plan.sessions.findIndex(session => session.id === sessionId));
+  const session = plan.sessions[sessionIndex] || plan.sessions[0];
+  const distribution = useMemo(() => sessionDistribution(session), [session]);
+  let number = 0;
+  const openVideo = item => setVideo({
+    exerciseId: item.exerciseId, name: item.exercise?.name, group: item.exercise?.group,
+    description: item.exercise?.description, instructions: item.exercise?.instructions,
+    mediaUrl: item.exercise?.mediaUrl, mediaKind: item.exercise?.mediaKind, externalMediaUrl: item.exercise?.externalMediaUrl,
+  });
+  const row = (item, key) => {
+    number += 1;
+    const manual = !item.exercise;
+    const id = item.id || key;
+    const open = expandedItem === id;
+    const hasMedia = !manual && (item.exercise?.mediaUrl || item.exercise?.externalMediaUrl);
+    const detail = [item.notes, item.exercise?.instructions || item.exercise?.description].filter(Boolean)[0] || '';
+    const extra = [item.tempo && `Tempo ${item.tempo}`, Number(item.restSeconds) > 0 && `Descanso ${item.restSeconds}s`].filter(Boolean).join(' · ');
+    return <div key={id} className={cx('ufCxRow', open && 'open')}>
+      <button type="button" className="ufCxRowMain" onClick={() => setExpandedItem(open ? '' : id)}>
+        <span className="ufCxNum">{number}</span>
+        <span className="ufCxThumb">{manual ? <Dumbbell size={18}/> : <ExerciseMedia exercise={item.exercise} compact/>}</span>
+        <span className="ufCxText"><b>{manual ? (item.manualName || 'Texto livre') : item.exercise.name}</b><small>{[manual ? 'Descritiva' : item.exercise.group, itemPrescription(item)].filter(Boolean).join(' · ')}</small></span>
+      </button>
+      {hasMedia && <button type="button" className="ufCxPlay" aria-label="Ver vídeo" onClick={() => openVideo(item)}><Play size={15}/></button>}
+      {open && (detail || extra || item.alternativeExercise) && <div className="ufCxDetail">{detail && <p>{detail}</p>}{extra && <small>{extra}</small>}{item.alternativeExercise && <small>Alternativa: {item.alternativeExercise.name}</small>}</div>}
+    </div>;
+  };
+  return <div className="ufStudentPlanDetail ufCx">
+    <div className="ufCxTop"><button type="button" className="ufCxBack" onClick={onBack}><ArrowLeft size={16}/>Voltar</button><span>{plan.title}</span></div>
+    <h1 className="ufCxTitle">{session?.description ? `${sessionShortName(session, sessionIndex)} · ${session.description}` : sessionShortName(session, sessionIndex)}</h1>
+    {!!distribution.length && <div className="ufCxChips">{distribution.slice(0, 3).map(item => <span key={item.group}>{item.group} {item.percent}%</span>)}{distribution.length > 3 && <span>+{distribution.length - 3}</span>}</div>}
+    {plan.sessions.length > 1 && <div className="ufCxTabs">{plan.sessions.map((item, index) => <button key={item.id || index} type="button" className={item.id === session?.id ? 'on' : ''} onClick={() => { setSessionId(item.id); setExpandedItem(''); }}>{sessionShortName(item, index)}</button>)}</div>}
+    <div className="ufCxList">
+      {(session?.blocks || []).map((block, blockIndex) => block.type !== 'standard'
+        ? <div key={block.id || blockIndex} className="ufCxBlock"><span className="ufCxTag">{(block.title || block.type).replace(/-/g, ' ')}{Number(block.rounds) > 1 ? ` · ${block.rounds} voltas` : ''}{Number(block.restAfterSeconds) > 0 ? ` · descanso ${block.restAfterSeconds}s` : ''}</span>{(block.items || []).map((item, itemIndex) => row(item, `${blockIndex}-${itemIndex}`))}</div>
+        : (block.items || []).map((item, itemIndex) => row(item, `${blockIndex}-${itemIndex}`)))}
     </div>
-    <VideoModal activity={video} onClose={()=>setVideo(null)}/>
+    {plan.goal && <p className="ufCxGoal">Objetivo: {plan.goal}{plan.startDate ? ` · desde ${plan.startDate.slice(8, 10)}/${plan.startDate.slice(5, 7)}` : ''}</p>}
+    <div className="ufCxSticky">{activeRun ? <button type="button" className="ufBigYellowButton" onClick={onAccessRun}>Aceder ao treino em curso</button>
+      : <button type="button" className="ufBigYellowButton" onClick={() => onStart(session)}><Play size={17}/>Iniciar {sessionShortName(session, sessionIndex)}</button>}</div>
+    <VideoModal activity={video} onClose={() => setVideo(null)}/>
   </div>;
 }
 
@@ -1031,6 +1025,7 @@ function WorkoutRunner({
         onPatch={patch=>!isPreviewing && patchActivity(displayActivity.activityIndex,patch)}
         onHistory={()=>setHistoryActivity(displayActivity)}
       />
+      {(() => { const next = activities[displayedIndex + 1]; if (!next) return null; const name = next.useAlternative && next.alternative ? next.alternative.name : (next.type === 'manual' ? 'Texto livre' : next.name); return <div className="ufCxNext"><span>A seguir</span><b>{name}</b>{next.plannedSets ? <small>{next.plannedSets} × {next.plannedReps || (next.durationSeconds ? next.durationSeconds + 's' : '')}</small> : null}</div>; })()}
       <div className="ufGuidedBottomBar">
         <div className="ufGuidedBottomMeta"><b>{run.planTitle || state.planTitle}</b><strong>{formatDuration(elapsed)}</strong></div>
         <div className="ufGuidedProgressSegments">{activities.map((item,index)=><span key={item.key||index} className={cx(item.status==='completed'&&'done',item.status==='skipped'&&'skipped',index===state.currentIndex&&'current')}/>)}</div>
@@ -1254,12 +1249,10 @@ export default function StudentTrainingExperience({ student, plans = [], complet
 
   return <>
     <div className="ufStudentTrainingExperience">
-      <div className="ufStudentTrainingHeader">
-        <div className="ufStudentTrainingTitle"><span><Dumbbell/></span><h1>{trainerMode ? (student?.name || 'Aluno') : 'Meu treino'}</h1></div>
-        <div className="ufStudentTrainingStreak"><Flame/><b>{streak}</b><span>{streak===1?'semana':'semanas'}</span></div>
+      <div className="ufCxHead">
+        <div><h1>{trainerMode ? (student?.name || 'Aluno') : 'Meu treino'}</h1>{selectedPlan && <small>{selectedPlan.title}{trainerMode ? ' · modo treinador' : ''}</small>}</div>
+        <span className="ufCxStreak"><Flame size={15}/>{streak} {streak===1?'sem.':'sem.'}</span>
       </div>
-
-      <StudentTrainingProgress studentId={studentId} onOpenPage={()=>setView('progress')}/>
 
       <WeekStrip completions={completions} selectedDate={selectedDate} onSelect={setSelectedDate}/>
 
@@ -1291,32 +1284,26 @@ export default function StudentTrainingExperience({ student, plans = [], complet
       </section> : activeRun && activeRun.ledBy && !trainerMode ? <section className="ufTrainingCurrentCard active-run ufTrainerLock">
         <h2>{activeRun.planTitle || selectedPlan.title}</h2>
         <p>O teu treinador está a registar este treino agora. Quando terminar, vais vê-lo no teu histórico.</p>
-      </section> : activeRun ? <section className="ufTrainingCurrentCard active-run">
-        <h2>{activeRun.planTitle || selectedPlan.title}</h2>
+      </section> : activeRun ? <section className="ufTrainingCurrentCard active-run ufCxCard">
+        <span className="ufCxKicker">Treino em curso</span>
+        <h2>{activeRun.sessionTitle || activeRun.planTitle || selectedPlan.title}</h2>
         {trainerMode && !activeRun.ledBy && <p>O aluno tem este treino aberto na app dele. Ao continuar, passas a ser tu a registá-lo.</p>}
-        <button type="button" className="ufBigYellowButton" disabled={busy} onClick={resumeActiveRun}>{busy?'A carregar…':trainerMode?'Continuar a registar':'Aceder ao treino em curso'}</button>
-      </section> : <section className="ufTrainingCurrentCard">
-        {publishedPlans.length > 1 ? <label className="ufTrainingPlanSelector">Plano
-          <select value={selectedPlan.id} onChange={event=>{setSelectedPlanId(event.target.value);setSelectedSessionId('');}}>
-            {publishedPlans.map(plan=><option key={plan.id} value={plan.id}>{plan.title}</option>)}
-          </select>
-        </label> : <h2>{selectedPlan.title}</h2>}
-
-        <label className="ufTrainingSessionSelector">
-          <select value={selectedSession?.id || ''} onChange={event=>setSelectedSessionId(event.target.value)}>
-            {(selectedPlan.sessions || []).map((session,index)=><option key={session.id||index} value={session.id}>{sessionLabel(index)}</option>)}
-          </select>
-          <ChevronDown/>
-          <small>{sessionGroups(selectedSession).map(group=>group.toLowerCase()).join(', ') || `${sessionExerciseCount(selectedSession)} atividades`}</small>
-        </label>
-        <button type="button" className="ufBigYellowButton" disabled={busy} onClick={()=>begin(selectedSession)}>{busy?'A iniciar…':'Iniciar treino'}</button>
-        <button type="button" className="ufViewPlanButton" onClick={()=>setView('plan')}>Ver treino</button>
+        <button type="button" className="ufBigYellowButton" disabled={busy} onClick={resumeActiveRun}>{busy?'A carregar…':trainerMode?'Continuar a registar':'Continuar treino'}</button>
+      </section> : <section className="ufTrainingCurrentCard ufCxCard">
+        <span className="ufCxKicker">Treino de hoje</span>
+        {publishedPlans.length > 1 && <select className="ufCxPlanSelect" aria-label="Plano" value={selectedPlan.id} onChange={event=>{setSelectedPlanId(event.target.value);setSelectedSessionId('');}}>
+          {publishedPlans.map(plan=><option key={plan.id} value={plan.id}>{plan.title}</option>)}
+        </select>}
+        {(selectedPlan.sessions || []).length > 1 && <div className="ufCxTabs">{(selectedPlan.sessions || []).map((session,index)=><button key={session.id||index} type="button" className={session.id===selectedSession?.id?'on':''} onClick={()=>setSelectedSessionId(session.id)}>{sessionShortName(session,index)}</button>)}</div>}
+        <h2>{sessionGroups(selectedSession).join(', ') || selectedSession?.description || 'Treino'}</h2>
+        <small className="ufCxMeta">{sessionExerciseCount(selectedSession)} exercícios · ~{sessionMinutes(selectedSession)} min · último: {(() => { const last = completions.filter(item => item.sessionId === selectedSession?.id).map(item => item.completedOn).sort().pop(); return last ? `${last.slice(8,10)}/${last.slice(5,7)}` : 'nunca'; })()}</small>
+        <button type="button" className="ufBigYellowButton" disabled={busy} onClick={()=>begin(selectedSession)}><Play size={17}/>{busy?'A iniciar…':'Iniciar treino'}</button>
+        <button type="button" className="ufCxLink" onClick={()=>setView('plan')}>Ver exercícios ›</button>
       </section>}
 
-      {daysSinceLastWorkout != null && daysSinceLastWorkout >= 7 && <div className="ufTrainingReturnCaution">
-        <b>Já passou algum tempo desde o teu último treino.</b>
-        <span>Recomeça com calma e respeita os limites do teu corpo.</span>
-      </div>}
+      <StudentTrainingProgress studentId={studentId} onOpenPage={()=>setView('progress')}/>
+
+      {daysSinceLastWorkout != null && daysSinceLastWorkout >= 7 && <p className="ufCxCaution">● {daysSinceLastWorkout} dias sem treinar — recomeça com calma.</p>}
     </div>
 
     {view==='runner' && activeRun && <WorkoutRunner
