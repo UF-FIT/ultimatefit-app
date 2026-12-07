@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import AppLoadingScreen from './AppLoadingScreen';
 import { AlertTriangle, Check, CheckCircle2, ClipboardCheck, RefreshCw, ShieldCheck } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { currentStudentHasRequiredParq, fetchActiveParqVersion, renderDeclaration, submitOwnParq } from '../lib/parq';
@@ -62,7 +63,7 @@ export default function ParqOnboarding({ profile, children }) {
   if (status === 'complete' && !completedNow) return children;
 
   if (status === 'loading') {
-    return <main className="appState"><div className="logo"><BrandLogo/></div><div className="loader"/><p>A preparar a aplicação…</p></main>;
+    return <AppLoadingScreen as="main"/>;
   }
 
   if (status === 'error') {

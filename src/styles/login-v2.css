@@ -1,0 +1,41 @@
+/* Login v2 — foto em cima + cartão arredondado em baixo */
+.ufLogin{position:relative;min-height:100vh;min-height:100dvh;background:#050505;color:#fff;font-family:Montserrat,sans-serif;display:flex;flex-direction:column}
+.ufLoginHero{position:relative;height:50vh;height:50dvh;min-height:300px;max-height:460px;overflow:hidden;flex:none}
+.ufLoginPhoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:38% 30%}
+.ufLoginShade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,.2) 40%,rgba(0,0,0,.65) 100%)}
+.ufLoginBrand{position:absolute;top:calc(env(safe-area-inset-top,0px) + 28px);left:28px;width:160px}
+.ufLoginBrand .brandLogo,.ufLoginBrand img{display:block;width:100%;height:auto}
+.ufLoginClaim{position:absolute;left:28px;bottom:64px;margin:0;font-family:'Bebas Neue',Anton,sans-serif;font-weight:400;font-size:clamp(46px,13vw,64px);line-height:.92;letter-spacing:.5px;text-transform:uppercase;color:#fff}
+.ufLoginSheet{position:relative;z-index:1;flex:1;margin-top:-36px;background:#0b0b0b;border-radius:32px 32px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.5);padding:32px 24px calc(env(safe-area-inset-bottom,0px) + 32px)}
+.ufLoginForm{display:flex;flex-direction:column;gap:14px;max-width:420px;margin:0 auto}
+.ufLoginTitle{margin:0 0 6px;font-family:'Bebas Neue',Anton,sans-serif;font-weight:400;font-size:34px;line-height:1;letter-spacing:.5px;text-transform:uppercase;color:#fff}
+.ufLoginHint{margin:-4px 0 4px;font-size:14px;color:rgba(255,255,255,.6)}
+.ufLogin .ufLoginField{display:flex;align-items:center;gap:12px;height:56px;padding:0 20px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);transition:border-color .15s}
+.ufLogin .ufLoginField:focus-within{border-color:#facc15}
+.ufLogin .ufLoginField svg{flex:none;color:rgba(255,255,255,.55)}
+.ufLogin .ufLoginField input{flex:1;min-width:0;height:100%;padding:0;margin:0;border:0;background:transparent;box-shadow:none;outline:none;color:#fff;font:500 16px Montserrat,sans-serif;border-radius:0}
+.ufLogin .ufLoginField input::placeholder{color:rgba(255,255,255,.4)}
+.ufLogin .ufLoginField input:-webkit-autofill{-webkit-text-fill-color:#fff;-webkit-box-shadow:0 0 0 40px #161616 inset;caret-color:#fff}
+.ufLoginRow{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:rgba(255,255,255,.65);padding:2px 4px}
+.ufLoginRemember{display:flex;align-items:center;gap:10px;cursor:pointer;position:relative}
+.ufLoginRemember input{position:absolute;opacity:0;width:1px;height:1px}
+.ufLoginSwitch{width:36px;height:22px;border-radius:99px;background:rgba(255,255,255,.18);position:relative;transition:background .15s;flex:none}
+.ufLoginSwitch:after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s,background .15s}
+.ufLoginRemember input:checked+.ufLoginSwitch{background:#facc15}
+.ufLoginRemember input:checked+.ufLoginSwitch:after{transform:translateX(14px);background:#0a0a0a}
+.ufLoginRemember input:focus-visible+.ufLoginSwitch{outline:2px solid #facc15;outline-offset:2px}
+.ufLogin .ufLoginForgot,.ufLogin .ufLoginBack{background:none;border:0;padding:6px 0;min-height:0;height:auto;width:auto;color:#facc15;font:600 13px Montserrat,sans-serif;cursor:pointer;box-shadow:none}
+.ufLogin .ufLoginBack{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;color:rgba(255,255,255,.7)}
+.ufLogin .ufLoginBtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;margin-top:6px;border:0;border-radius:999px !important;background:#facc15;color:#0a0a0a;font:700 16px Montserrat,sans-serif;cursor:pointer;box-shadow:none}
+.ufLogin .ufLoginBtn:disabled{opacity:.6}
+.ufLoginMsg{padding:12px 16px;border-radius:16px;font-size:13px;line-height:1.4}
+.ufLoginMsg.isError{background:rgba(239,68,68,.12);color:#fca5a5}
+.ufLoginMsg.isOk{background:rgba(34,197,94,.12);color:#86efac}
+@media (min-width:900px){
+ .ufLogin{flex-direction:row}
+ .ufLoginHero{flex:1;height:auto;max-height:none;min-height:100vh}
+ .ufLoginClaim{left:56px;bottom:72px;font-size:88px}
+ .ufLoginBrand{left:56px;top:48px;width:200px}
+ .ufLoginSheet{flex:none;width:480px;margin:0;border-radius:0;display:flex;align-items:center;padding:48px}
+ .ufLoginForm{width:100%}
+}

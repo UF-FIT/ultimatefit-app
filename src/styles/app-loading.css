@@ -1,0 +1,9 @@
+.ufLoad{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#050505;color:#fff;overflow:hidden}
+.ufLoadPhoto{position:absolute;inset:-12px;background:url(/login-bg-desktop.webp) 38% 30%/cover no-repeat;filter:blur(3px);opacity:.28}
+.ufLoadInner{position:relative;display:grid;justify-items:center;gap:28px}
+.ufLoadLogo{width:min(220px,58vw)}
+.ufLoadLogo .brandLogo,.ufLoadLogo img{display:block;width:100%;height:auto}
+.ufLoadBar{position:relative;width:140px;height:4px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
+.ufLoadBar:after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;border-radius:9px;background:#facc15;animation:ufLoadBar 1.2s ease-in-out infinite}
+@keyframes ufLoadBar{0%{transform:translateX(-100%)}100%{transform:translateX(225%)}}
+@media (prefers-reduced-motion:reduce){.ufLoadBar:after{animation-duration:2.4s}}
