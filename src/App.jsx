@@ -1,6 +1,7 @@
 import React,{Fragment,lazy,Suspense,useEffect,useMemo,useRef,useState} from 'react';
 import {useLocation,useNavigate} from 'react-router-dom';
 import {AppProvider,useApp} from './contexts/AppContext';
+import AppLoadingScreen from './components/AppLoadingScreen';
 import {AuthProvider,useAuth} from './contexts/AuthContext';
 import LoginScreen from './components/LoginScreen';
 const TeacherDashboard=lazy(()=>import('./components/TeacherDashboard'));
@@ -95,7 +96,7 @@ const cx=(...a)=>a.filter(Boolean).join(' ');
 function Card({children,className=''}){return <div className={cx('card',className)}>{children}</div>}
 function Badge({children,tone='gray'}){return <span className={`badge ${tone}`}>{children}</span>}
 function Logo(){return <div className="logo"><BrandLogo/></div>}
-function UnifiedAppLoading(){return <div className="appState"><Logo/><div className="loader"/><p>A preparar a aplicação…</p></div>}
+function UnifiedAppLoading(){return <AppLoadingScreen/>}
 
 function AppDataGate({children}){
  const {currentUser,studentsLoading,assessmentsLoading,trainingLoading,communityLoading}=useApp();
