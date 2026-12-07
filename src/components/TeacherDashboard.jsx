@@ -88,7 +88,7 @@ export default function TeacherDashboard({onNavigate}){
        const duo=rows.length>1,live=started(session);
        const who=x=><button type="button" className="tdxWho" onClick={()=>x.student&&open('students',x.student)}><Avatar student={x.student}/><span><b>{x.student?.name||'Aluno'}</b>{!duo&&<small>{live?attendanceLabels[x.row.status]:session.location||sessionKinds[session.kind]}</small>}{duo&&live&&<small>{attendanceLabels[x.row.status]}</small>}</span></button>;
        return <div key={session.id} className={'tdxSlot'+(duo?' isDuo':'')+(live&&rows.some(x=>x.row.status==='booked')?' isPending':'')}>
-        <div className="tdxTime"><b>{time(session)}</b><small>{duo?'Duo':sessionKinds[session.kind]?.replace('Sessão ','')}</small></div>
+        <div className="tdxTime"><b>{time(session)}</b><small>{session.duration?session.duration+' min':''}</small></div>
         {!duo?<>{who(rows[0])}{rowAction(rows[0])}</>
          :live?<div className="tdxDuoLines">{rows.map(x=><div key={x.row.student_id} className="tdxDuoLine">{who(x)}{rowAction(x)}</div>)}</div>
          :<><div className="tdxDuoNames">{rows.map(x=><React.Fragment key={x.row.student_id}>{who(x)}</React.Fragment>)}</div>{rowAction(rows[0])}</>}
