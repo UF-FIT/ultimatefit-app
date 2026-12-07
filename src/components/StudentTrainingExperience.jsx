@@ -25,6 +25,7 @@ import {
 } from '../lib/studentWorkoutRuns';
 import '../styles/student-training-experience.css';
 import '../styles/training-compact.css';
+import { getViewAs, setViewAs } from '../lib/viewAs';
 
 const cx = (...items) => items.filter(Boolean).join(' ');
 const cloneValue = value => typeof structuredClone === 'function'
@@ -1283,8 +1284,11 @@ export default function StudentTrainingExperience({ student, plans = [], complet
         <h2>Ainda não tens um plano publicado</h2>
         <p>Quando o teu professor publicar o plano, aparecerá aqui.</p>
       </section> : activeRun && activeRun.ledBy && !trainerMode ? <section className="ufTrainingCurrentCard active-run ufTrainerLock">
-        <h2>{activeRun.planTitle || selectedPlan.title}</h2>
-        <p>O teu treinador está a registar este treino agora. Quando terminar, vais vê-lo no teu histórico.</p>
+        <h2>{activeRun.sessionTitle || activeRun.planTitle || selectedPlan.title}</h2>
+        {getViewAs() ? <>
+          <p>Há um treino aberto em <b>modo treinador</b>{activeRun.startedAt ? ` desde ${new Date(activeRun.startedAt).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}` : ''}. Enquanto não for concluído ou cancelado, o aluno não consegue fazer este treino na app dele.</p>
+          <button type="button" className="ufBigYellowButton" onClick={()=>{ const id = studentId; setViewAs(null); window.location.assign('/alunos?aluno='+encodeURIComponent(id)+'&treino=1'); }}>Abrir modo treinador</button>
+        </> : <p>O teu treinador está a registar este treino agora. Quando terminar, vais vê-lo no teu histórico.</p>}
       </section> : activeRun ? <section className="ufTrainingCurrentCard active-run ufCxCard">
         <span className="ufCxKicker">Treino em curso</span>
         <h2>{activeRun.sessionTitle || activeRun.planTitle || selectedPlan.title}</h2>
