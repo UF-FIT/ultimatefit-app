@@ -21,8 +21,8 @@ function PaymentDialog({title,onClose,children}){
  </dialog>,document.body);
 }
 
-function PaymentForm({row,students,month,onClose,onSaved}){
- const [form,setForm]=useState(()=>row?{...row,amount:String(row.amount_cents/100)}:{request_id:crypto.randomUUID(),student_id:students[0]?.id||'',kind:'monthly',amount:'',period:month+'-01',due_on:today(),status:'pending',paid_on:today(),method:'mbway',receipt_reference:'',description:''});
+function PaymentForm({row,students,month,onClose,onSaved,markPaid=false}){
+ const [form,setForm]=useState(()=>row?{...row,amount:String(row.amount_cents/100),...(markPaid&&row.status!=='paid'?{status:'paid',paid_on:today(),method:row.method||'mbway'}:{})}:{request_id:crypto.randomUUID(),student_id:students[0]?.id||'',kind:'monthly',amount:'',period:month+'-01',due_on:today(),status:'pending',paid_on:today(),method:'mbway',receipt_reference:'',description:''});
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const set=(name,value)=>setForm(previous=>({...previous,[name]:value}));
  async function save(event,cancel=false){
@@ -30,10 +30,11 @@ function PaymentForm({row,students,month,onClose,onSaved}){
   setBusy(true);setError('');
   try{
    await paymentRpc('payment_save',{p_data:{...form,amount_cents:cents(form.amount),status:cancel?'cancelled':form.status}});
-   onSaved(cancel?'Registo anulado.':'Pagamento guardado com sucesso.');
+   const who=students.find(st=>st.id===form.student_id)?.name||'aluno';
+   onSaved(cancel?'Registo anulado.':form.status==='paid'?`Pagamento de ${who} registado como pago.`:row?'Alterações guardadas. O pagamento continua por receber.':'Pagamento guardado (por receber).');
   }catch(err){setError(err.message);}finally{setBusy(false);}
  }
- return <PaymentDialog title={row?'Editar pagamento':'Novo pagamento'} onClose={()=>!busy&&onClose()}><form onSubmit={save}>
+ return <PaymentDialog title={markPaid?`Confirmar pagamento · ${students.find(st=>st.id===form.student_id)?.name||''}`:row?'Editar pagamento':'Novo pagamento'} onClose={()=>!busy&&onClose()}><form onSubmit={save}>
   <div className="ufPaymentFields">
    <label>Aluno<select required disabled={!!row} value={form.student_id} onChange={e=>set('student_id',e.target.value)}>{students.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
    <label>Tipo<select value={form.kind} onChange={e=>set('kind',e.target.value)}>{Object.entries(paymentKinds).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
@@ -46,7 +47,7 @@ function PaymentForm({row,students,month,onClose,onSaved}){
    <label>Referência do recibo (opcional)<input maxLength={200} value={form.receipt_reference} onChange={e=>set('receipt_reference',e.target.value)}/></label>
   </div>
   {error&&<p role="alert" className="ufPaymentError">{error}</p>}
-  <footer>{row&&<button type="button" disabled={busy} onClick={()=>{if(window.confirm('Anular este registo? Ficará no histórico e deixará de contar nos totais.'))save(null,true);}}>Anular</button>}<button type="button" disabled={busy} onClick={onClose}>Cancelar</button><button className="primary" disabled={busy||!form.student_id}>{busy?'A guardar…':'Guardar'}</button></footer>
+  <footer>{row&&<button type="button" disabled={busy} onClick={()=>{if(window.confirm('Anular este registo? Ficará no histórico e deixará de contar nos totais.'))save(null,true);}}>Anular</button>}<button type="button" disabled={busy} onClick={onClose}>Cancelar</button><button className="primary" disabled={busy||!form.student_id}>{busy?'A guardar…':markPaid&&form.status==='paid'?'Confirmar pagamento':'Guardar'}</button></footer>
  </form></PaymentDialog>;
 }
 
@@ -298,7 +299,7 @@ function PaymentList({rows,duos,settlements,students,manager,filter,search,month
    return <article key={row.id} className={'ufPayRow '+item.state}>
     <button type="button" className="ufPayMain" onClick={()=>!item.locked&&row.status!=='cancelled'&&onEdit(row)}><span className="ufPayAv" aria-hidden="true">{initials(row.student_id)}</span><span className="ufPayText"><b>{names.get(row.student_id)||'Aluno'}</b><small>{(row.kind!=='monthly'?paymentKinds[row.kind]+' · ':'')+dueText(item.state,row)}</small></span><strong>{money(row.amount_cents).replace(',00','')}</strong></button>
     {item.state==='paid'||item.state==='cancelled'?(inv&&<div className="ufPayBtns">{inv}</div>)
-     :!item.locked&&<div className="ufPayBtns">{canRequest?<button type="button" className="ufPayIcon" aria-label="Enviar pedido de pagamento" onClick={()=>onRequest(item)}><Mail size={17}/></button>:<span className="ufPayIcon ghost"/>}<button type="button" className="ufPayIcon yes" aria-label="Registar pagamento" onClick={()=>onEdit(row)}><Check size={18}/></button></div>}
+     :!item.locked&&<div className="ufPayBtns">{canRequest?<button type="button" className="ufPayIcon" aria-label="Enviar pedido de pagamento" onClick={()=>onRequest(item)}><Mail size={17}/></button>:<span className="ufPayIcon ghost"/>}<button type="button" className="ufPayIcon yes" aria-label="Registar pagamento" onClick={()=>onEdit(row,{markPaid:true})}><Check size={18}/></button></div>}
    </article>;
   })}</div>;
  }
@@ -373,7 +374,7 @@ export default function PaymentsModule(){
  if(access==='none')return <section className="ufPayments"><h1>Pagamentos</h1><p>Este módulo ainda não está disponível para esta conta.</p></section>;
  if(!ready) return <PageLoader/>;
  const dialogs=<>
-  {dialog?.type==='payment'&&<PaymentForm row={dialog.row} students={students} month={month} onClose={()=>setDialog(null)} onSaved={saved}/>}
+  {dialog?.type==='payment'&&<PaymentForm row={dialog.row} markPaid={!!dialog.markPaid} students={students} month={month} onClose={()=>setDialog(null)} onSaved={saved}/>}
   {dialog?.type==='billing'&&<BillingForm students={students.filter(s=>s.active)} billing={records.billing} duos={records.duos||[]} onClose={()=>setDialog(null)} onSaved={saved}/>}
   {dialog?.type==='duos'&&<PaymentDuoManager duos={records.duos} students={students.filter(s=>s.active)} onClose={()=>setDialog(null)} onSaved={saved}/>}
   {dialog?.type==='joint'&&<SharedPaymentForm duo={dialog.duo} members={dialog.members} settlement={dialog.settlement} students={students} month={month} onClose={()=>setDialog(null)} onSaved={saved}/>}
@@ -399,7 +400,7 @@ export default function PaymentsModule(){
    <div className="ufPayMonthRow"><div className="ufPayMonth"><button type="button" aria-label="Mês anterior" onClick={()=>moveMonth(-1)}>‹</button><span>{monthLabel(month).replace(' de ',' ')}</span><button type="button" aria-label="Mês seguinte" onClick={()=>moveMonth(1)}>›</button></div>
     <span className="ufPayTotal">{tab==='paid'?money(paidMonth).replace(',00','')+' recebido':tab==='open'?money(sum(openRows)).replace(',00','')+' por receber':''}</span></div>
    {tab==='open'&&overdueAll>0&&<p className="ufPayOverdue">{money(overdueAll).replace(',00','')} em atraso no total (todos os meses)</p>}
-   <PaymentList compact rows={rows} duos={records.duos} settlements={records.settlements} students={students} manager={manager} filter={tab} search={search} month={month} onEdit={row=>setDialog({type:'payment',row})} onJoint={item=>setDialog({type:'joint',duo:item.duo,members:item.members,settlement:item.settlement})} onRequest={item=>setDialog({type:'request',item})} invoiceEnabled={invoiceEnabled} invoices={invoices} onInvoice={row=>setDialog({type:'invoice',row})}/>
+   <PaymentList compact rows={rows} duos={records.duos} settlements={records.settlements} students={students} manager={manager} filter={tab} search={search} month={month} onEdit={(row,opts={})=>setDialog({type:'payment',row,markPaid:!!opts.markPaid})} onJoint={item=>setDialog({type:'joint',duo:item.duo,members:item.members,settlement:item.settlement})} onRequest={item=>setDialog({type:'request',item})} invoiceEnabled={invoiceEnabled} invoices={invoices} onInvoice={row=>setDialog({type:'invoice',row})}/>
    {tab==='open'&&<p className="ufPayHint">✉ pedir pagamento por WhatsApp · ✓ registar pago</p>}
    <div className="ufPaymentHistory"><h2>Recebimentos · últimos 6 meses</h2><div>{history.map(h=><figure key={h.key}><span>{money(h.value)}</span><i style={{height:Math.max(2,h.value/max*80)+'px'}}/><figcaption>{h.label}</figcaption></figure>)}</div></div>
    {dialogs}
@@ -415,7 +416,7 @@ export default function PaymentsModule(){
    <div className="ufPaymentStats"><div><span>{manager?'Recebido neste mês':'Pago neste mês'}</span><strong>{money(sum(records.payments.filter(p=>p.status==='paid'&&p.paid_on.slice(0,7)===month)))}</strong><small>Pela data do pagamento</small></div><div><span>Por pagar · {monthLabel(month)}</span><strong>{money(sum(rows.filter(p=>p.status==='pending')))}</strong><small>Mensalidades e outros registos</small></div><div><span>Em atraso · total</span><strong>{money(sum(records.payments.filter(p=>paymentState(p)==='overdue')))}</strong><small>Todos os meses</small></div>{manager&&<div><span>Mensalidades ativas</span><strong>{records.billing.filter(b=>b.enabled).length}</strong><small>Alunos com valor definido</small></div>}</div>
    <div className="ufPaymentFilters" aria-label="Filtrar pagamentos">{Object.entries({all:'Todos',pending:'Pendentes',overdue:'Em atraso',paid:'Pagos',cancelled:'Anulados'}).map(([key,label])=><button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label}</button>)}</div>
    {manager&&<input className="ufPaymentSearch" type="search" placeholder="Pesquisar aluno" aria-label="Pesquisar aluno" value={search} onChange={e=>setSearch(e.target.value)}/>}
-   <PaymentList rows={rows} duos={records.duos} settlements={records.settlements} students={students} manager={manager} filter={filter} search={search} month={month} onEdit={row=>setDialog({type:'payment',row})} onJoint={item=>setDialog({type:'joint',duo:item.duo,members:item.members,settlement:item.settlement})} onRequest={item=>setDialog({type:'request',item})} invoiceEnabled={invoiceEnabled} invoices={invoices} onInvoice={row=>setDialog({type:'invoice',row})}/>
+   <PaymentList rows={rows} duos={records.duos} settlements={records.settlements} students={students} manager={manager} filter={filter} search={search} month={month} onEdit={(row,opts={})=>setDialog({type:'payment',row,markPaid:!!opts.markPaid})} onJoint={item=>setDialog({type:'joint',duo:item.duo,members:item.members,settlement:item.settlement})} onRequest={item=>setDialog({type:'request',item})} invoiceEnabled={invoiceEnabled} invoices={invoices} onInvoice={row=>setDialog({type:'invoice',row})}/>
    <div className="ufPaymentHistory"><h2>Recebimentos · últimos 6 meses</h2><div>{history.map(h=><figure key={h.key}><span>{money(h.value)}</span><i style={{height:Math.max(2,h.value/max*80)+'px'}}/><figcaption>{h.label}</figcaption></figure>)}</div></div>
   </>}
   {dialogs}
