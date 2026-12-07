@@ -190,3 +190,11 @@ button.tdxChip { cursor: pointer; }
 .tdxSplitAvatar i { position: absolute; font-style: normal; font-weight: 750; font-size: 11px; line-height: 1; }
 .tdxSplitAvatar i:first-child { left: 22%; top: 20%; color: #fde047; }
 .tdxSplitAvatar i:last-child { right: 22%; bottom: 20%; color: #e4e4e7; }
+
+/* Semana: sessões marcadas + horas de trabalho previstas, lado a lado */
+.tdxKpis .tdxWeekKpi > span { order: 1; }
+.tdxKpis .tdxWeekKpi > div { order: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.tdxKpis .tdxWeekKpi p { margin: 0; display: flex; flex-direction: column; min-width: 0; }
+.tdxKpis .tdxWeekKpi p + p { padding-left: 10px; border-left: 1px solid rgba(255,255,255,.1); }
+.tdxKpis .tdxWeekKpi p b { margin-top: 0; }
+.tdxKpis .tdxWeekKpi p em { margin-top: 4px; }

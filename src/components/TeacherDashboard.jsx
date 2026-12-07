@@ -63,6 +63,7 @@ export default function TeacherDashboard({onNavigate}){
   ...highlights.celebrations.map(item=>({...item,icon:item.id.startsWith('birthday')?Cake:TrendingUp})),
  ];
  const time=s=>localDateTime(s.starts_at).slice(11);
+ const hoursLabel=min=>{const h=Math.floor(min/60),m=min%60;return m?h+'h'+String(m).padStart(2,'0'):h+'h';};
  function rowAction({session,row}){
   if(started(session)){
    if(row.status==='booked')return <div className="tdxQuick"><button type="button" className="isYes" aria-label="Marcar presente" onClick={()=>setDialog({type:'attendance',row,initialStatus:'present'})}><Check size={15}/></button><button type="button" aria-label="Marcar falta" onClick={()=>setDialog({type:'attendance',row,initialStatus:'absent'})}><X size={15}/></button></div>;
@@ -80,7 +81,7 @@ export default function TeacherDashboard({onNavigate}){
   {notice&&<p className="tdNotice" role="status">{notice}</p>}
   <div className="tdxKpis">
    <button type="button" onClick={()=>open('agenda')}><b>{metric(model.enabled?summary.today.length:'—')}</b><span>Hoje</span><em className={pending.length?'isWarn':''}>{!model.enabled?'Em testes':pending.length?pending.length+' por registar':next?'Próxima '+time(next):'Agenda do dia'}</em></button>
-   <button type="button" onClick={()=>open('agenda')}><b>{metric(model.enabled?summary.week:'—')}</b><span>Semana</span><em>marcadas</em></button>
+   <button type="button" className="tdxWeekKpi" onClick={()=>open('agenda')}><span>Semana</span><div><p><b>{metric(model.enabled?summary.week:'—')}</b><em>sessões</em></p><p><b>{metric(model.enabled?hoursLabel(summary.weekMinutes):'—')}</b><em>de trabalho</em></p></div></button>
    <button type="button" onClick={()=>open('payments')}><b>{metric(model.enabled?money(summary.received).replace(',00',''):'—')}</b><span>Recebido</span><em className={summary.outstanding?'isWarn':''}>{model.enabled?(summary.outstanding?money(summary.outstanding).replace(',00','')+' a receber':'tudo recebido'):'Em testes'}</em></button>
    <button type="button" onClick={()=>open('students')}><b>{active.length}</b><span>Alunos</span><em>ativos</em></button>
   </div>

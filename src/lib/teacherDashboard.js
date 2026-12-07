@@ -30,6 +30,7 @@ export function dashboardSummary(model,day){
  const date=s=>localDateTime(s.starts_at).slice(0,10),week=monday(day);
  const months=Array.from({length:6},(_,i)=>{const d=new Date(day.slice(0,7)+'-01T12:00:00Z');d.setUTCMonth(d.getUTCMonth()-5+i);const key=d.toISOString().slice(0,7);return {key,label:d.toLocaleDateString('pt-PT',{month:'short',timeZone:'UTC'}),value:model.payments.filter(p=>p.status==='paid'&&p.paid_on?.slice(0,7)===key).reduce((n,p)=>n+p.amount_cents,0)};});
  return {members,sessions,today:sessions.filter(s=>date(s)===day),week:sessions.filter(s=>date(s)>=week&&date(s)<addDays(week,7)).length,
+ weekMinutes:sessions.filter(s=>date(s)>=week&&date(s)<addDays(week,7)).reduce((n,s)=>n+(Number(s.duration)||0),0),
  upcoming:sessions.filter(s=>date(s)>day&&date(s)<=addDays(day,7)),
  received:months[5].value,outstanding:model.payments.filter(p=>p.status==='pending'&&p.due_on?.slice(0,7)===day.slice(0,7)).reduce((n,p)=>n+p.amount_cents,0),months};
 }
