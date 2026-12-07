@@ -55,7 +55,7 @@ export default function TeacherDashboard({onNavigate}){
  const [joinPending,setJoinPending]=useState([]);
  useEffect(()=>{let live=true;pendingJoinRequests().then(r=>live&&setJoinPending(r)).catch(()=>{});return()=>{live=false};},[revision]);
  const attention=[
-  ...(joinPending.length?[{id:'join-requests',icon:UserPlus,tone:'yellow',title:joinPending.length===1?'1 pedido de novo aluno':joinPending.length+' pedidos de novos alunos',detail:joinPending.map(r=>r.full_name).join(', '),page:'students'}]:[]),
+  ...(joinPending.length?[{id:'join-requests',icon:UserPlus,tone:'yellow',title:joinPending.length===1?'1 pedido de novo aluno':joinPending.length+' pedidos de novos alunos',detail:joinPending.map(r=>r.full_name).join(', '),page:'students',href:'/alunos?separador=pedidos'}]:[]),
   ...(pending.length?[{id:'pending-attendance',icon:ClipboardCheck,tone:'red',title:pending.length===1?'1 presença por registar':pending.length+' presenças por registar',detail:'Sessões de hoje: '+[...new Set(pending.map(x=>localDateTime(x.session.starts_at).slice(11)))].join(', '),page:'agenda'}]:[]),
   ...highlights.alerts.map(item=>({...item,icon:AlertCircle,title:item.title+(item.amount!=null?' · '+money(item.amount)+' em atraso':'')})),
   ...highlights.celebrations.map(item=>({...item,icon:item.id.startsWith('birthday')?Cake:TrendingUp})),
@@ -112,7 +112,7 @@ export default function TeacherDashboard({onNavigate}){
     <header><h2>Precisa de atenção</h2></header>
     {!loading&&attention.length?<div className="tdxAlerts">{attention.map(item=>{const Icon=item.icon;return <article key={item.id} className="tdxAlert">
      <span className={'tdxIcon '+item.tone}><Icon size={16}/></span>
-     <button type="button" onClick={()=>open(item.page,item.student)}><b>{item.title}</b><small>{item.detail}</small></button>
+     <button type="button" onClick={()=>item.href?navigate(item.href):open(item.page,item.student)}><b>{item.title}</b><small>{item.detail}</small></button>
      {item.student?<Contact student={item.student}/>:<ChevronRight size={16} className="tdxGo"/>}
     </article>;})}</div>
     :<p className="tdxEmpty">{loading?'A verificar assuntos pendentes…':error?'Os alertas não puderam ser atualizados.':'Tudo em dia. Sem assuntos pendentes neste momento.'}</p>}
