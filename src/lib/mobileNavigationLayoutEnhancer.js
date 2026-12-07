@@ -64,6 +64,18 @@ function syncActiveState(bottomNav, sourceButtons) {
   }
 }
 
+function bindOutsideClose() {
+  if (document.documentElement.dataset.mobileNavOutsideCloseBound) return;
+  document.addEventListener('click', (event) => {
+    const openPanel = document.querySelector('.mobileNavOverflowPanel.open');
+    if (!openPanel) return;
+    if (openPanel.contains(event.target) || event.target.closest('.mobileMoreMenuButton')) return;
+    openPanel.classList.remove('open');
+    document.querySelector('.mobileMoreMenuButton')?.setAttribute('aria-expanded', 'false');
+  });
+  document.documentElement.dataset.mobileNavOutsideCloseBound = 'true';
+}
+
 function rebuildMobileNavigation() {
   if (typeof window === 'undefined' || window.innerWidth > 760) return;
 
@@ -72,16 +84,33 @@ function rebuildMobileNavigation() {
   const sourceButtons = getSidebarButtons();
   if (!bottomNav || !mobileLogo || !sourceButtons.length) return;
 
-  const dashboardButton = sourceButtons.find((button) => ['dashboard', 'início'].includes(normalizeLabel(button.textContent)));
+  const dashboardButton = sourceButtons.find((button) => ['dashboard', 'início', 'hoje'].includes(normalizeLabel(button.textContent)));
   const profileButton = sourceButtons.find((button) => ['o meu perfil', 'perfil'].includes(normalizeLabel(button.textContent)));
 
-  mobileLogo.style.setProperty('cursor', 'pointer');
-  mobileLogo.setAttribute('role', 'button');
-  mobileLogo.setAttribute('tabindex', '0');
-  mobileLogo.setAttribute('aria-label', 'Abrir Dashboard');
+  const available = sourceButtons.filter((button) => {
+    const label = normalizeLabel(button.textContent);
+    return !['dashboard', 'início', 'hoje', 'o meu perfil', 'perfil'].includes(label);
+  });
 
+  const labels = available.map((button) => normalizeLabel(button.textContent));
+  const isProfessional = labels.includes('alunos');
+  if (isProfessional && dashboardButton) available.unshift(dashboardButton);
+  // Logótipo: atalho para o Dashboard só na vista de professor/administrador.
+  // No aluno o "Hoje" está na barra de baixo e o logótipo não é clicável.
+  mobileLogo.dataset.ufLogoShortcut = isProfessional ? 'on' : 'off';
+  if (isProfessional) {
+    mobileLogo.style.setProperty('cursor', 'pointer');
+    mobileLogo.setAttribute('role', 'button');
+    mobileLogo.setAttribute('tabindex', '0');
+    mobileLogo.setAttribute('aria-label', 'Abrir Dashboard');
+  } else {
+    mobileLogo.style.removeProperty('cursor');
+    mobileLogo.removeAttribute('role');
+    mobileLogo.removeAttribute('tabindex');
+    mobileLogo.removeAttribute('aria-label');
+  }
   if (!mobileLogo.dataset.mobileDashboardShortcutBound) {
-    const goDashboard = () => dashboardButton?.click();
+    const goDashboard = () => { if (mobileLogo.dataset.ufLogoShortcut === 'on') dashboardButton?.click(); };
     mobileLogo.addEventListener('click', goDashboard);
     mobileLogo.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
@@ -92,38 +121,39 @@ function rebuildMobileNavigation() {
     mobileLogo.dataset.mobileDashboardShortcutBound = 'true';
   }
 
-  const available = sourceButtons.filter((button) => {
-    const label = normalizeLabel(button.textContent);
-    return !['dashboard', 'início', 'o meu perfil', 'perfil'].includes(label);
-  });
-
-  const labels = available.map((button) => normalizeLabel(button.textContent));
-  const isProfessional = labels.includes('alunos');
-  if (isProfessional && dashboardButton) available.unshift(dashboardButton);
-
   // O botão do avatar abre agora o menu da conta (React); já não é redirecionado para o perfil.
 
   const assessmentMenuOnly = !isProfessional && document.querySelector('.appShell')?.dataset.assessmentPreference === 'declined';
   const primaryAvailable = assessmentMenuOnly ? available.filter(button => normalizeLabel(button.textContent) !== 'avaliações') : available;
 
-  if (!isProfessional && !assessmentMenuOnly && available.length <= 5) {
-    document.querySelector('.mobileNavOverflowPanel')?.remove();
-    const studentPrimaryOrder = ['treino', 'avaliações', 'nutrição', 'desafios', 'atividades'];
-    const studentSources = studentPrimaryOrder
-      .map((label) => available.find((button) => normalizeLabel(button.textContent) === label))
-      .filter(Boolean);
-
-    available.forEach((button) => {
-      if (studentSources.length >= 5) return;
-      if (!studentSources.includes(button)) studentSources.push(button);
-    });
-
-    const layoutKey = `student::${studentSources.map((button) => normalizeLabel(button.textContent)).join('|')}`;
+  if (!isProfessional) {
+    // Aluno: "Hoje" primeiro; até 5 botões ficam todos, distribuídos por igual;
+    // com mais, ficam 4 + "Menu" no fim com o resto.
+    const order = ['treino', 'avaliações', 'nutrição', 'desafios', 'atividades', 'agenda', 'pagamentos'];
+    const ordered = order.map((label) => available.find((button) => normalizeLabel(button.textContent) === label)).filter(Boolean);
+    available.forEach((button) => { if (!ordered.includes(button)) ordered.push(button); });
+    const forcedOverflow = assessmentMenuOnly ? ordered.filter((button) => normalizeLabel(button.textContent) === 'avaliações') : [];
+    const candidates = [dashboardButton, ...ordered.filter((button) => !forcedOverflow.includes(button))].filter(Boolean);
+    const needsMenu = forcedOverflow.length > 0 || candidates.length > 5;
+    const primary = needsMenu ? candidates.slice(0, 4) : candidates;
+    const overflow = needsMenu ? [...candidates.slice(4), ...forcedOverflow] : [];
+    const layoutKey = `student::${primary.map((button) => normalizeLabel(button.textContent)).join('|')}::${overflow.map((button) => normalizeLabel(button.textContent)).join('|')}`;
     if (bottomNav.dataset.mobileNavLayout !== layoutKey) {
+      document.querySelector('.mobileNavOverflowPanel')?.remove();
+      let panel = null;
+      const closePanel = () => { if (!panel) return; panel.classList.remove('open'); bottomNav.querySelector('.mobileMoreMenuButton')?.setAttribute('aria-expanded', 'false'); };
+      const togglePanel = (menuButton) => { if (!panel) return; const willOpen = !panel.classList.contains('open'); panel.classList.toggle('open', willOpen); menuButton.setAttribute('aria-expanded', willOpen ? 'true' : 'false'); };
       const fragment = document.createDocumentFragment();
-      studentSources.slice(0, 5).forEach((sourceButton) => fragment.appendChild(cloneNavButton(sourceButton)));
+      primary.forEach((sourceButton) => fragment.appendChild(cloneNavButton(sourceButton)));
+      if (needsMenu) fragment.appendChild(createMenuButton(togglePanel));
       bottomNav.replaceChildren(fragment);
+      bottomNav.style.gridTemplateColumns = `repeat(${primary.length + (needsMenu ? 1 : 0)}, minmax(0, 1fr))`;
       bottomNav.dataset.mobileNavLayout = layoutKey;
+      if (needsMenu) {
+        panel = createOverflowPanel(overflow, closePanel);
+        document.body.appendChild(panel);
+        bindOutsideClose();
+      }
     }
     syncActiveState(bottomNav, sourceButtons);
     return;
@@ -172,21 +202,13 @@ function rebuildMobileNavigation() {
   fragment.appendChild(createMenuButton(togglePanel));
   primarySources.slice(2, 4).forEach((sourceButton) => fragment.appendChild(cloneNavButton(sourceButton)));
   bottomNav.replaceChildren(fragment);
+  bottomNav.style.removeProperty('grid-template-columns');
   bottomNav.dataset.mobileNavLayout = layoutKey;
 
   panel = createOverflowPanel(overflowSources, closePanel);
   document.body.appendChild(panel);
 
-  if (!document.documentElement.dataset.mobileNavOutsideCloseBound) {
-    document.addEventListener('click', (event) => {
-      const openPanel = document.querySelector('.mobileNavOverflowPanel.open');
-      if (!openPanel) return;
-      if (openPanel.contains(event.target) || event.target.closest('.mobileMoreMenuButton')) return;
-      openPanel.classList.remove('open');
-      document.querySelector('.mobileMoreMenuButton')?.setAttribute('aria-expanded', 'false');
-    });
-    document.documentElement.dataset.mobileNavOutsideCloseBound = 'true';
-  }
+  bindOutsideClose();
 
   syncActiveState(bottomNav, sourceButtons);
 }
