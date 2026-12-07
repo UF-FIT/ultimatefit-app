@@ -50,7 +50,35 @@ function PaymentForm({row,students,month,onClose,onSaved}){
  </form></PaymentDialog>;
 }
 
-function BillingForm({students,billing,onClose,onSaved}){
+const monthShort=iso=>{if(!iso)return '';const [y,m]=iso.slice(0,7).split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('pt-PT',{month:'short',year:'numeric'}).replace('.','');};
+
+// Suspensão da mensalidade (ex.: férias): anula os pendentes desses meses e retoma sozinha a seguir.
+function BillingSuspension({existing,student,partner,partnerBilled,onSaved}){
+ const [open,setOpen]=useState(false),[from,setFrom]=useState(today().slice(0,7)),[until,setUntil]=useState(today().slice(0,7)),[reason,setReason]=useState('Férias'),[both,setBoth]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ useEffect(()=>{setOpen(false);setError('');setFrom(today().slice(0,7));setUntil(today().slice(0,7));setReason('Férias');setBoth(true);},[student?.id]);
+ if(!existing)return null;
+ const paused=!!existing.paused_from;
+ async function suspend(){if(busy)return;if(until<from){setError('O último mês não pode ser anterior ao primeiro.');return;}setBusy(true);setError('');try{
+  const ids=[student.id,...(both&&partner&&partnerBilled?[partner.id]:[])];let total=0;
+  for(const id of ids)total+=Number(await paymentRpc('payment_suspend_billing',{p_student:id,p_from:from+'-01',p_until:until+'-01',p_reason:reason}))||0;
+  const who=ids.length>1?`${student.name.split(' ')[0]} e ${partner.name.split(' ')[0]}`:student.name;
+  onSaved(`Mensalidade de ${who} suspensa de ${monthShort(from)} a ${monthShort(until)}.${total?` ${total} pagamento${total>1?'s':''} pendente${total>1?'s':''} anulado${total>1?'s':''}.`:''} Retoma automaticamente a seguir.`);
+ }catch(err){setError(err.message);}finally{setBusy(false);}}
+ async function resume(){if(busy)return;setBusy(true);setError('');try{await paymentRpc('payment_resume_billing',{p_student:student.id});onSaved(`Suspensão de ${student.name} terminada. As mensalidades voltam a ser geradas a partir do próximo mês.`);}catch(err){setError(err.message);}finally{setBusy(false);}}
+ return <div className="ufBillingPause">
+  <strong>Suspensão</strong>
+  {paused?<><p>Suspensa de <b>{monthShort(existing.paused_from)}</b> a <b>{monthShort(existing.paused_until)}</b>{existing.pause_reason?` · ${existing.pause_reason}`:''}. Retoma sozinha no mês seguinte.</p><button type="button" disabled={busy} onClick={resume}>{busy?'A guardar…':'Terminar suspensão já'}</button></>
+  :!open?<><p>Para férias ou pausas: os meses escolhidos não têm mensalidade e a cobrança retoma sozinha.</p><button type="button" onClick={()=>setOpen(true)}>Suspender meses…</button></>
+  :<><div className="ufBillingPauseFields"><label>De<MonthInput value={from} onChange={setFrom}/></label><label>Até<MonthInput value={until} onChange={setUntil}/></label></div>
+   <label>Motivo<input value={reason} maxLength={80} onChange={e=>setReason(e.target.value)} placeholder="Ex.: Férias"/></label>
+   {partner&&partnerBilled&&<label className="ufPaymentCheck"><input type="checkbox" checked={both} onChange={e=>setBoth(e.target.checked)}/> Suspender também {partner.name} (duo)</label>}
+   <p>As mensalidades pendentes destes meses ficam anuladas com o motivo indicado.</p>
+   <div className="ufBillingPauseActions"><button type="button" disabled={busy} onClick={()=>setOpen(false)}>Cancelar</button><button type="button" className="primary" disabled={busy} onClick={suspend}>{busy?'A suspender…':'Suspender'}</button></div></>}
+  {error&&<p role="alert" className="ufPaymentError">{error}</p>}
+ </div>;
+}
+
+function BillingForm({students,billing,duos=[],onClose,onSaved}){
  const [studentId,setStudentId]=useState(students[0]?.id||'');
  const [form,setForm]=useState({amount:'',day:'1',starts:today().slice(0,7),enabled:true});
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -63,7 +91,9 @@ function BillingForm({students,billing,onClose,onSaved}){
  <label>Dia limite<input required type="number" min="1" max="31" value={form.day} onChange={e=>set('day',e.target.value)}/></label>
  <label>Primeiro mês<MonthInput value={form.starts} onChange={value=>set('starts',value)}/></label>
  <label className="ufPaymentCheck"><input type="checkbox" checked={form.enabled} onChange={e=>set('enabled',e.target.checked)}/> Gerar mensalidades para este aluno</label>
- <p>Nos meses mais curtos, é usado o último dia. Esta definição só se aplica a novos registos.</p></div>
+ <p>Nos meses mais curtos, é usado o último dia. Esta definição só se aplica a novos registos.</p>
+ {(()=>{const existing=billing.find(b=>b.student_id===studentId);const student=students.find(x=>x.id===studentId);const duo=duos.find(d=>d.active&&(d.member_a_id===studentId||d.member_b_id===studentId));const partnerId=duo?(duo.member_a_id===studentId?duo.member_b_id:duo.member_a_id):null;const partner=students.find(x=>x.id===partnerId);return <BillingSuspension existing={existing} student={student} partner={partner} partnerBilled={!!billing.find(b=>b.student_id===partnerId)} onSaved={onSaved}/>;})()}
+ </div>
  {error&&<p role="alert" className="ufPaymentError">{error}</p>}<footer><button type="button" disabled={busy} onClick={onClose}>Cancelar</button><button className="primary" disabled={busy||!studentId}>{busy?'A guardar…':'Guardar'}</button></footer></form></PaymentDialog>;
 }
 
@@ -344,7 +374,7 @@ export default function PaymentsModule(){
  if(!ready) return <PageLoader/>;
  const dialogs=<>
   {dialog?.type==='payment'&&<PaymentForm row={dialog.row} students={students} month={month} onClose={()=>setDialog(null)} onSaved={saved}/>}
-  {dialog?.type==='billing'&&<BillingForm students={students.filter(s=>s.active)} billing={records.billing} onClose={()=>setDialog(null)} onSaved={saved}/>}
+  {dialog?.type==='billing'&&<BillingForm students={students.filter(s=>s.active)} billing={records.billing} duos={records.duos||[]} onClose={()=>setDialog(null)} onSaved={saved}/>}
   {dialog?.type==='duos'&&<PaymentDuoManager duos={records.duos} students={students.filter(s=>s.active)} onClose={()=>setDialog(null)} onSaved={saved}/>}
   {dialog?.type==='joint'&&<SharedPaymentForm duo={dialog.duo} members={dialog.members} settlement={dialog.settlement} students={students} month={month} onClose={()=>setDialog(null)} onSaved={saved}/>}
   {dialog?.type==='invoice'&&(()=>{const s=students.find(x=>x.id===dialog.row.student_id)||{};const row=dialog.row;return <InvoiceDialog source="pt" paymentId={row.id} invoice={invoices.get(row.id)}
