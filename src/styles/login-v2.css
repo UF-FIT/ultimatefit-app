@@ -43,7 +43,8 @@
 /* Adesão por código de PT */
 .ufJoinHero{height:34vh;height:34dvh;min-height:220px}
 .ufJoinHero .ufLoginClaim{bottom:56px;font-size:clamp(40px,11vw,56px)}
-.ufJoinRow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ufJoinRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.ufLogin .ufJoinRow .ufLoginField{min-width:0;padding:0 16px}
 .ufLogin .ufJoinDate span{flex:none;font-size:15px;color:rgba(255,255,255,.4)}
 .ufLogin .ufJoinDate input{text-align:right;color-scheme:dark;-webkit-appearance:none;appearance:none}
 .ufJoinHp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
