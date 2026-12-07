@@ -93,3 +93,18 @@
 .ufStudentNotesCard article b{font-size:13.5px}
 .ufStudentNotesCard article small{color:#71717a;font-size:12px}
 .ufStudentNotesCard article p{margin:4px 0 0;font-size:13.5px;color:#d4d4d8}
+
+/* Aviso ao sair do modo treinador com treino em aberto */
+.ufExitGuard{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+@media (min-width:761px){.ufExitGuard{align-items:center}}
+.ufExitGuardBox{width:100%;max-width:420px;background:#111;border:1px solid #262626;border-radius:24px;padding:22px 18px 16px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.ufExitGuardIcon{align-self:center;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(250,204,21,.14);color:#facc15}
+.ufExitGuardBox h2{margin:2px 0 0;font:800 19px Montserrat,sans-serif;color:#fff;text-transform:none;letter-spacing:0}
+.ufExitGuardBox p{margin:0 0 6px;font-size:14px;line-height:1.5;color:#c4c4c8}
+.ufExitGuardBox p b{color:#fff}
+.ufExitGuardError{color:#f87171 !important}
+.ufExitGuardBox button{height:50px;border-radius:999px !important;font:800 14px Montserrat,sans-serif;cursor:pointer;width:100%}
+.ufExitGuardPrimary{background:#facc15;color:#0a0a0a;border:0}
+.ufExitGuardDanger{background:rgba(248,113,113,.1);color:#f87171;border:1px solid rgba(248,113,113,.4)}
+.ufExitGuardGhost{background:none;color:#a1a1aa;border:0}
+.ufExitGuardBox button:disabled{opacity:.6}
