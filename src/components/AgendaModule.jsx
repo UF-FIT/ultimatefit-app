@@ -6,6 +6,7 @@ import {cents,fetchPayments,money,paymentRpc,today} from '../lib/payments';
 import {addDays,agendaRpc,attendanceLabels,attendanceView,pastDateWarning,savedSessionMessage,localDateTime,monday,sessionKinds,shortDate} from '../lib/agenda';
 import '../styles/payments.css';
 import '../styles/agenda.css';
+import {supabase} from '../lib/supabase';
 
 function Dialog({title,onClose,children}){const ref=useRef(null);useEffect(()=>{const el=ref.current;el.showModal();return()=>el.close();},[]);return createPortal(<dialog ref={ref} className="ufPaymentDialog ufAgendaDialog" aria-labelledby="agenda-dialog-title" onCancel={e=>{e.preventDefault();onClose();}}><header><h2 id="agenda-dialog-title">{title}</h2><button aria-label="Fechar" type="button" onClick={onClose}>×</button></header>{children}</dialog>,document.body);}
 function FormDialog({title,onClose,onSave,children,button='Guardar'}){
@@ -13,7 +14,10 @@ function FormDialog({title,onClose,onSave,children,button='Guardar'}){
  async function submit(e){e.preventDefault();if(busy)return;setBusy(true);setError('');try{await onSave();}catch(err){setError(err.message);}finally{setBusy(false);}}
  return <Dialog title={title} onClose={()=>!busy&&onClose()}><form onSubmit={submit}><div className="ufPaymentFields">{children}</div>{error&&<p role="alert" className="ufPaymentError">{error}</p>}<footer><button type="button" disabled={busy} onClick={onClose}>Cancelar</button><button className="primary" disabled={busy}>{busy?'A guardar…':button}</button></footer></form></Dialog>;
 }
-function PackSelect({packs,studentId,value,onChange,duration}){const available=packs.filter(p=>p.id===value||((p.student_id===studentId||p.partner_student_id===studentId)&&(!p.duration_minutes||!duration||Number(p.duration_minutes)===Number(duration))));return <select aria-label="Pack associado" value={value||''} onChange={e=>onChange(e.target.value)}><option value="">Sem pack · mensalidade / sessão avulsa</option>{available.map(p=>{const left=p.total-p.used,full=left<=0&&p.id!==value;return <option key={p.id} value={p.id} disabled={full}>{p.title}{p.partner_name?' · Duo com '+p.partner_name:''} · {full?'esgotado ('+p.used+' de '+p.total+' usadas)':left+' de '+p.total+' disponíveis'}</option>;})}</select>;}
+function packsFor(packs,studentId,duration,value){return packs.filter(p=>p.id===value||((p.student_id===studentId||p.partner_student_id===studentId)&&(!p.duration_minutes||!duration||Number(p.duration_minutes)===Number(duration))));}
+// O aluno tem mensalidade definida (Pagamentos › Mensalidades definidas)?
+function useMonthly(studentId){const [monthly,setMonthly]=useState(null);useEffect(()=>{let on=true;setMonthly(null);if(!studentId)return;supabase.from('student_billing').select('id').eq('student_id',studentId).eq('enabled',true).limit(1).then(({data})=>{if(on)setMonthly(!!data?.length);},()=>{if(on)setMonthly(false);});return()=>{on=false;};},[studentId]);return monthly;}
+function PackSelect({packs,studentId,value,onChange,duration,monthly}){const available=packsFor(packs,studentId,duration,value);return <select aria-label="Pack associado" value={value||''} onChange={e=>onChange(e.target.value)}><option value="">{monthly===true?'Mensalidade':'Sem pack · mensalidade / sessão avulsa'}</option>{available.map(p=>{const left=p.total-p.used,full=left<=0&&p.id!==value;return <option key={p.id} value={p.id} disabled={full}>{p.title}{p.partner_name?' · Duo com '+p.partner_name:''} · {full?'esgotado ('+p.used+' de '+p.total+' usadas)':left+' de '+p.total+' disponíveis'}</option>;})}</select>;}
 function hasSessionOverlap(form,sessions,attendance){
  const startValue=form?.starts_local||'';
  const duration=Number(form?.duration);
@@ -80,9 +84,11 @@ export function AttendanceForm({row,name,packs,duration,onClose,onSaved,initialS
  const [status,setStatus]=useState(initialStatus||row.status),[pack,setPack]=useState(row.pack_id||''),[decision,setDecision]=useState(!initialStatus&&['absent','cancelled'].includes(row.status)?String(row.deduct):'');
  const needsDecision=!!pack&&['absent','cancelled'].includes(status);
  async function save(){if(needsDecision&&!decision)throw Error('Escolhe se esta sessão conta como utilizada no pack.');await agendaRpc('pt_mark_attendance',{p_session:row.session_id,p_student:row.student_id,p_status:status,p_deduct:pack?(decision===''?null:decision==='true'):false,p_pack:pack||null,p_version:row.version});onSaved(pack||row.pack_id?'Presença e sessões disponíveis do pack atualizadas.':'Presença atualizada.');}
- const message=status==='booked'?(row.deduct?'A sessão anteriormente utilizada voltará a ficar disponível no pack.':'Esta sessão fica por registar, sem utilizar sessões de um pack.'):!pack?'Este registo não utiliza sessões de packs nem altera pagamentos.':status==='present'?'Esta sessão contará como utilizada no pack selecionado.':'A sessão só contará como utilizada no pack se escolheres essa opção.';
+ const monthly=useMonthly(row.student_id),hasPacks=packsFor(packs,row.student_id,duration,pack).length>0;
+ const message=status==='booked'?(row.deduct?'A sessão anteriormente utilizada voltará a ficar disponível no pack.':'Esta sessão fica por registar, sem utilizar sessões de um pack.'):!pack?(monthly?'Aluno com mensalidade: esta presença não usa sessões de packs nem altera pagamentos.':'Este registo não utiliza sessões de packs nem altera pagamentos.'):status==='present'?'Esta sessão contará como utilizada no pack selecionado.':'A sessão só contará como utilizada no pack se escolheres essa opção.';
  return <FormDialog title={name} onClose={onClose} onSave={save}><label>Presença<select aria-label="Estado da presença" value={status} onChange={e=>{setStatus(e.target.value);setDecision('');}}>{Object.entries(attendanceLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
- <label>Pack<PackSelect packs={packs} studentId={row.student_id} duration={duration} value={pack} onChange={value=>{setPack(value);setDecision('');}}/></label>
+ {hasPacks?<label>{monthly?'Pagamento':'Pack'}<PackSelect packs={packs} studentId={row.student_id} duration={duration} monthly={monthly} value={pack} onChange={value=>{setPack(value);setDecision('');}}/></label>
+ :monthly===true?<div className="ufAttendPay"><span>Pagamento</span><b>Mensalidade</b></div>:null}
  {needsDecision&&<label>Contabilizar como sessão utilizada?<select required aria-label="Utilização de sessão do pack" value={decision} onChange={e=>setDecision(e.target.value)}><option value="">Selecionar</option><option value="false">Não utilizar sessão do pack</option><option value="true">Contabilizar 1 sessão utilizada</option></select></label>}
  <p>{message}</p>
  </FormDialog>;
