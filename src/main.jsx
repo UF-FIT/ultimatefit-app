@@ -39,7 +39,7 @@ import './styles/mobile-sections-scale.css';
 import './styles/brand-site-alignment.css';
 import './styles/rounded-style.css';
 import './styles/page-loading.css';
-import './styles/student-bottom-nav.css';
+import './styles/bottom-nav-capsule.css';
 import './lib/studentDirectoryCardEnhancer';
 import { startDashboardAttentionEnhancer } from './lib/dashboardAttentionEnhancer';
 import { startTrainingVolumeEnhancer } from './lib/trainingVolumeEnhancer';
