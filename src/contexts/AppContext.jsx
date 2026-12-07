@@ -7,7 +7,7 @@ import {seedUsers} from '../data/seed';
 import {fetchStudents} from '../lib/students';
 import {fetchAssessments} from '../lib/assessments';
 import {attachAlternativeExercises,fetchExercises,fetchWorkoutPlans,fetchMuscleGroups,fetchWorkoutBlockTypes,fetchWorkoutCompletions} from '../lib/training';
-import {fetchActivities,fetchNotices} from '../lib/community';
+import {fetchNotices} from '../lib/community';
 import {fetchNutritionDocuments,fetchNutritionConsultationRequests} from '../lib/nutrition';
 import {installViewAsGuard,onViewAsChange,readStoredViewAs,setViewAs as storeViewAs} from '../lib/viewAs';
 import {supabase} from '../lib/supabase';
@@ -112,7 +112,7 @@ export function AppProvider({children}){
  async function refreshCommunity(){
   if(!profile){setData(d=>({...d,notices:[],activities:[],activityRegistrations:[]}));setCommunityLoading(false);return {notices:[],activities:[],registrations:[]}}
   setCommunityLoading(true);setCommunityError('');
-  try{const [notices,activityData]=await Promise.all([fetchNotices(),fetchActivities()]);setData(d=>({...d,notices,activities:activityData.activities,activityRegistrations:activityData.registrations}));return {notices,activities:activityData.activities,registrations:activityData.registrations};}
+  try{const [notices,activityData]=await Promise.all([fetchNotices(),Promise.resolve({activities:[],registrations:[]})])/* Atividades retiradas da app: já não se carregam */;setData(d=>({...d,notices,activities:activityData.activities,activityRegistrations:activityData.registrations}));return {notices,activities:activityData.activities,registrations:activityData.registrations};}
   catch(error){setCommunityError(error.message||'Não foi possível carregar avisos e atividades.');return {notices:[],activities:[],registrations:[]}}
   finally{setCommunityLoading(false)}
  }

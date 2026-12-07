@@ -130,10 +130,7 @@ function canonicalEntryPath(host, pathname) {
     if (!cleanPath || cleanPath === '/desafios') return '/desafios';
     return cleanPath.startsWith('/desafios') ? cleanPath : `/desafios${cleanPath}`;
   }
-  if (host === 'atividades.ultimatefit.pt') {
-    if (!cleanPath || cleanPath === '/atividades') return '/atividades';
-    return cleanPath.startsWith('/atividades') ? cleanPath : `/atividades${cleanPath}`;
-  }
+  if (host === 'atividades.ultimatefit.pt') return '/'; // secção Atividades retirada da app
   return null;
 }
 
