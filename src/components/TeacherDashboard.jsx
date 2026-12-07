@@ -46,6 +46,7 @@ export default function TeacherDashboard({onNavigate}){
  const now=new Date();
  const started=session=>new Date(session.starts_at)<=now;
  const todayRows=summary.today.flatMap(session=>(summary.members.get(session.id)||[]).filter(row=>row.status!=='cancelled'||started(session)).map(row=>({session,row,student:studentById.get(row.student_id)})));
+ const todaySlots=summary.today.map(session=>({session,rows:todayRows.filter(x=>x.session.id===session.id)})).filter(x=>x.rows.length);
  const pending=todayRows.filter(x=>started(x.session)&&x.row.status==='booked');
  const nextNames=next?(summary.members.get(next.id)||[]).filter(a=>a.status!=='cancelled').map(a=>studentById.get(a.student_id)?.name||'Aluno'):[];
  const firstName=(currentUser.name||'Professor').split(' ')[0];
@@ -83,11 +84,15 @@ export default function TeacherDashboard({onNavigate}){
     <header><h2>Hoje{model.enabled&&summary.today.length?' · '+summary.today.length+(summary.today.length===1?' sessão':' sessões'):''}</h2>{model.enabled&&<button type="button" onClick={()=>open('agenda')}>Abrir agenda <ChevronRight size={14}/></button>}</header>
     {!model.enabled?<p className="tdxEmpty">A agenda está em testes e ainda não está disponível para esta conta.</p>
      :!todayRows.length?<div className="tdxEmpty">Sem sessões marcadas para hoje.<button type="button" className="primary" onClick={()=>setDialog({type:'session'})}><Plus size={15}/>Marcar sessão</button></div>
-     :<div className="tdxList">{todayRows.map(x=><div key={x.session.id+x.row.student_id} className={'tdxSlot'+(started(x.session)&&x.row.status==='booked'?' isPending':'')}>
-       <div className="tdxTime"><b>{time(x.session)}</b><small>{(summary.members.get(x.session.id)||[]).length>1?'Duo':sessionKinds[x.session.kind]?.replace('Sessão ','')}</small></div>
-       <button type="button" className="tdxWho" onClick={()=>x.student&&open('students',x.student)}><Avatar student={x.student}/><span><b>{x.student?.name||'Aluno'}</b><small>{started(x.session)?attendanceLabels[x.row.status]:x.session.location||sessionKinds[x.session.kind]}</small></span></button>
-       {rowAction(x)}
-      </div>)}</div>}
+     :<div className="tdxList">{todaySlots.map(({session,rows})=>{
+       const duo=rows.length>1,live=started(session);
+       const who=x=><button type="button" className="tdxWho" onClick={()=>x.student&&open('students',x.student)}><Avatar student={x.student}/><span><b>{x.student?.name||'Aluno'}</b>{!duo&&<small>{live?attendanceLabels[x.row.status]:session.location||sessionKinds[session.kind]}</small>}{duo&&live&&<small>{attendanceLabels[x.row.status]}</small>}</span></button>;
+       return <div key={session.id} className={'tdxSlot'+(duo?' isDuo':'')+(live&&rows.some(x=>x.row.status==='booked')?' isPending':'')}>
+        <div className="tdxTime"><b>{time(session)}</b><small>{duo?'Duo':sessionKinds[session.kind]?.replace('Sessão ','')}</small></div>
+        {!duo?<>{who(rows[0])}{rowAction(rows[0])}</>
+         :live?<div className="tdxDuoLines">{rows.map(x=><div key={x.row.student_id} className="tdxDuoLine">{who(x)}{rowAction(x)}</div>)}</div>
+         :<><div className="tdxDuoNames">{rows.map(x=><React.Fragment key={x.row.student_id}>{who(x)}</React.Fragment>)}</div>{rowAction(rows[0])}</>}
+       </div>;})}</div>}
    </section>
    {model.enabled&&summary.upcoming.length>0&&<section className="tdxSection">
     <header><h2>Próximos dias</h2></header>
