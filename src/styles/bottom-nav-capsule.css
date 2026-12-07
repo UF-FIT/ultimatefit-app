@@ -34,6 +34,7 @@
   html body .appShell nav.bottomNav > button.active svg { background: #facc15 !important; color: #0a0a0a !important; }
   html body .appShell nav.bottomNav > button small { font: 600 11px/1.1 Montserrat, sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; }
   html body .appShell nav.bottomNav .mobileMoreMenuIcon { transform: none; width: 26px; height: 26px; margin: 2px 0; }
-  html body .appShell .content { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
-  html body .appShell .appCopyrightFooter { padding-bottom: calc(86px + env(safe-area-inset-bottom)) !important; }
+  /* Espaço para a barra fixa só uma vez (no rodapé), em vez de somar o espaço do conteúdo, a margem e o preenchimento do rodapé */
+  html body .appShell .content { padding-bottom: 24px !important; }
+  html body .appShell .appCopyrightFooter { margin-bottom: 0 !important; padding-top: 18px !important; padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important; }
 }
