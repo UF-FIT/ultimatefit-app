@@ -34,3 +34,19 @@ html.ufSheetOpen,html.ufSheetOpen body{overflow:hidden}
 .ufJcReqActions button{height:38px;padding:0 16px;border-radius:999px !important;font:700 13px Montserrat,sans-serif;cursor:pointer;border:1px solid rgba(255,255,255,.16);background:#1a1a1a;color:#fff;min-height:0;width:auto}
 .ufJcReqActions .isYes{background:#facc15;border-color:#facc15;color:#0a0a0a}
 .ufJcReqActions button:disabled{opacity:.5}
+
+/* Alunos: título com contagem + separadores Ativos / Pedidos / Inativos */
+.ultimateStudentsTitle{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ultimateStudentsTitle p{margin:0;font-size:14px;color:rgba(255,255,255,.55)}
+.ufStudentTabs{display:flex;gap:4px;margin:0 0 16px;border-bottom:1px solid rgba(255,255,255,.1);overflow-x:auto;scrollbar-width:none}
+.ufStudentTabs::-webkit-scrollbar{display:none}
+.ufStudentTabs button{position:relative;display:flex;align-items:center;gap:8px;flex:none;height:46px;padding:0 14px;background:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;color:rgba(255,255,255,.55);font:600 15px Montserrat,sans-serif;cursor:pointer;min-height:0;width:auto}
+.ufStudentTabs button span{font-size:12px;font-weight:600;color:rgba(255,255,255,.4)}
+.ufStudentTabs button.isOn{color:#fff}
+.ufStudentTabs button.isOn:after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:#facc15}
+.ufStudentTabs button.hasNew span{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#facc15;color:#0a0a0a}
+.ufJcEmpty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:32px 20px;border-radius:24px;background:#111;text-align:center;color:rgba(255,255,255,.6)}
+.ufJcEmpty svg{color:#facc15}
+.ufJcEmpty h2{margin:4px 0 0;font-size:17px;color:#fff}
+.ufJcEmpty p{margin:0 0 8px;font-size:14px;max-width:320px;line-height:1.45}
+.ufJcEmpty .primary{border-radius:999px !important}

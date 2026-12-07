@@ -9,7 +9,7 @@ import {
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '../contexts/AppContext';
 import ParqStatusCard from './ParqStatusCard';
-import { JoinCodeButton, PendingJoinRequests } from './JoinCodePanel';
+import { JoinCodeButton, JoinCodeSheetButton, PendingJoinRequests, useJoinRequests } from './JoinCodePanel';
 import StudentModuleAccess from './StudentModuleAccess';
 import { supabase } from '../lib/supabase';
 import TrainingActivityCalendar from './TrainingActivityCalendar';
@@ -410,6 +410,8 @@ function StudentProfile({ student, currentUser, trainers, assessments, onBack, o
 export default function StudentDirectory({ onNavigate }) {
   const { data, currentUser, refreshStudents, studentsLoading, studentsError } = useApp();
   const canJoinCode = ['owner','admin','trainer'].includes(currentUser?.systemRole);
+  const [joinRows, reloadJoinRows] = useJoinRequests(canJoinCode);
+  const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get('separador') === 'pedidos' ? 'requests' : 'active');
   const location = useLocation();
   const routeNavigate = useNavigate();
   const studentIdFromUrl = useMemo(() => new URLSearchParams(location.search).get('aluno') || '', [location.search]);
@@ -462,8 +464,11 @@ export default function StudentDirectory({ onNavigate }) {
     const matchesStatus = status === 'all' || lifecycleStatus === status;
     const matchesTracking = tracking === 'all' || student.trackingType === tracking;
     const matchesTrainer = trainer === 'all' || student.trainerProfileIds.includes(trainer);
-    return matchesQuery && matchesStatus && matchesTracking && matchesTrainer;
-  }).sort((a, b) => a.name.trim().localeCompare(b.name.trim(), 'pt-PT', { sensitivity: 'base' }) || String(a.studentCode).localeCompare(String(b.studentCode), 'pt-PT', { numeric: true })), [data.students, q, status, tracking, trainer]);
+    const matchesTab = tab === 'inactive' ? !student.active : student.active;
+    return matchesQuery && matchesStatus && matchesTracking && matchesTrainer && matchesTab;
+  }).sort((a, b) => a.name.trim().localeCompare(b.name.trim(), 'pt-PT', { sensitivity: 'base' }) || String(a.studentCode).localeCompare(String(b.studentCode), 'pt-PT', { numeric: true })), [data.students, q, status, tracking, trainer, tab]);
+  const activeCount = data.students.filter(student => student.active).length;
+  const inactiveCount = data.students.length - activeCount;
 
   async function saved(message) {
     const created = !formStudent;
@@ -487,12 +492,16 @@ export default function StudentDirectory({ onNavigate }) {
 
   return <>
     {createdMessage !== null && <StudentCreatedDialog message={createdMessage} onClose={closeCreatedDialog}/>}
-    <div ref={studentsHeaderRef} className="ultimateStudentsHeader"><h1>Os meus alunos</h1><div className="ultimateStudentsActions">{canJoinCode&&<JoinCodeButton trainerName={currentUser.name||'o teu PT'}/>}<button type="button" className="ultimateStudentsSearchToggle" aria-label="Pesquisar aluno" title="Pesquisar aluno" aria-expanded={searchOpen} onClick={()=>setSearchOpen(open=>!open)}><Search size={24}/></button><button type="button" className={`ultimateStudentsAdd${showFloatingAdd ? ' isFloating' : ''}`} aria-label="Adicionar aluno" title="Adicionar aluno" onClick={()=>{setFormStudent(null);setShowForm(true)}}><Plus size={25}/></button></div></div>
+    <div ref={studentsHeaderRef} className="ultimateStudentsHeader"><div className="ultimateStudentsTitle"><h1>Os meus alunos</h1><p>{activeCount} {activeCount===1?'aluno ativo':'alunos ativos'}</p></div><div className="ultimateStudentsActions">{canJoinCode&&<JoinCodeButton trainerName={currentUser.name||'o teu PT'}/>}<button type="button" className="ultimateStudentsSearchToggle" aria-label="Pesquisar aluno" title="Pesquisar aluno" aria-expanded={searchOpen} onClick={()=>setSearchOpen(open=>!open)}><Search size={24}/></button><button type="button" className={`ultimateStudentsAdd${showFloatingAdd ? ' isFloating' : ''}`} aria-label="Adicionar aluno" title="Adicionar aluno" onClick={()=>{setFormStudent(null);setShowForm(true)}}><Plus size={25}/></button></div></div>
     {notice && <div className="successBanner"><CheckCircle2 size={18}/>{notice}</div>}
-    {canJoinCode&&<PendingJoinRequests showTrainer={currentUser.systemRole==='owner'||currentUser.systemRole==='admin'} onDecided={refreshStudents}/>}
+    <nav className="ufStudentTabs" role="tablist" aria-label="Filtrar alunos">
+      <button type="button" role="tab" aria-selected={tab==='active'} className={tab==='active'?'isOn':''} onClick={()=>setTab('active')}>Ativos <span>{activeCount}</span></button>
+      {canJoinCode&&<button type="button" role="tab" aria-selected={tab==='requests'} className={(tab==='requests'?'isOn':'')+(joinRows.length?' hasNew':'')} onClick={()=>setTab('requests')}>Pedidos <span>{joinRows.length}</span></button>}
+      <button type="button" role="tab" aria-selected={tab==='inactive'} className={tab==='inactive'?'isOn':''} onClick={()=>setTab('inactive')}>Inativos <span>{inactiveCount}</span></button>
+    </nav>
     {(error || studentsError) && <div className="errorBanner"><AlertTriangle size={18}/>{error || studentsError}</div>}
     {searchOpen&&<div className="ultimateStudentsSearch"><Search size={18}/><input autoFocus value={q} onChange={event=>setQ(event.target.value)} placeholder="Pesquisar aluno…" aria-label="Pesquisar aluno"/>{q&&<button type="button" onClick={()=>setQ('')} aria-label="Limpar pesquisa"><X size={18}/></button>}</div>}
-    {studentsLoading ? <div className="card pad loadingCard"><div className="loader"/><p>A carregar alunos…</p></div> : list.length ? <div className="studentDirectoryGrid">{list.map(student=><article className="studentDirectoryCard ultimateStudentsListItem" key={student.id} onClick={()=>setStudentRoute(student.id)}><StudentPhoto student={student}/><div className="studentCardIdentity"><span className="ultimateStudentsStatus"><i className={student.active?'active':'inactive'}/>{student.active?'Ativo':'Inativo'}</span><h3>{student.name}</h3><p>{student.age ?? '—'} anos</p><small><CalendarDays size={14}/> {formatDate(student.birth)}</small></div><button className="secondary full" onClick={event=>{event.stopPropagation();setStudentRoute(student.id)}}>Entrar no perfil <ChevronRight size={16}/></button></article>)}</div> : <div className="emptyState card pad"><Users size={36}/><h2>Sem alunos</h2><p>Cria o primeiro registo real. O aluno receberá um email para definir a palavra-passe.</p><button className="primary" onClick={()=>setShowForm(true)}><Plus size={17}/>Novo aluno</button></div>}
+    {tab==='requests' ? <PendingJoinRequests rows={joinRows} reload={reloadJoinRows} showTrainer={currentUser.systemRole==='owner'||currentUser.systemRole==='admin'} onDecided={refreshStudents} emptyAction={<JoinCodeSheetButton className="primary" trainerName={currentUser.name||'o teu PT'}>Ver o meu código e QR</JoinCodeSheetButton>}/> : studentsLoading ? <div className="card pad loadingCard"><div className="loader"/><p>A carregar alunos…</p></div> : list.length ? <div className="studentDirectoryGrid">{list.map(student=><article className="studentDirectoryCard ultimateStudentsListItem" key={student.id} onClick={()=>setStudentRoute(student.id)}><StudentPhoto student={student}/><div className="studentCardIdentity"><span className="ultimateStudentsStatus"><i className={student.active?'active':'inactive'}/>{student.active?'Ativo':'Inativo'}</span><h3>{student.name}</h3><p>{student.age ?? '—'} anos</p><small><CalendarDays size={14}/> {formatDate(student.birth)}</small></div><button className="secondary full" onClick={event=>{event.stopPropagation();setStudentRoute(student.id)}}>Entrar no perfil <ChevronRight size={16}/></button></article>)}</div> : tab==='inactive' ? <div className="emptyState card pad"><Users size={36}/><h2>Sem alunos inativos</h2><p>Os alunos desativados aparecem aqui.</p></div> : <div className="emptyState card pad"><Users size={36}/><h2>Sem alunos</h2><p>Cria o primeiro registo real. O aluno receberá um email para definir a palavra-passe.</p><button className="primary" onClick={()=>setShowForm(true)}><Plus size={17}/>Novo aluno</button></div>}
   </>;
 }
 

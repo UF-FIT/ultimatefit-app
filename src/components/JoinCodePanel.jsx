@@ -94,13 +94,26 @@ export function JoinCodeButton({ trainerName }) {
   </>;
 }
 
-export function PendingJoinRequests({ showTrainer, onDecided }) {
+export function useJoinRequests(enabled = true) {
   const [rows, setRows] = useState([]);
+  const reload = () => (enabled ? pendingJoinRequests().then(setRows).catch(() => setRows([])) : Promise.resolve());
+  useEffect(() => { reload(); }, [enabled]);
+  return [rows, reload];
+}
+
+export function JoinCodeSheetButton({ trainerName, children, className }) {
+  const [open, setOpen] = useState(false);
+  return <>
+    <button type="button" className={className} onClick={() => setOpen(true)}>{children}</button>
+    {open && <JoinCodeSheet trainerName={trainerName} onClose={() => setOpen(false)} />}
+  </>;
+}
+
+export function PendingJoinRequests({ rows, reload, showTrainer, onDecided, emptyAction }) {
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
-  const load = () => pendingJoinRequests().then(setRows).catch(() => setRows([]));
-  useEffect(() => { load(); }, []);
+  const load = reload;
 
   async function decide(row, approve) {
     setBusy(row.id + (approve ? 'y' : 'n')); setError('');
@@ -111,10 +124,18 @@ export function PendingJoinRequests({ showTrainer, onDecided }) {
     setBusy('');
   }
 
-  if (!rows.length && !msg) return null;
+  if (!rows.length) return (
+    <section className="ufJcEmpty">
+      {msg && <p className="ufJcMsg">{msg}</p>}
+      <UserPlus size={30} />
+      <h2>Sem pedidos pendentes</h2>
+      <p>Quando alguém usar o teu código ou QR, o pedido aparece aqui para aprovares.</p>
+      {emptyAction}
+    </section>
+  );
   return (
     <section className="ufJcPending">
-      <header><UserPlus size={18} /><h2>Pedidos de novos alunos{rows.length ? ` · ${rows.length}` : ''}</h2></header>
+      <header><UserPlus size={18} /><h2>Pedidos de novos alunos · {rows.length}</h2></header>
       {msg && <p className="ufJcMsg">{msg}</p>}
       {error && <p className="ufJcError">{error}</p>}
       {rows.map(row => (
