@@ -76,6 +76,19 @@ function activityFromItem(item, block, activityIndex, itemIndex = 0) {
     mediaKind: item?.exercise?.mediaKind || '',
     externalMediaUrl: item?.exercise?.externalMediaUrl || '',
     notes: item?.notes || '',
+    alternative: item?.alternativeExercise ? {
+      id: item.alternativeExercise.id,
+      name: item.alternativeExercise.name || 'Exercício alternativo',
+      group: item.alternativeExercise.group || '',
+      equipment: item.alternativeExercise.equipment || '',
+      description: item.alternativeExercise.description || '',
+      instructions: item.alternativeExercise.instructions || '',
+      mediaUrl: item.alternativeExercise.mediaUrl || '',
+      mediaKind: item.alternativeExercise.mediaKind || '',
+      externalMediaUrl: item.alternativeExercise.externalMediaUrl || '',
+    } : null,
+    useAlternative: false,
+    studentNote: '',
     plannedSets: Number(item?.sets) || (manual ? 0 : fallbackRounds),
     plannedReps,
     durationSeconds: Number(item?.durationSeconds) || 0,
@@ -187,6 +200,7 @@ export function mapWorkoutRun(row) {
   return {
     id: row.id,
     studentId: row.student_id,
+    ledBy: row.led_by || '',
     planId: row.plan_id || '',
     sessionId: row.session_id || '',
     status: row.status,
@@ -209,7 +223,7 @@ export async function fetchActiveWorkoutRun(studentId) {
   if (!studentId) return null;
   const { data, error } = await supabase
     .from('workout_runs')
-    .select('id,student_id,plan_id,session_id,status,mode,workout_date,plan_title,session_title,started_at,ended_at,cancelled_at,current_activity_index,state,summary,created_at,updated_at')
+    .select('id,student_id,plan_id,session_id,status,mode,workout_date,plan_title,session_title,started_at,ended_at,cancelled_at,current_activity_index,state,summary,created_at,updated_at,led_by')
     .eq('student_id', studentId)
     .eq('status', 'active')
     .order('started_at', { ascending: false })
@@ -223,7 +237,7 @@ export async function fetchWorkoutRuns(studentId, { limit = 40 } = {}) {
   if (!studentId) return [];
   const { data, error } = await supabase
     .from('workout_runs')
-    .select('id,student_id,plan_id,session_id,status,mode,workout_date,plan_title,session_title,started_at,ended_at,cancelled_at,current_activity_index,state,summary,created_at,updated_at')
+    .select('id,student_id,plan_id,session_id,status,mode,workout_date,plan_title,session_title,started_at,ended_at,cancelled_at,current_activity_index,state,summary,created_at,updated_at,led_by')
     .eq('student_id', studentId)
     .order('started_at', { ascending: false })
     .limit(limit);

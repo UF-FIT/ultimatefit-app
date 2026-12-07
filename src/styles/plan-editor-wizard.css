@@ -66,3 +66,30 @@
 .ufWiz .ufWizBar{border-radius:999px !important;background:rgba(14,14,15,.96) !important;border:1px solid #232323 !important;padding:6px !important}
 .ufWiz .ufWizBar button{border-radius:999px !important;height:48px;min-height:0;display:inline-flex !important;align-items:center;justify-content:center;gap:6px}
 @media (max-width:760px){.ufWiz .ufWizBar{bottom:calc(96px + env(safe-area-inset-bottom,0px)) !important}}
+
+/* Exercício alternativo (editor) */
+.ufWizAlt{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:#181818}
+.ufWizAlt>span{font-size:13px;font-weight:700;color:#fff}
+.ufWizAlt>span small{font-weight:500;color:#8b8b93}
+
+/* Modo treinador */
+.ufTrainerMode{display:flex;flex-direction:column;gap:12px}
+.ufTrainerModeBar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 14px;border-radius:999px;background:#1a1606;border:1px solid #3a3205}
+.ufTrainerModeBar span{display:inline-flex;align-items:center;gap:6px;font:800 12px Montserrat,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#facc15;padding-right:8px}
+.ufTrainerMode .ufTrainerModeBar button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:600 13px Montserrat,sans-serif;color:#fff}
+.ufTrainerLock p,.ufTrainingCurrentCard.active-run p{margin:4px 0 10px;font-size:13.5px;line-height:1.45;color:#a1a1aa}
+.ufTrainerModeButton{background:#facc15 !important;color:#0a0a0a !important;border-color:#facc15 !important}
+
+/* Treino: alternativa e observações */
+.ufAltSwitch{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin:2px 0 8px;height:34px;min-height:0;padding:0 14px;border-radius:999px !important;background:#1a1a1a;border:1px solid #2f2f2f;color:#facc15;font:700 12.5px Montserrat,sans-serif;cursor:pointer}
+.ufAltSwitch.on{background:#facc15;color:#0a0a0a;border-color:#facc15}
+.ufStudentNote{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.ufStudentNote span{font-size:12.5px;font-weight:700;color:#d4d4d8}
+.ufStudentNote small{font-weight:500;color:#71717a}
+.ufStudentNote textarea{width:100%;min-height:56px;padding:10px 12px;border-radius:14px;background:#141414;border:1px solid #262626;color:#fff;font:500 14px Montserrat,sans-serif;resize:vertical}
+.ufStudentNotesCard h2{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:16px}
+.ufStudentNotesCard article{padding:10px 0;border-top:1px solid #1d1d1d}
+.ufStudentNotesCard article div{display:flex;justify-content:space-between;gap:10px}
+.ufStudentNotesCard article b{font-size:13.5px}
+.ufStudentNotesCard article small{color:#71717a;font-size:12px}
+.ufStudentNotesCard article p{margin:4px 0 0;font-size:13.5px;color:#d4d4d8}

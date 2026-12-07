@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Circle,
-  Dumbbell, Flame, History, MoreVertical, Play, SkipForward, Timer, Volume2, VolumeX, X
+  Dumbbell, Flame, History, MoreVertical, Play, Repeat, SkipForward, Timer, Volume2, VolumeX, X
 } from 'lucide-react';
 import ExerciseMedia from './ExerciseMedia';
+import '../styles/plan-editor-wizard.css';
 import StudentTrainingProgress from './StudentTrainingProgress';
 import StudentTrainingProgressPage from './StudentTrainingProgressPage';
 import {
@@ -506,8 +507,10 @@ function SummaryScreen({ run, state, elapsed, onBackToRun, onFinish, busy, error
   </div>;
 }
 
-function GuidedActivity({ activity, historyRows, onChangeSet, onToggleSet, onVideo, onHistory, onBrowsePrevious, onBrowseNext, activityPosition, activityCount, preview = false, readOnly = false, onTouchStart, onTouchEnd }) {
+function GuidedActivity({ activity, historyRows, onChangeSet, onToggleSet, onVideo, onHistory, onBrowsePrevious, onBrowseNext, activityPosition, activityCount, preview = false, readOnly = false, onTouchStart, onTouchEnd, trainerMode = false, onPatch }) {
   if (!activity) return null;
+  const alt = activity.alternative;
+  const shown = activity.useAlternative && alt ? { ...activity, name: alt.name, group: alt.group || activity.group, mediaUrl: alt.mediaUrl, mediaKind: alt.mediaKind, externalMediaUrl: alt.externalMediaUrl, instructions: alt.instructions || alt.description, description: alt.description } : activity;
   const manual = activity.type === 'manual';
   const cardio = activity.type === 'cardio';
   const timed = activity.type === 'timed';
@@ -520,11 +523,12 @@ function GuidedActivity({ activity, historyRows, onChangeSet, onToggleSet, onVid
         <p className="ufGuidedManualText">{activity.manualName || activity.name}{activity.notes ? `\n\n${activity.notes}` : ''}</p>
       </> : <>
         <div className="ufGuidedActivityTop">
-          <span>{activity.group || 'EXERCÍCIO'}</span>
-          {(activity.mediaUrl || activity.externalMediaUrl) && <button type="button" onClick={onVideo}><Play size={17}/>Ver vídeo</button>}
+          <span>{shown.group || 'EXERCÍCIO'}</span>
+          {(shown.mediaUrl || shown.externalMediaUrl) && <button type="button" onClick={()=>onVideo(shown)}><Play size={17}/>Ver vídeo</button>}
         </div>
-        <h2>{activity.name}</h2>
-        {(activity.notes || activity.instructions) && <p className="ufGuidedInstructions">{activity.notes || activity.instructions}</p>}
+        <h2>{shown.name}</h2>
+        {alt && <button type="button" className={cx('ufAltSwitch', activity.useAlternative && 'on')} disabled={readOnly} onClick={()=>onPatch?.({ useAlternative: !activity.useAlternative })}><Repeat size={15}/>{activity.useAlternative ? `Voltar a: ${activity.name}` : `Alternativa: ${alt.name}`}</button>}
+        {(shown.notes || shown.instructions) && <p className="ufGuidedInstructions">{shown.notes || shown.instructions}</p>}
 
         {cardio ? <div className="ufGuidedCardioGrid">
           <label><span>Minutos</span><input inputMode="numeric" value={activity.cardio?.minutes || ''} readOnly/></label>
@@ -551,6 +555,7 @@ function GuidedActivity({ activity, historyRows, onChangeSet, onToggleSet, onVid
             </div>;
           })}
         </div> : null}
+        {!trainerMode && <label className="ufStudentNote"><span>Observações <small>(opcional · o teu professor vê)</small></span><textarea rows={2} maxLength={1000} value={activity.studentNote || ''} readOnly={readOnly} onChange={event=>onPatch?.({ studentNote: event.target.value })} placeholder="Ex.: senti dor no ombro, troquei de máquina…"/></label>}
         <button type="button" className="ufActivityHistoryButton" onClick={onHistory}><History size={19}/>HISTÓRICO DA ATIVIDADE</button>
       </>}
     </section>
@@ -613,7 +618,7 @@ function ExitWorkoutModal({ busy, error, onContinue, onSaveAndExit, onCancelWork
 
 function WorkoutRunner({
   run, initialState, historySets, legacyLoads,
-  onExitToHome, onRunCancelled, onRunCompleted,
+  onExitToHome, onRunCancelled, onRunCompleted, trainerMode = false,
 }) {
   const [state, setState] = useState(()=>normaliseRunState(initialState || run?.state || {}));
   const [mode, setMode] = useState(run?.mode || 'guided');
@@ -823,6 +828,10 @@ function WorkoutRunner({
     setState(next);
   }
 
+  function patchActivity(activityIndex, patch) {
+    patchState(next => { Object.assign(next.activities[activityIndex], patch); });
+  }
+
   function patchSet(activityIndex, setIndex, patch) {
     patchState(next => {
       Object.assign(next.activities[activityIndex].sets[setIndex], patch);
@@ -1017,7 +1026,9 @@ function WorkoutRunner({
         onTouchEnd={handleExerciseTouchEnd}
         onChangeSet={(setIndex,patch)=>!isPreviewing && patchSet(displayActivity.activityIndex,setIndex,patch)}
         onToggleSet={setIndex=>!isPreviewing && toggleSet(displayActivity.activityIndex,setIndex)}
-        onVideo={()=>setVideo(displayActivity)}
+        onVideo={shown=>setVideo(shown||displayActivity)}
+        trainerMode={trainerMode}
+        onPatch={patch=>!isPreviewing && patchActivity(displayActivity.activityIndex,patch)}
         onHistory={()=>setHistoryActivity(displayActivity)}
       />
       <div className="ufGuidedBottomBar">
@@ -1086,7 +1097,7 @@ function WorkoutRunner({
   return createPortal(runner, document.body);
 }
 
-export default function StudentTrainingExperience({ student, plans = [], completions = [], onRefreshTraining }) {
+export default function StudentTrainingExperience({ student, plans = [], completions = [], onRefreshTraining, trainerMode = false, onExitTrainerMode }) {
   const studentId = student?.id || '';
   const publishedPlans = useMemo(() => plans.filter(plan =>
     plan.studentId===studentId
@@ -1167,12 +1178,15 @@ export default function StudentTrainingExperience({ student, plans = [], complet
     setBusy(true); setError('');
     try {
       const existing = await fetchActiveWorkoutRun(studentId);
-      if (existing) {
+      if (existing && !trainerMode) {
+        if (existing.ledBy) { setActiveRun(existing); setError('O teu treinador está a registar este treino.'); return; }
         setActiveRun(existing);
         setView('runner');
         return;
       }
-      const run = await startWorkoutRun({ studentId, plan:selectedPlan, session });
+      const runPlan = existing ? (publishedPlans.find(plan => plan.id === existing.planId) || selectedPlan) : selectedPlan;
+      const runSession = existing ? (runPlan?.sessions?.find(item => item.id === existing.sessionId) || session) : session;
+      const run = await startWorkoutRun({ studentId, plan: existing && runPlan ? runPlan : selectedPlan, session: existing && runSession ? runSession : session });
       setActiveRun(run);
       setView('runner');
     } catch (err) {
@@ -1188,6 +1202,7 @@ export default function StudentTrainingExperience({ student, plans = [], complet
   }
 
   async function resumeActiveRun() {
+    if (trainerMode) return begin(selectedSession);
     if (!studentId || busy) return;
     setBusy(true);
     setError('');
@@ -1240,7 +1255,7 @@ export default function StudentTrainingExperience({ student, plans = [], complet
   return <>
     <div className="ufStudentTrainingExperience">
       <div className="ufStudentTrainingHeader">
-        <div className="ufStudentTrainingTitle"><span><Dumbbell/></span><h1>Meu treino</h1></div>
+        <div className="ufStudentTrainingTitle"><span><Dumbbell/></span><h1>{trainerMode ? (student?.name || 'Aluno') : 'Meu treino'}</h1></div>
         <div className="ufStudentTrainingStreak"><Flame/><b>{streak}</b><span>{streak===1?'semana':'semanas'}</span></div>
       </div>
 
@@ -1273,9 +1288,13 @@ export default function StudentTrainingExperience({ student, plans = [], complet
         <Dumbbell/>
         <h2>Ainda não tens um plano publicado</h2>
         <p>Quando o teu professor publicar o plano, aparecerá aqui.</p>
+      </section> : activeRun && activeRun.ledBy && !trainerMode ? <section className="ufTrainingCurrentCard active-run ufTrainerLock">
+        <h2>{activeRun.planTitle || selectedPlan.title}</h2>
+        <p>O teu treinador está a registar este treino agora. Quando terminar, vais vê-lo no teu histórico.</p>
       </section> : activeRun ? <section className="ufTrainingCurrentCard active-run">
         <h2>{activeRun.planTitle || selectedPlan.title}</h2>
-        <button type="button" className="ufBigYellowButton" disabled={busy} onClick={resumeActiveRun}>{busy?'A carregar…':'Aceder ao treino em curso'}</button>
+        {trainerMode && !activeRun.ledBy && <p>O aluno tem este treino aberto na app dele. Ao continuar, passas a ser tu a registá-lo.</p>}
+        <button type="button" className="ufBigYellowButton" disabled={busy} onClick={resumeActiveRun}>{busy?'A carregar…':trainerMode?'Continuar a registar':'Aceder ao treino em curso'}</button>
       </section> : <section className="ufTrainingCurrentCard">
         {publishedPlans.length > 1 ? <label className="ufTrainingPlanSelector">Plano
           <select value={selectedPlan.id} onChange={event=>{setSelectedPlanId(event.target.value);setSelectedSessionId('');}}>
@@ -1301,6 +1320,7 @@ export default function StudentTrainingExperience({ student, plans = [], complet
     </div>
 
     {view==='runner' && activeRun && <WorkoutRunner
+      trainerMode={trainerMode}
       run={activeRun}
       initialState={activeRun.state}
       historySets={historySets}
