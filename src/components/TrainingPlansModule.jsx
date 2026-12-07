@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import PageLoader from './PageLoader';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, Archive, ArchiveRestore, CalendarDays, CheckCircle2, ChevronDown, ChevronRight,
+  ArrowLeft, Archive, Check, Play, ArchiveRestore, CalendarDays, CheckCircle2, ChevronDown, ChevronRight,
   CirclePlay, Copy, Dumbbell, Edit3, Eye, FilePenLine, GripVertical, Layers3, LockKeyhole,
   ListPlus, Plus, Save, Search, Timer, Trash2, UserRound, X
 } from 'lucide-react';
@@ -172,6 +173,7 @@ function ExercisePicker({ item, exercises, onChange }) {
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('Todos');
   const [open, setOpen] = useState(false);
+  const [preview, setPreview] = useState(null);
 
   const groups = useMemo(() => ['Todos', ...Array.from(new Set(exercises.filter(ex => ex.active).map(ex => ex.group).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'pt'))], [exercises]);
   const results = useMemo(() => {
@@ -210,7 +212,7 @@ function ExercisePicker({ item, exercises, onChange }) {
       <small>O aluno verá apenas este nome e a prescrição. Não será enviado vídeo demonstrativo.</small>
     </div> : <>
       {selected && <div className="selectedExerciseCard">
-        <div className="selectedExerciseThumb"><ExerciseMedia exercise={selected} compact/></div>
+        <button type="button" className="selectedExerciseThumb exercisePickerThumbButton" aria-label={'Ver vídeo de '+selected.name} onClick={()=>setPreview(selected)}><ExerciseMedia exercise={selected} compact/><span className="exercisePickerPlayBadge"><Play size={14}/></span></button>
         <div><b>{selected.name}</b><small>{selected.group}{selected.equipment ? ` · ${selected.equipment}` : ''}</small></div>
         <button type="button" className="secondary" onClick={()=>setOpen(current=>!current)}>{open?'Fechar':'Alterar'}</button>
       </div>}
@@ -222,14 +224,21 @@ function ExercisePicker({ item, exercises, onChange }) {
         </div>
         <div className="exercisePickerHint">{query ? `${results.length} resultado(s) visíveis` : group !== 'Todos' ? `Exercícios de ${group}` : 'Escreve para encontrar rapidamente um exercício ou escolhe um grupo muscular.'}</div>
         <div className="exercisePickerResults">
-          {results.map(exercise=><button type="button" className="exercisePickerResult" key={exercise.id} onClick={()=>selectExercise(exercise)}>
+          {results.map(exercise=><div className="exercisePickerResultRow" key={exercise.id}><button type="button" className="exercisePickerResult" onClick={()=>selectExercise(exercise)}>
             <span className="exercisePickerResultThumb"><ExerciseMedia exercise={exercise} compact/></span>
             <span><b>{exercise.name}</b><small>{exercise.group}{exercise.equipment ? ` · ${exercise.equipment}` : ''}</small></span>
-          </button>)}
+          </button><button type="button" className="exercisePickerPreviewButton" aria-label={'Ver vídeo de '+exercise.name} onClick={()=>setPreview(exercise)}><Play size={16}/><span>Ver</span></button></div>)}
           {results.length===0 && <div className="exercisePickerEmpty">Nenhum exercício encontrado com estes filtros.</div>}
         </div>
       </div>}
     </>}
+    {preview && createPortal(<div className="overlay exercisePreviewOverlay" onClick={()=>setPreview(null)}><div className="modal exerciseDemoModal exercisePreviewModal" onClick={event=>event.stopPropagation()}>
+      <div className="title"><div><span className="eyebrow">PRÉ-VISUALIZAÇÃO</span><h2>{preview.name}</h2></div><button type="button" className="iconButton" aria-label="Fechar" onClick={()=>setPreview(null)}><X/></button></div>
+      <div className="exerciseDemoMedia"><ExerciseMedia exercise={preview}/></div>
+      <p>{[preview.group, preview.equipment].filter(Boolean).join(' · ')}</p>
+      {preview.description && <p>{preview.description}</p>}
+      <div className="exercisePreviewActions"><button type="button" className="secondary" onClick={()=>setPreview(null)}>Voltar</button>{(item.exerciseId!==preview.id) && <button type="button" className="primary" onClick={()=>{selectExercise(preview);setPreview(null);}}><Check size={16}/>Escolher este exercício</button>}</div>
+    </div></div>, document.body)}
   </div>;
 }
 
