@@ -1,0 +1,64 @@
+/* Área de treino do aluno · proposta A (compacto) */
+.ufCxHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.ufCxHead h1{margin:0;font:800 26px/1.15 Montserrat,sans-serif;color:#fff;text-transform:none;letter-spacing:0}
+.ufCxHead small{display:block;margin-top:2px;font-size:13px;color:#8b8b93}
+.ufCxStreak{flex:none;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:999px;background:#141414;border:1px solid #262626;color:#fff;font:700 13px Montserrat,sans-serif}
+.ufCxStreak svg{color:#facc15}
+.ufStudentTrainingExperience .ufCxCard{display:flex;flex-direction:column;gap:10px;padding:16px !important;border-radius:22px !important;background:#111 !important;border:0 !important;text-align:left !important}
+.ufCxKicker{font:800 10.5px Montserrat,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#71717a}
+.ufCxCard h2{margin:0 !important;font:800 18px/1.25 Montserrat,sans-serif !important;color:#fff;text-transform:none !important}
+.ufCxCard p{margin:0;font-size:13px;color:#a1a1aa;line-height:1.45}
+.ufCxMeta{font-size:12.5px;color:#8b8b93;margin-top:-4px}
+.ufCxPlanSelect{height:40px;border-radius:999px;padding:0 14px;background:#181818;border:1px solid #2a2a2a;color:#fff;font:600 13px Montserrat,sans-serif}
+.ufCxTabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.ufCxTabs::-webkit-scrollbar{display:none}
+.ufCxTabs button{flex:none;height:34px;min-height:0;padding:0 14px;border-radius:999px !important;background:#181818;border:1px solid #2a2a2a;color:#bbb;font:700 12.5px Montserrat,sans-serif;cursor:pointer}
+.ufCxTabs button.on{background:#facc15;border-color:#facc15;color:#0a0a0a}
+.ufCxCard .ufBigYellowButton,.ufCxSticky .ufBigYellowButton{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;margin:4px 0 0 !important;border-radius:999px !important}
+.ufCxLink{all:unset;cursor:pointer;align-self:center;font:700 13px Montserrat,sans-serif;color:#facc15;padding:4px}
+.ufCxCaution{margin:10px 2px 0;font-size:12.5px;color:#fca5a5}
+.ufStudentTrainingExperience .ufStudentTrainingHeader{display:none}
+
+/* Ver treino */
+.ufCx{display:flex;flex-direction:column;gap:10px;padding-bottom:90px}
+.ufCxTop{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#8b8b93}
+.ufCxBack{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:600 13px Montserrat,sans-serif;color:#d4d4d8}
+.ufCxTitle{margin:0;font:800 26px/1.15 Montserrat,sans-serif;color:#fff;text-transform:none;letter-spacing:0}
+.ufCxChips{display:flex;flex-wrap:wrap;gap:6px}
+.ufCxChips span{padding:4px 10px;border-radius:999px;background:#1a1a1a;font-size:11.5px;color:#d4d4d8;text-transform:capitalize}
+.ufCxList{display:flex;flex-direction:column;padding:4px 14px;border-radius:22px;background:#111}
+.ufCxRow{position:relative;border-top:1px solid #1c1c1c}
+.ufCxList>.ufCxRow:first-child,.ufCxBlock:first-child .ufCxRow:first-of-type{border-top:0}
+.ufCxRowMain{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;padding:10px 46px 10px 0}
+.ufCxNum{width:16px;flex:none;text-align:center;font-size:12px;font-weight:700;color:#71717a}
+.ufCxThumb{flex:none;width:44px;height:44px;border-radius:12px;overflow:hidden;background:#fff;display:grid;place-items:center;color:#0a0a0a}
+.ufCxThumb img,.ufCxThumb video{width:100%;height:100%;object-fit:cover}
+.ufCxThumb>*{max-width:100%;max-height:100%}
+.ufCxText{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ufCxText b{font-size:14px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ufCxText small{font-size:12px;color:#8b8b93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ufCxPlay{position:absolute;right:0;top:15px;width:34px;height:34px;min-height:0;padding:0;border-radius:50% !important;background:#1a1a1a;border:1px solid #2a2a2a;color:#facc15;display:grid;place-items:center;cursor:pointer}
+.ufCxDetail{padding:0 0 12px 70px;display:flex;flex-direction:column;gap:4px}
+.ufCxDetail p{margin:0;font-size:13px;line-height:1.45;color:#d4d4d8}
+.ufCxDetail small{font-size:12px;color:#8b8b93}
+.ufCxBlock{margin:6px -6px;padding:4px 6px 0 10px;border-radius:14px;box-shadow:inset 3px 0 0 #facc15;background:rgba(250,204,21,.04)}
+.ufCxTag{display:inline-block;margin:6px 0 2px;padding:2px 9px;border-radius:999px;background:rgba(250,204,21,.14);color:#facc15;font-size:11px;font-weight:700;text-transform:capitalize}
+.ufCxGoal{margin:2px 4px 0;font-size:12.5px;color:#8b8b93}
+.ufCxSticky{position:sticky;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:5}
+@media (min-width:761px){.ufCxSticky{bottom:16px}}
+
+/* Durante o treino (mais compacto) */
+.ufWorkoutRunner .ufGuidedActivityNumber{margin-bottom:8px !important}
+.ufWorkoutRunner .ufGuidedActivityCard{padding:14px !important;border-radius:20px !important;text-align:left !important}
+.ufWorkoutRunner .ufGuidedActivityTop{justify-content:space-between !important}
+.ufWorkoutRunner .ufGuidedActivityCard h2{margin:6px 0 4px !important;font:800 20px/1.2 Montserrat,sans-serif !important}
+.ufWorkoutRunner .ufGuidedInstructions{font-size:12.5px !important;line-height:1.4 !important;color:#a1a1aa !important;margin:0 0 4px !important;max-height:5.6em;overflow:auto}
+.ufWorkoutRunner .ufGuidedSets{margin-top:10px !important;gap:6px !important}
+.ufWorkoutRunner .ufGuidedSetRow{padding:3px 4px !important;background:transparent !important}
+.ufWorkoutRunner .ufGuidedSetRow.done{background:rgba(34,197,94,.08) !important}
+.ufWorkoutRunner .ufGuidedSetRow input{height:40px !important;border-radius:12px !important;border:0 !important;background:#1c1c1c !important;font-size:15px !important;font-weight:700 !important}
+.ufWorkoutRunner .ufActivityHistoryButton{margin-top:10px !important}
+.ufCxNext{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:10px 14px;border-radius:16px;background:#111}
+.ufCxNext span{flex:none;font-size:12px;color:#71717a}
+.ufCxNext b{flex:1;min-width:0;font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ufCxNext small{flex:none;font-size:12px;color:#8b8b93}
