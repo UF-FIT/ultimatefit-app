@@ -1,9 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, CalendarDays, Clock, LockKeyhole, Mail, Phone, User } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, ChevronRight, Clock, LockKeyhole, Mail, Phone, User } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { joinCodeTrainer, myJoinRequest, submitJoinRequest } from '../lib/joinCodes';
+import { joinCodeTrainer, myJoinRequest, studioJoinTrainers, submitJoinRequest } from '../lib/joinCodes';
 import BrandLogo from './BrandLogo';
 import '../styles/login-v2.css';
+import '../styles/join-code.css';
+
+export function isStudioJoinPath(pathname) {
+  return /^\/aderir\/?$/.test(String(pathname || ''));
+}
 
 export function joinCodeFromPath(pathname) {
   const match = String(pathname || '').match(/^\/aderir\/([A-Za-z0-9-]{4,12})\/?$/);
@@ -77,8 +82,36 @@ export default function JoinScreen({ code }) {
             {error && <div className="ufLoginMsg isError" role="alert">{error}</div>}
             <button type="submit" className="ufLoginBtn" disabled={submitting}>{submitting ? 'A enviar…' : 'Enviar pedido'} <ArrowRight size={18} /></button>
             <a className="ufJoinLogin" href="/">Já tenho conta · Entrar</a>
+            <a className="ufJoinLogin" href="/aderir"><ArrowLeft size={14} aria-hidden="true" /> Escolher outro professor</a>
           </form>
         )}
+      </section>
+    </main>
+  );
+}
+
+// QR do estúdio: a pessoa escolhe o professor e segue para o registo desse professor.
+export function StudioJoinScreen() {
+  const [trainers, setTrainers] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => { studioJoinTrainers().then(setTrainers).catch(err => { setError(err.message); setTrainers([]); }); }, []);
+  return (
+    <main className="ufLogin">
+      <Hero claim={<>Be strong.<br />Be ultimate.</>} />
+      <section className="ufLoginSheet">
+        <div className="ufLoginForm">
+          <h2 className="ufLoginTitle">Escolhe o teu professor</h2>
+          <p className="ufLoginHint">Depois crias a tua conta. O professor aprova o pedido antes de teres acesso à app.</p>
+          {trainers === null ? <p className="ufLoginHint">A carregar…</p>
+          : !trainers.length ? <div className="ufLoginMsg isError" role="alert">{error || 'De momento não há professores disponíveis.'}</div>
+          : <div className="ufStudioTrainers">{trainers.map(item => (
+            <a key={item.code} className="ufStudioTrainer" href={'/aderir/' + encodeURIComponent(item.code)}>
+              <span className="ufStudioTrainerPhoto">{item.photo ? <img src={item.photo} alt="" /> : <b>{item.name.split(' ').map(part => part[0]).slice(0, 2).join('')}</b>}</span>
+              <span className="ufStudioTrainerName">{item.name}</span>
+              <ChevronRight size={20} aria-hidden="true" />
+            </a>))}</div>}
+          <a className="ufJoinLogin" href="/">Já tenho conta · Entrar</a>
+        </div>
       </section>
     </main>
   );

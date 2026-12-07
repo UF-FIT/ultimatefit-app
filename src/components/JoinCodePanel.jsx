@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
-import { Check, Copy, Download, Info, QrCode, RefreshCw, UserPlus, X } from 'lucide-react';
-import { decideJoinRequest, joinLink, myJoinCode, pendingJoinRequests, regenerateJoinCode } from '../lib/joinCodes';
+import { Check, Copy, Download, Info, QrCode, RefreshCw, UserPlus, Users, X } from 'lucide-react';
+import { STUDIO_JOIN_URL, decideJoinRequest, joinLink, myJoinCode, pendingJoinRequests, regenerateJoinCode } from '../lib/joinCodes';
 import '../styles/join-code.css';
 
 const qrOptions = { width: 520, margin: 1, errorCorrectionLevel: 'M', color: { dark: '#050505', light: '#ffffff' } };
@@ -32,6 +32,54 @@ async function downloadPoster(code, trainerName) {
   doc.text(joinLink(code).replace('https://', ''), W / 2, 272, { align: 'center' });
   doc.setFillColor(250, 204, 21); doc.rect(0, H - 6, W, 6, 'F');
   doc.save(`ULTIMATE-FIT-codigo-${code}.pdf`);
+}
+
+// Cartaz do QR do estúdio: quem lê escolhe o professor.
+async function downloadStudioPoster() {
+  const { jsPDF } = await import('jspdf');
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+  const W = 210, H = 297;
+  doc.setFillColor(5, 5, 5); doc.rect(0, 0, W, H, 'F');
+  try { doc.addImage(await imageDataUrl('/brand/ultimatefit-logo.png'), 'PNG', (W - 120) / 2, 26, 120, 25.2); } catch { /* sem logótipo */ }
+  doc.setTextColor(250, 204, 21); doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
+  doc.text('PERSONAL TRAINING', W / 2, 72, { align: 'center', charSpace: 1.5 });
+  doc.setTextColor(255, 255, 255); doc.setFontSize(40);
+  doc.text('TREINA CONNOSCO', W / 2, 90, { align: 'center' });
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(14); doc.setTextColor(200, 200, 205);
+  doc.text('Lê o QR code, escolhe o teu professor e cria a tua conta.', W / 2, 102, { align: 'center' });
+  doc.setFillColor(255, 255, 255); doc.roundedRect((W - 120) / 2, 114, 120, 120, 8, 8, 'F');
+  doc.addImage(await QRCode.toDataURL(STUDIO_JOIN_URL, qrOptions), 'PNG', (W - 104) / 2, 122, 104, 104);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(13); doc.setTextColor(150, 150, 155);
+  doc.text(STUDIO_JOIN_URL.replace('https://', ''), W / 2, 252, { align: 'center' });
+  doc.setFillColor(250, 204, 21); doc.rect(0, H - 6, W, 6, 'F');
+  doc.save('ULTIMATE-FIT-QR-estudio.pdf');
+}
+
+export function StudioJoinCard() {
+  const [qr, setQr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [flash, setFlash] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => { QRCode.toDataURL(STUDIO_JOIN_URL, qrOptions).then(setQr); }, []);
+  const say = text => { setFlash(text); setTimeout(() => setFlash(''), 1800); };
+  async function copy() {
+    try { await navigator.clipboard.writeText(STUDIO_JOIN_URL); say('Link copiado'); }
+    catch { window.prompt('Copia o link:', STUDIO_JOIN_URL); }
+  }
+  async function poster() { setBusy(true); setError(''); try { await downloadStudioPoster(); } catch (e) { setError(e.message || 'Não foi possível gerar o cartaz.'); } setBusy(false); }
+  return <section className="card pad ufStudioJoinCard">
+    <div className="ufStudioJoinHead"><span><Users size={20} /></span><div><h2>QR do estúdio</h2><p>Para afixar no estúdio. Quem o ler escolhe o professor e cria a conta; o pedido vai para esse professor.</p></div></div>
+    <div className="ufStudioJoinBody">
+      <div className="ufStudioJoinQr">{qr ? <img src={qr} alt="QR code do estúdio" /> : <span className="loader" />}</div>
+      <div className="ufStudioJoinActions">
+        <small>{STUDIO_JOIN_URL.replace('https://', '')}</small>
+        <button type="button" className="secondary" onClick={copy}><Copy size={17} />Copiar link</button>
+        <button type="button" className="primary" onClick={poster} disabled={busy}><Download size={17} />{busy ? 'A gerar…' : 'Cartaz em PDF'}</button>
+        {flash && <span className="ufStudioJoinFlash" role="status"><Check size={15} />{flash}</span>}
+        {error && <span className="ufJcError" role="alert">{error}</span>}
+      </div>
+    </div>
+  </section>;
 }
 
 export function JoinCodeSheet({ trainerName, onClose }) {

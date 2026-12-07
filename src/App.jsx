@@ -3,7 +3,8 @@ import {useLocation,useNavigate} from 'react-router-dom';
 import {AppProvider,useApp} from './contexts/AppContext';
 import AppLoadingScreen from './components/AppLoadingScreen';
 import PageLoader from './components/PageLoader';
-import JoinScreen,{JoinPendingScreen,joinCodeFromPath} from './components/JoinScreen';
+import { StudioJoinCard } from './components/JoinCodePanel';
+import JoinScreen,{JoinPendingScreen,StudioJoinScreen,isStudioJoinPath,joinCodeFromPath} from './components/JoinScreen';
 import {AuthProvider,useAuth} from './contexts/AuthContext';
 import LoginScreen from './components/LoginScreen';
 const TeacherDashboard=lazy(()=>import('./components/TeacherDashboard'));
@@ -387,6 +388,7 @@ function SettingsPage({context={},onNavigate}){
   <div className="backofficeTabs"><button className={section==='settings'?'active':''} onClick={()=>changeSection('settings')}><Settings size={16}/>Definições</button><button className={section==='trainers'?'active':''} onClick={()=>changeSection('trainers')}><UserCog size={16}/>Professores</button><button className={section==='notices'?'active':''} onClick={()=>changeSection('notices')}><MessageSquare size={16}/>Avisos</button></div>
   {section==='trainers'?<div className="backofficeEmbedded"><Trainers/></div>:section==='notices'?<div className="backofficeEmbedded"><NoticeManager/></div>:<div className="grid two section">
    <Card className="pad maintenanceSettings"><div className="maintenanceSettingsHead"><div><h2>Modo manutenção</h2><p>Usa esta opção durante atualizações ou intervenções técnicas. A administração mantém acesso para concluir a manutenção.</p></div><button disabled={runtimeLoading} className={runtime.maintenanceMode?'toggle on':'toggle'} onClick={()=>setRuntime(v=>({...v,maintenanceMode:!v.maintenanceMode}))}><span/></button></div><label>Mensagem apresentada na app<textarea rows="4" value={runtime.maintenanceMessage||''} onChange={e=>setRuntime(v=>({...v,maintenanceMessage:e.target.value}))} placeholder="Ex.: Estamos a atualizar a ULTIMATE FIT APP. Voltamos às 22h."/></label>{runtimeError&&<div className="errorBanner">{runtimeError}</div>}{runtimeMessage&&<div className="successBanner"><CheckCircle2 size={17}/>{runtimeMessage}</div>}<button className="primary" disabled={runtimeLoading||runtimeSaving} onClick={persistRuntime}>{runtimeSaving?'A guardar…':'Guardar modo manutenção'}</button></Card>
+   <StudioJoinCard/>
    <Card className="pad"><h2>Perfis da aplicação</h2><p><b>Administrador:</b> gestão global da aplicação.</p><p><b>Professor:</b> gestão dos alunos atribuídos e das áreas autorizadas.</p><p><b>Aluno:</b> acesso apenas aos próprios dados, planos, avaliações, atividades e comunicações.</p></Card>
    <Card className="pad"><h2>Convites</h2><p>Fluxo: criação do utilizador → email para definir palavra-passe → entrada segura na ULTIMATE FIT APP.</p></Card>
   </div>}
@@ -414,6 +416,7 @@ function AppGate(){
  if(runtime?.maintenanceMode&&!adminRole&&!maintenanceBypass) return <MaintenanceScreen message={runtime.maintenanceMessage} onAdminAccess={()=>setMaintenanceBypass(true)}/>;
  const joinCode=joinCodeFromPath(path);
  if(!session&&joinCode) return <JoinScreen code={joinCode}/>;
+ if(!session&&isStudioJoinPath(path)) return <StudioJoinScreen/>;
  if(!session) return <LoginScreen/>;
  if(!profile) return <div className="appState"><Logo/><h1>Perfil indisponível</h1><p>Não foi possível carregar o perfil associado a esta conta.</p></div>;
  if(runtime?.maintenanceMode&&!adminRole) return <MaintenanceScreen message={runtime.maintenanceMessage} onAdminAccess={async()=>{await signOut();setMaintenanceBypass(true)}}/>;

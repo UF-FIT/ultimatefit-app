@@ -58,6 +58,21 @@ Deno.serve(async (req) => {
   try { payload = await req.json() } catch { return json({ error: 'Pedido inválido.' }, 400) }
   const action = String(payload.action || '')
 
+  // ---------------- QR do estúdio: professores para escolher (público) ----------------
+  if (action === 'trainers') {
+    const { data, error } = await admin.rpc('studio_join_trainers')
+    if (error) return json({ error: 'Não foi possível carregar os professores.' }, 500)
+    const rows = await Promise.all((data || []).map(async (row: Record<string, string>) => {
+      let photo = ''
+      if (row.avatar_path) {
+        const { data: signed } = await admin.storage.from('professional-avatars').createSignedUrl(row.avatar_path, 3600)
+        photo = signed?.signedUrl || ''
+      }
+      return { name: row.full_name, code: row.code, photo }
+    }))
+    return json({ trainers: rows })
+  }
+
   // ---------------- Pedido público ----------------
   if (action === 'submit') {
     if (clean(payload.website)) return json({ ok: true }) // honeypot

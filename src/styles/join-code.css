@@ -50,3 +50,27 @@ html.ufSheetOpen,html.ufSheetOpen body{overflow:hidden}
 .ufJcEmpty h2{margin:4px 0 0;font-size:17px;color:#fff}
 .ufJcEmpty p{margin:0 0 8px;font-size:14px;max-width:320px;line-height:1.45}
 .ufJcEmpty .primary{border-radius:999px !important}
+
+/* QR do estúdio (Backoffice) */
+.ufStudioJoinHead{display:flex;gap:12px;align-items:flex-start}
+.ufStudioJoinHead>span{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(250,204,21,.12);color:#facc15}
+.ufStudioJoinHead h2{margin:0 0 4px}
+.ufStudioJoinHead p{margin:0;font-size:13px;line-height:1.45;color:#a1a1aa}
+.ufStudioJoinBody{display:flex;gap:16px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.ufStudioJoinQr{flex:none;width:132px;height:132px;padding:8px;border-radius:16px;background:#fff;display:grid;place-items:center}
+.ufStudioJoinQr img{width:100%;height:100%;display:block}
+.ufStudioJoinActions{flex:1;min-width:170px;display:flex;flex-direction:column;gap:8px}
+.ufStudioJoinActions small{font-size:12px;color:#8b8b93;word-break:break-all}
+.ufStudioJoinActions button{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border-radius:999px}
+.ufStudioJoinFlash{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#86efac}
+
+/* Página pública do QR do estúdio: escolher professor */
+.ufStudioTrainers{display:flex;flex-direction:column;gap:10px;margin:6px 0 4px}
+.ufStudioTrainer{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#fff;text-decoration:none;transition:background .15s,border-color .15s}
+.ufStudioTrainer:active,.ufStudioTrainer:hover{background:rgba(250,204,21,.1);border-color:rgba(250,204,21,.5)}
+.ufStudioTrainerPhoto{flex:none;width:52px;height:52px;border-radius:50%;overflow:hidden;background:#1f1f1f;display:grid;place-items:center;border:2px solid #facc15}
+.ufStudioTrainerPhoto img{width:100%;height:100%;object-fit:cover}
+.ufStudioTrainerPhoto b{font-size:16px;color:#facc15}
+.ufStudioTrainerName{flex:1;min-width:0;font-size:17px;font-weight:700}
+.ufStudioTrainer svg{color:#71717a}
+.ufJoinLogin svg{vertical-align:-2px}
