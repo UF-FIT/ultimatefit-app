@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity, AlertTriangle, Apple, Archive, ArrowLeft, CalendarDays, Camera,
@@ -454,6 +454,20 @@ export default function StudentDirectory({ onNavigate }) {
 
   useEffect(() => { fetchAvailableTrainers().then(setTrainers).catch(err => setError(err.message)); }, []);
   useEffect(() => { setActiveStudentId(studentIdFromUrl); }, [studentIdFromUrl]);
+  // Abrir um perfil começa sempre no topo; ao voltar à lista, regressa ao sítio onde estava.
+  const listScrollRef = useRef(0);
+  const prevActiveRef = useRef(activeStudentId);
+  useLayoutEffect(() => {
+    const prev = prevActiveRef.current;
+    prevActiveRef.current = activeStudentId;
+    if (activeStudentId && activeStudentId !== prev) {
+      if (!prev) listScrollRef.current = window.scrollY || 0;
+      window.scrollTo(0, 0);
+    } else if (!activeStudentId && prev) {
+      const y = listScrollRef.current;
+      requestAnimationFrame(() => window.scrollTo(0, y));
+    }
+  }, [activeStudentId]);
   useEffect(() => {
     if (showForm || activeStudentId) {
       setShowFloatingAdd(false);
