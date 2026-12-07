@@ -21,7 +21,8 @@ function emojiForWeekly(count){
 }
 function monthLabel(date){return new Intl.DateTimeFormat('pt-PT',{month:'long',year:'numeric'}).format(date).replace(/^./,c=>c.toUpperCase());}
 
-export default function TrainingActivityCalendar({ completions = [], compact = false }){
+export default function TrainingActivityCalendar({ completions = [], compact = false, weekFirst = false }){
+  const [monthOpen,setMonthOpen]=useState(!weekFirst);
   const now=new Date();
   const [month,setMonth]=useState(new Date(now.getFullYear(),now.getMonth(),1));
   const days=useMemo(()=>new Set(completions.map(item=>item.completedOn).filter(Boolean)),[completions]);
@@ -48,6 +49,14 @@ export default function TrainingActivityCalendar({ completions = [], compact = f
 
   function move(delta){setMonth(current=>new Date(current.getFullYear(),current.getMonth()+delta,1));}
 
+  if(weekFirst&&!monthOpen){
+    const week=Array.from({length:7},(_,index)=>{const date=new Date(weekStart);date.setDate(date.getDate()+index);const iso=isoLocal(date);return {iso,day:date.getDate(),label:weekdayLabels[index],completed:days.has(iso),today:iso===todayIso};});
+    return <section className="card trainingActivityCalendar ufWeekCal">
+      <div className="ufWeekCalHead"><div><span className="eyebrow">CONSISTÊNCIA</span><h2>Esta semana · {weeklyCount}/7 <span>{emojiForWeekly(weeklyCount)}</span></h2></div><p>Mês <b>{monthlyCount}</b> · Total <b>{globalCount}</b></p></div>
+      <div className="ufWeekCalDays">{week.map(day=><span key={day.iso} className={`${day.completed?'completed':''} ${day.today?'today':''}`}><small>{day.label}</small><b>{day.day}</b></span>)}</div>
+      <button type="button" className="ufWeekCalMore" onClick={()=>setMonthOpen(true)}>Ver mês completo ›</button>
+    </section>;
+  }
   return <section className={`card trainingActivityCalendar ${compact?'compact':''}`}>
     <div className="trainingCalendarHeader">
       <div><span className="eyebrow">CONSISTÊNCIA</span><h2>Calendário de treinos</h2><p>Os dias assinalados correspondem a treinos concluídos ou registados pelo teu professor.</p></div>
@@ -61,5 +70,6 @@ export default function TrainingActivityCalendar({ completions = [], compact = f
     <div className="trainingCalendarMonthBar"><button type="button" onClick={()=>move(-1)} aria-label="Mês anterior"><ChevronLeft/></button><b>{monthLabel(month)}</b><button type="button" onClick={()=>move(1)} aria-label="Mês seguinte"><ChevronRight/></button></div>
     <div className="trainingCalendarGrid weekdayRow">{weekdayLabels.map(label=><span key={label}>{label}</span>)}</div>
     <div className="trainingCalendarGrid daysGrid">{cells.map(cell=>cell.empty?<span className="calendarEmpty" key={cell.key}/>:<span className={`calendarDay ${cell.completed?'completed':''} ${cell.today?'today':''}`} key={cell.key}><b>{cell.day}</b>{cell.completed&&<i title="Treino concluído"><Flame size={12}/></i>}</span>)}</div>
+    {weekFirst&&<button type="button" className="ufWeekCalMore" onClick={()=>setMonthOpen(false)}>Ver só esta semana</button>}
   </section>;
 }
