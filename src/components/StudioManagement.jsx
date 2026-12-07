@@ -1,4 +1,5 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
+import PageLoader,{useReady} from './PageLoader';
 import {AlertCircle,Check,ChevronLeft,ChevronRight,Edit3,MessageCircle,Pause,Play,Plus,Repeat,Users,Wallet,X} from 'lucide-react';
 import {useApp} from '../contexts/AppContext';
 import {cents,money,today} from '../lib/payments';
@@ -31,6 +32,7 @@ export default function StudioManagement({onNavigate}){
  const [trendRange,setTrendRange]=useState(6);
  const [payload,setPayload]=useState(null);
  const [loading,setLoading]=useState(true);
+ const ready=useReady(loading);
  const [error,setError]=useState('');
  const [notice,setNotice]=useState('');
  const [dialog,setDialog]=useState(null);
@@ -115,6 +117,7 @@ export default function StudioManagement({onNavigate}){
  const selectedMonthLabel=monthLabel(month);
  const tabLabels=[['ledger','Encontro de contas'],['overview','Resumo'],['movements','Movimentos'],['partners','Sócios'],['reports','Relatórios']];
 
+ if(!ready) return <PageLoader/>;
  return <main className="studioManagement">
   <header className="studioHeading studioExecutiveHeading">
    <div><small>ULTIMATE FIT / FINANCE</small><h1>{tabLabels.find(item=>item[0]===tab)?.[1]||'Visão Geral'}</h1><p>Controlo financeiro do estúdio, separado do treino pessoal.</p></div>
@@ -137,7 +140,7 @@ export default function StudioManagement({onNavigate}){
   </div>
   {notice&&<Notice>{notice}</Notice>}
   {error&&<Notice type="error">{error} <button type="button" onClick={()=>setRevision(n=>n+1)}>Tentar novamente</button></Notice>}
-  {loading?<div className="studioLoading"><span className="studioSpinner"/><p>A carregar valores e inscrições…</p></div>:<>
+  {!ready?null:<>
    {tab==='overview'&&<StudioOverview
     view={view} month={month} year={year} currentUser={currentUser} isOwner={isOwner}
     personalTotal={personalForDisplay} personalLabel={personalLabel} personalDetailLabel={personalDetailLabel}

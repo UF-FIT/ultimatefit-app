@@ -1,0 +1,15 @@
+/* Carregamento uniforme das secções */
+.ufPageLoader{display:grid;place-items:center;min-height:55vh;opacity:0;animation:ufPageLoaderIn .2s ease-out .15s forwards}
+.ufPageLoaderBar{position:relative;width:140px;height:4px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+.ufPageLoaderBar:after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;border-radius:9px;background:#facc15;animation:ufPageLoaderBar 1.2s ease-in-out infinite}
+@keyframes ufPageLoaderBar{0%{transform:translateX(-100%)}100%{transform:translateX(225%)}}
+@keyframes ufPageLoaderIn{to{opacity:1}}
+
+/* Entrada igual para todas as secções: aparece tudo de uma vez, com fade rápido */
+:where(.content > *){animation:ufPageEnter .18s ease-out backwards}
+@keyframes ufPageEnter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){:where(.content > *){animation:none}.ufPageLoaderBar:after{animation-duration:2.4s}}
+
+/* Planos de treino (telemóvel): esconder até o layout final estar aplicado,
+   para não se ver o conteúdo a "ampliar" e depois estabilizar */
+@media (max-width:760px){.trainingPlansPage:not(.uf-training-plans-redesign):not(:has(.trainingEditor,.trainingViewer)){visibility:hidden}}

@@ -1,4 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
+import PageLoader,{useReady} from './PageLoader';
 import {createPortal} from 'react-dom';
 import {useApp} from '../contexts/AppContext';
 import {cents,fetchPayments,money,paymentRpc,today} from '../lib/payments';
@@ -188,6 +189,7 @@ export default function AgendaModule(){
  const [day,setDay]=useState(today());
  const [view,setView]=useState(()=>typeof window!=='undefined'&&window.matchMedia('(max-width: 760px)').matches?'day':'week');
  const [access,setAccess]=useState(null),[snapshot,setSnapshot]=useState({sessions:[],attendance:[],packs:[]}),[payments,setPayments]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[dialog,setDialog]=useState(null),[tab,setTab]=useState('agenda'),[revision,setRevision]=useState(0),[toast,setToast]=useState(null);
+ const ready=useReady(loading);
  const quietRef=useRef(false),toastTimer=useRef(null);
  const week=monday(day),manager=access==='manage';
  const weekDays=Array.from({length:7},(_,i)=>addDays(week,i));
@@ -220,11 +222,12 @@ export default function AgendaModule(){
  const eventNames=session=>session.members.map(a=>students.find(st=>st.id===a.student_id)?.name||'Aluno').join(' + ');
  const eventKind=session=>session.kind==='group'&&session.members.length===2?'Treino duo':sessionKinds[session.kind];
  if(access==='none')return <section className="ufPayments"><h1>Agenda</h1><p>Esta funcionalidade ainda não está disponível para esta conta.</p></section>;
+ if(!ready) return <PageLoader/>;
  return <section className="ufPayments ufAgenda">
   <div className="ufPaymentHeading"><div><h1>{manager?'Agenda':'A minha agenda'}</h1><p>Sessões PT e saldo dos packs.</p></div>{manager&&<button className="primary" disabled={loading} onClick={()=>setDialog({type:'session'})}>+ Nova sessão</button>}</div>
   <div className="ufPaymentFilters"><button aria-pressed={tab==='agenda'} onClick={()=>setTab('agenda')}>Agenda</button><button aria-pressed={tab==='packs'} onClick={()=>setTab('packs')}>Packs de sessões</button></div>
   {notice&&<p role="status" className="ufPaymentNotice">{notice}</p>}{error&&<div role="alert" className="ufPaymentError">{error}<button onClick={()=>setRevision(n=>n+1)}>Tentar novamente</button></div>}
-  {loading?<p role="status">A carregar agenda…</p>:!error&&<>
+  {!ready?null:!error&&<>
    {tab==='agenda'?<>
     <div className="ufAgendaToolbar">
      <div className="ufAgendaDateNav"><button aria-label="Anterior" onClick={()=>setDay(addDays(day,view==='week'?-7:-1))}>‹</button><button onClick={()=>setDay(todayValue)}>Hoje</button><button aria-label="Seguinte" onClick={()=>setDay(addDays(day,view==='week'?7:1))}>›</button><span className="ufAgendaRange">{view==='week'?new Date(week+'T12:00:00Z').toLocaleDateString('pt-PT',{day:'numeric',month:'long',timeZone:'UTC'})+' – '+new Date(addDays(week,6)+'T12:00:00Z').toLocaleDateString('pt-PT',{day:'numeric',month:'long',timeZone:'UTC'}):new Date(day+'T12:00:00Z').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</span></div>

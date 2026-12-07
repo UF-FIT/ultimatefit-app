@@ -1,4 +1,5 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
+import PageLoader,{useReady} from './PageLoader';
 import {createPortal} from 'react-dom';
 import {useApp} from '../contexts/AppContext';
 import {cents,fetchPayments,fetchPaymentDuos,fetchCompletedPackSessions,money,paymentKinds,paymentMethods,paymentRpc,paymentState,stateLabels,today,ensureMonthlyPayments} from '../lib/payments';
@@ -272,6 +273,7 @@ function PaymentList({rows,duos,settlements,students,manager,filter,search,month
 export default function PaymentsModule(){
  const {data,currentUser}=useApp();
  const [access,setAccess]=useState(null),[records,setRecords]=useState({payments:[],billing:[],duos:[],settlements:[]}),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const ready=useReady(loading);
  const [month,setMonth]=useState(today().slice(0,7)),[filter,setFilter]=useState('all'),[search,setSearch]=useState(''),[dialog,setDialog]=useState(null),[busy,setBusy]=useState(false);
  const manager=access==='manage';
  const [invoiceEnabled,setInvoiceEnabled]=useState(new Set()),[invoices,setInvoices]=useState(new Map()),[invoiceRevision,setInvoiceRevision]=useState(0);
@@ -310,11 +312,12 @@ export default function PaymentsModule(){
  async function generate(){if(busy)return;setBusy(true);setError('');try{const count=await paymentRpc('payment_generate_month',{p_month:month+'-01'});setNotice(count?count+' mensalidade(s) criada(s).':'Nenhuma mensalidade nova. Verifica as definições dos alunos; os registos existentes não são duplicados.');setDialog(null);await reload();}catch(err){setError(err.message);}finally{setBusy(false);}}
  function moveMonth(delta){const d=new Date(month+'-01T12:00:00');d.setMonth(d.getMonth()+delta);setMonth(String(d.getFullYear())+'-'+String(d.getMonth()+1).padStart(2,'0'));}
  if(access==='none')return <section className="ufPayments"><h1>Pagamentos</h1><p>Este módulo ainda não está disponível para esta conta.</p></section>;
+ if(!ready) return <PageLoader/>;
  return <section className="ufPayments">
   <div className="ufPaymentHeading"><div><h1>{manager?'Pagamentos':'Os meus pagamentos'}</h1><p>{manager?'Mensalidades e recebimentos dos teus alunos.':'Consulta os registos confirmados pelo teu professor.'}</p></div>{manager&&<button className="primary" onClick={()=>setDialog({type:'payment'})} disabled={loading}>+ Novo pagamento</button>}</div>
   {error&&<div role="alert" className="ufPaymentError">{error}<button onClick={reload}>Tentar novamente</button></div>}
   {notice&&<p className="ufPaymentNotice" role="status">{notice}</p>}
-  {loading?<p role="status">A carregar pagamentos…</p>:<>
+  {!ready?null:<>
    {manager&&<div className="ufPaymentActions"><button onClick={()=>setDialog({type:'billing'})}>Definir mensalidades</button><button onClick={()=>setDialog({type:'generate'})}>Gerar mensalidades do mês</button><button onClick={()=>setDialog({type:'duos'})}>Gerir duos de pagamento</button></div>}
    <div className="ufPaymentMonth"><button aria-label="Mês anterior" onClick={()=>moveMonth(-1)}>‹</button><h2>{monthLabel(month)}</h2><button aria-label="Mês seguinte" onClick={()=>moveMonth(1)}>›</button></div>
    <div className="ufPaymentStats"><div><span>{manager?'Recebido neste mês':'Pago neste mês'}</span><strong>{money(sum(records.payments.filter(p=>p.status==='paid'&&p.paid_on.slice(0,7)===month)))}</strong><small>Pela data do pagamento</small></div><div><span>Por pagar · {monthLabel(month)}</span><strong>{money(sum(rows.filter(p=>p.status==='pending')))}</strong><small>Mensalidades e outros registos</small></div><div><span>Em atraso · total</span><strong>{money(sum(records.payments.filter(p=>paymentState(p)==='overdue')))}</strong><small>Todos os meses</small></div>{manager&&<div><span>Mensalidades ativas</span><strong>{records.billing.filter(b=>b.enabled).length}</strong><small>Alunos com valor definido</small></div>}</div>

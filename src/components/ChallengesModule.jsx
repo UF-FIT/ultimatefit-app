@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import PageLoader from './PageLoader';
 import {
   ArrowLeft, CalendarDays, CheckCircle2, ChevronRight, Copy, Flag, Medal, Pencil, Plus, RefreshCw,
   Save, Target, Trophy, Users,
@@ -408,7 +409,7 @@ export default function ChallengesModule({ context = {}, onNavigate }) {
   });
 
   if (error) return <div className="ufCh"><header className="ufChHead"><div><h1>Desafios</h1></div></header><div className="errorBanner">{error}</div></div>;
-  if (loading) return <div className="card pad loadingCard"><div className="loader"/><p>A carregar desafios…</p></div>;
+  if (loading) return <PageLoader/>;
   if (currentUser.role === 'aluno') {
     if (!student) return <div className="ufChEmpty"><b>Perfil de aluno indisponível</b><span>Fala com o estúdio para ativar a tua conta.</span></div>;
     return <StudentChallengeList challenges={visible} student={student} counts={counts} onOpen={openChallenge} onReload={reload}/>;

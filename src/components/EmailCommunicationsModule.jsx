@@ -1,4 +1,5 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
+import PageLoader from './PageLoader';
 import {AlertTriangle,Bold,CheckCircle2,ChevronRight,Eye,Image as ImageIcon,Italic,Link as LinkIcon,List,ListOrdered,Mail,Monitor,MousePointerClick,Plus,Search,Send,Smartphone,Underline,Upload,Users,X} from 'lucide-react';
 import {fetchStudents} from '../lib/students';
 import {supabase} from '../lib/supabase';
@@ -47,7 +48,7 @@ export default function EmailCommunicationsModule(){
  async function readImportFile(file){if(!file)return;clearNotices();const raw=await file.text();const tokens=raw.split(/[\s,;]+/).map(v=>v.trim()).filter(Boolean);const found=extractEmails(raw),valid=found.filter(isValidEmail),unique=[...new Set(valid.map(normalizeEmail))],duplicates=Math.max(0,valid.length-unique.length),invalid=tokens.filter(token=>token.includes('@')&&!isValidEmail(token)).length,existingSet=new Set(contacts.map(c=>normalizeEmail(c.email))),existing=unique.filter(email=>existingSet.has(email)).length;setImportPreview({fileName:file.name,found:found.length,valid:unique.length,duplicates,invalid,existing,emails:unique.filter(email=>!existingSet.has(email))})}
  async function performImport(){if(!importPreview?.emails?.length){setImportModal(false);return}setImporting(true);clearNotices();try{const result=await importEmailContacts(importPreview.emails);setMessage(`${result.imported} contacto(s) importado(s).`);setImportModal(false);setImportPreview(null);await reload()}catch(err){setError(err.message)}finally{setImporting(false)}}
  const filteredStudents=validStudents.filter(student=>{const q=studentSearch.toLowerCase();return !q||student.name.toLowerCase().includes(q)||student.email.toLowerCase().includes(q)||(student.primaryTrainer?.name||'').toLowerCase().includes(q)});
- if(loading)return <div className="card pad loadingCard"><div className="loader"/><p>A carregar comunicações…</p></div>;
+ if(loading)return <PageLoader/>;
  if(!profile||!['owner','admin'].includes(profile.role))return <Notice type="error">Não tens permissão para aceder a esta área.</Notice>;
  return <div className="emailCommsModule">
   <div className="emailCommsSubtabs"><button className={tab==='compose'?'active':''} onClick={()=>setTab('compose')}><Plus size={16}/>Nova campanha</button><button className={tab==='history'?'active':''} onClick={()=>setTab('history')}><Mail size={16}/>Histórico</button><button className={tab==='contacts'?'active':''} onClick={()=>setTab('contacts')}><Users size={16}/>Contactos</button></div>

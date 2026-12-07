@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import PageLoader from './PageLoader';
 import {
   AlertTriangle, Apple, CalendarPlus, CheckCircle2, ChevronDown, ClipboardList, ExternalLink,
   FileCheck2, FileText, History, Info, Plus, ShieldCheck, Trash2, Upload, UserRound, X
@@ -147,7 +148,7 @@ export default function NutritionModule({ context = {} }) {
 
     {notice&&<div className="successBanner"><CheckCircle2 size={18}/>{notice}</div>}
     {(error||nutritionError)&&<div className="errorBanner"><AlertTriangle size={18}/>{error||nutritionError}</div>}
-    {nutritionLoading&&!data.nutrition.length?<div className="card pad loadingCard"><div className="loader"/><p>A carregar documentos…</p></div>:null}
+    {nutritionLoading&&!data.nutrition.length?<PageLoader/>:null}
 
     {!isStudent&&visibleRequests.length>0&&<section className="card pad section nutritionRequestsV2">
       <span className="eyebrow">PEDIDOS DE CONSULTA</span><h2>Consultas de nutrição</h2>

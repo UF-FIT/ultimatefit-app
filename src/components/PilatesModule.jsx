@@ -1,4 +1,5 @@
 import React,{useEffect,useMemo,useState} from 'react';
+import PageLoader,{useReady} from './PageLoader';
 import {Check,ChevronLeft,ChevronRight,Plus,Settings2,Trash2,X} from 'lucide-react';
 import {useApp} from '../contexts/AppContext';
 import {cents,money,today} from '../lib/payments';
@@ -21,6 +22,7 @@ export default function PilatesModule({onNavigate}){
  const [tab,setTab]=useState('classes');
  const [data,setData]=useState(null);
  const [loading,setLoading]=useState(true);
+ const ready=useReady(loading);
  const [error,setError]=useState('');
  const [notice,setNotice]=useState('');
  const [dialog,setDialog]=useState(null);
@@ -66,6 +68,7 @@ export default function PilatesModule({onNavigate}){
  const monthShort=new Date(month+'-01T12:00:00').toLocaleDateString('pt-PT',{month:'short',year:'numeric'}).replace('.','').replace(' de ',' ');
  const mainTeacher=teachers[0];
  const ringPct=scheduled?given/scheduled:0;
+ if(!ready) return <PageLoader/>;
  return <main className="studioManagement pilatesModule pilV2">
   <header className="pilTop">
    <div><small>Estúdio</small><h1>Pilates</h1></div>
@@ -78,7 +81,7 @@ export default function PilatesModule({onNavigate}){
   {notice&&<Notice>{notice}</Notice>}
   {error&&<Notice type="error">{error} <button type="button" onClick={()=>setRevision(n=>n+1)}>Tentar novamente</button></Notice>}
 
-  {loading?<div className="studioLoading"><span className="studioSpinner"/><p>A carregar…</p></div>:<>
+  {!ready?null:<>
    <section className="pilHero">
     <svg className="pilRing" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" stroke="#262626" strokeWidth="10" fill="none"/><circle cx="50" cy="50" r="42" stroke="var(--y)" strokeWidth="10" fill="none" strokeLinecap="round" strokeDasharray={2*Math.PI*42} strokeDashoffset={2*Math.PI*42*(1-ringPct)} transform="rotate(-90 50 50)"/><text x="50" y="56" textAnchor="middle" fill="#fff" fontSize="20" fontWeight="800">{given}/{scheduled}</text></svg>
     <div><small>Aulas dadas</small><b>{money(teacherDue)}</b><em>{teacherDue?'a pagar'+(mainTeacher?' à '+mainTeacher.teacher:''):'nada a pagar'}</em></div>

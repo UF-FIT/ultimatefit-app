@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import PageLoader,{useReady} from './PageLoader';
 import {useNavigate} from 'react-router-dom';
 import {CalendarDays,Users,Plus,Check,X,MessageCircle,Cake,TrendingUp,AlertCircle,ChevronRight,ClipboardCheck,UserPlus} from 'lucide-react';
 import {useApp} from '../contexts/AppContext';
@@ -20,6 +21,7 @@ export default function TeacherDashboard({onNavigate}){
  const {data,currentUser}=useApp(),navigate=useNavigate();
  const cacheKey='dashboard:'+currentUser.id;
  const [model,setModel]=useState(()=>readViewCache(cacheKey)||empty),[loading,setLoading]=useState(()=>!readViewCache(cacheKey)),[error,setError]=useState(''),[revision,setRevision]=useState(0),[dialog,setDialog]=useState(null),[notice,setNotice]=useState(''),[day,setDay]=useState(today());
+ const ready=useReady(loading);
  const [studioSummary,setStudioSummary]=useState(()=>readViewCache('studio-summary:'+currentUser.id)),[studioError,setStudioError]=useState('');
  useEffect(()=>{const refresh=()=>{setDay(today());setRevision(n=>n+1);};window.addEventListener('focus',refresh);const timer=setInterval(()=>setDay(today()),60000);return()=>{window.removeEventListener('focus',refresh);clearInterval(timer);};},[]);
  useEffect(()=>{let alive=true;setError('');
@@ -68,6 +70,7 @@ export default function TeacherDashboard({onNavigate}){
   }
   return <span className={'tdxChip '+(next&&session.id===next.id?'next':'booked')}>{next&&session.id===next.id?'Próxima':'Marcada'}</span>;
  }
+ if(!ready) return <PageLoader/>;
  return <main className="teacherDashboard tdx">
   <header className="tdxHead">
    <div><small>O TEU DIA NA ULTIMATE FIT</small><h1>{greeting}, {firstName}</h1><p>{new Date(day+'T12:00:00Z').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})}</p></div>
@@ -82,7 +85,7 @@ export default function TeacherDashboard({onNavigate}){
    <button type="button" onClick={()=>open('students')}><b>{active.length}</b><span>Alunos</span><em>ativos</em></button>
   </div>
   <div className="tdxGrid"><div className="tdxCol">
-  {loading?<p role="status" className="tdEmpty">A carregar agenda e pagamentos…</p>:!error&&<>
+  {!ready?null:!error&&<>
    {model.enabled&&next&&<button type="button" className="tdxNext" onClick={()=>open('agenda')}><strong>{time(next)}</strong><span><b>Próxima · {nextNames.join(', ')||'Sessão'}</b><small>{sessionKinds[next.kind]}{next.location?' · '+next.location:''}</small></span><ChevronRight size={18}/></button>}
    <section className="tdxSection">
     <header><h2>Hoje{model.enabled&&summary.today.length?' · '+summary.today.length+(summary.today.length===1?' sessão':' sessões'):''}</h2>{model.enabled&&<button type="button" onClick={()=>open('agenda')}>Abrir agenda <ChevronRight size={14}/></button>}</header>
