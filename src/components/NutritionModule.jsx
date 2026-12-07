@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import PageLoader from './PageLoader';
+import DetailBar from './DetailBar';
+import '../styles/nutrition-panel.css';
 import {
-  AlertTriangle, Apple, CalendarPlus, CheckCircle2, ChevronDown, ClipboardList, ExternalLink,
-  FileCheck2, FileText, History, Info, Plus, ShieldCheck, Trash2, Upload, UserRound, X
+  AlertTriangle, Apple, CalendarPlus, CheckCircle2, ChevronRight, ExternalLink,
+  FileText, History, Info, Plus, Trash2, Upload, X
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import {
@@ -23,13 +25,6 @@ function Modal({ title, eyebrow, close, children, className='' }) {
   </div>;
 }
 
-function GuideRow({ icon:Icon, title, open, onClick, children }) {
-  return <div className={`nutritionGuideRow ${open?'open':''}`}>
-    <button type="button" onClick={onClick}><Icon/><span>{title}</span><ChevronDown className="nutritionGuideChevron"/></button>
-    {open&&<div className="nutritionGuideContent">{children}</div>}
-  </div>;
-}
-
 export default function NutritionModule({ context = {} }) {
   const { data, currentUser, refreshNutrition, nutritionLoading, nutritionError } = useApp();
   const ownStudent = data.students.find(item => item.userId === currentUser.id);
@@ -37,7 +32,10 @@ export default function NutritionModule({ context = {} }) {
   const [showUpload, setShowUpload] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showConsultationRequest, setShowConsultationRequest] = useState(false);
-  const [openGuide, setOpenGuide] = useState(null);
+  const [showInfo, setShowInfo] = useState(false);
+  const [uploadFor, setUploadFor] = useState('');
+  const [showAllPlans, setShowAllPlans] = useState(false);
+  const [showAllMissing, setShowAllMissing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -109,65 +107,104 @@ export default function NutritionModule({ context = {} }) {
   const studentOptions = data.students.filter(student=>!student.deletedAt);
   const historyForModal = resolvedStudentId ? visibleItems : data.nutrition;
 
-  return <div className="nutritionPage nutritionPageV2">
-    <div className="nutritionHeroV2">
-      <div className="nutritionHeroIcon"><Apple/></div>
-      <div><h1>{targetStudent && !isStudent ? `Nutrição · ${targetStudent.name}` : 'Nutrição'}</h1><p>Planos alimentares e documentos num único local.</p></div>
-    </div>
+  const activeStudents = studentOptions.filter(student => student.active !== false);
+  const planByStudent = useMemo(() => {
+    const map = new Map();
+    data.nutrition.filter(item => item.isCurrent !== false).forEach(item => {
+      const prev = map.get(item.studentId);
+      if (!prev || String(item.createdAt) > String(prev.createdAt)) map.set(item.studentId, item);
+    });
+    return map;
+  }, [data.nutrition]);
+  const withPlan = useMemo(() => [...planByStudent.values()].sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt))), [planByStudent]);
+  const withoutPlan = activeStudents.filter(student => !planByStudent.has(student.id));
+  const openRequests = visibleRequests.filter(item => !['completed','cancelled'].includes(item.status));
+  const nameOf = id => data.students.find(item => item.id === id)?.name || 'Aluno';
+  const initialsOf = id => nameOf(id).split(' ').filter(Boolean).map(part => part[0]).slice(0, 2).join('').toUpperCase();
+  const shortDate = value => value ? new Intl.DateTimeFormat('pt-PT', { day:'2-digit', month:'2-digit' }).format(new Date(value)) : '';
+  const detailMode = isStudent || Boolean(resolvedStudentId);
+  const versions = visibleItems.slice().sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt)));
 
-    {canUpload&&<button className="nutritionPrimaryAction" onClick={()=>setShowUpload(true)}><Plus/>{currentItem?'Substituir plano alimentar':'Adicionar plano alimentar'}</button>}
-
-    <section className="nutritionIntegratedCard card">
-      <div className="nutritionIntegratedLead"><div className="nutritionIntegratedDoc"><FileCheck2/><CheckCircle2/></div><div><h2>Acompanhamento integrado</h2></div></div>
-      <div className="nutritionIntegratedFeatures">
-        <div><FileText/><span>PDF mais<br/>recente</span></div>
-        <div><UserRound/><span>Partilha<br/>com o PT</span></div>
-        <div><ShieldCheck/><span>Não substitui<br/>nutricionista</span></div>
-      </div>
-    </section>
-
-    <section className="nutritionGuides card">
-      <span className="nutritionSectionLabel">ORIENTAÇÕES</span>
-      <div className="nutritionGuideList">
-        <GuideRow icon={Info} title="Como funciona" open={openGuide==='how'} onClick={()=>setOpenGuide(openGuide==='how'?null:'how')}>
-          Guarda aqui o plano alimentar mais recente. Quando existir uma nova versão, podes substituí-la sem perder os documentos anteriores.
-        </GuideRow>
-        <GuideRow icon={ClipboardList} title="O que está incluído" open={openGuide==='included'} onClick={()=>setOpenGuide(openGuide==='included'?null:'included')}>
-          Consulta do PDF atual, histórico de versões, data de atualização e acesso pelos profissionais autorizados que acompanham o aluno.
-        </GuideRow>
-        <GuideRow icon={ShieldCheck} title="Notas importantes" open={openGuide==='notes'} onClick={()=>setOpenGuide(openGuide==='notes'?null:'notes')}>
-          Esta área centraliza documentação nutricional e facilita o acompanhamento integrado. Não substitui avaliação, diagnóstico ou prescrição por nutricionista.
-        </GuideRow>
-      </div>
-    </section>
-
-    {!isStudent&&!context.studentId&&<section className="nutritionStudentFilterV2 card">
-      <span className="nutritionSectionLabel">ALUNO</span>
-      <label><UserRound/><select value={selectedStudentId} onChange={event=>setSelectedStudentId(event.target.value)}><option value="">Todos os alunos visíveis</option>{studentOptions.map(student=><option value={student.id} key={student.id}>{student.name}</option>)}</select></label>
-    </section>}
-
+  const banners = <>
     {notice&&<div className="successBanner"><CheckCircle2 size={18}/>{notice}</div>}
     {(error||nutritionError)&&<div className="errorBanner"><AlertTriangle size={18}/>{error||nutritionError}</div>}
-    {nutritionLoading&&!data.nutrition.length?<PageLoader/>:null}
+  </>;
 
-    {!isStudent&&visibleRequests.length>0&&<section className="card pad section nutritionRequestsV2">
-      <span className="eyebrow">PEDIDOS DE CONSULTA</span><h2>Consultas de nutrição</h2>
-      <div className="nutritionDocs section">{visibleRequests.map(request=>{const student=data.students.find(item=>item.id===request.studentId);return <article className="nutritionDocCard card" key={request.id}><div className="nutritionDocBadge"><CalendarPlus size={29}/></div><div className="nutritionDocBody"><h2>{student?.name||'Aluno'}</h2><p>{request.message||'Sem observações adicionais.'}</p><div className="nutritionDocMeta"><span>{fmtDate(request.createdAt)}</span><span>{requestStatusLabel[request.status]||request.status}</span></div></div><div className="nutritionDocActions"><select value={request.status} onChange={event=>changeRequestStatus(request,event.target.value)}><option value="requested">Pedido recebido</option><option value="contacted">Aluno contactado</option><option value="scheduled">Consulta agendada</option><option value="completed">Concluído</option><option value="cancelled">Cancelado</option></select></div></article>})}</div>
-    </section>}
+  if (nutritionLoading && !data.nutrition.length) return <div className="nutritionPage nutritionPageV3"><PageLoader/></div>;
 
-    <section className={`nutritionCurrentArea card ${currentItem?'hasPlan':'empty'}`}>
-      {resolvedStudentId&&currentItem ? <>
-        <div className="nutritionCurrentTop"><div className="nutritionCurrentIcon"><FileCheck2/></div><div className="nutritionCurrentCopy"><span className="nutritionSectionLabel">PLANO ATUAL</span><h2>{currentItem.title}</h2>{targetStudent&&<p>{targetStudent.name}</p>}<div className="nutritionCurrentMeta"><span>Atualizado {fmtDate(currentItem.createdAt)}</span><span>{currentItem.uploadedByName}</span>{currentItem.fileSizeBytes?<span>{sizeLabel(currentItem.fileSizeBytes)}</span>:null}</div>{currentItem.notes&&<small>{currentItem.notes}</small>}</div></div>
-        <div className="nutritionCurrentActions"><button onClick={()=>setShowHistory(true)}><History/>Ver histórico</button>{canUpload&&<button className="highlight" onClick={()=>setShowUpload(true)}><Upload/>Substituir PDF</button>}<button onClick={()=>openDocument(currentItem)}><FileText/>Abrir documento</button></div>
-      </> : !resolvedStudentId&&currentItems.length ? <>
-        <div className="nutritionCurrentMultiHead"><span className="nutritionSectionLabel">PLANOS ATUAIS</span><h2>{currentItems.length} plano{currentItems.length===1?'':'s'} alimentar{currentItems.length===1?'':'es'}</h2></div>
-        <div className="nutritionCurrentList">{currentItems.map(item=>{const student=data.students.find(s=>s.id===item.studentId);return <button key={item.id} onClick={()=>setSelectedStudentId(item.studentId)}><FileCheck2/><span><b>{student?.name||'Aluno'}</b><small>{item.title}</small></span><ChevronDown/></button>})}</div>
-        <div className="nutritionCurrentActions"><button onClick={()=>setShowHistory(true)}><History/>Ver histórico</button>{canUpload&&<button className="highlight" onClick={()=>setShowUpload(true)}><Upload/>Adicionar PDF</button>}</div>
-      </> : <>
-        <div className="nutritionEmptyIllustration"><div><Apple/><Plus/></div></div><h2>Ainda não existe um plano alimentar</h2><p>Adiciona o PDF mais recente para manter o aluno e a equipa que o acompanha atualizados.</p>
-        <div className="nutritionCurrentActions"><button disabled={!historicalItems.length} onClick={()=>setShowHistory(true)}><History/>Ver histórico</button>{canUpload?<button className="highlight" onClick={()=>setShowUpload(true)}><Upload/>Adicionar PDF</button>:!ownRequest&&<button className="highlight" onClick={()=>setShowConsultationRequest(true)}><CalendarPlus/>Pedir consulta</button>}<button disabled><FileText/>Abrir documento</button></div>
+  return <div className="nutritionPage nutritionPageV3">
+    {detailMode && !isStudent && <DetailBar title={`Nutrição · ${targetStudent?.name || 'Aluno'}`} backLabel="Voltar à nutrição" onBack={() => context.studentId ? window.history.back() : setSelectedStudentId('')}/>}
+    <div className="ufNutHead">
+      <h1>{detailMode && !isStudent ? (targetStudent?.name || 'Nutrição') : 'Nutrição'}</h1>
+      <button type="button" className="ufNutRound" aria-label="Como funciona" onClick={()=>setShowInfo(true)}><Info size={18}/></button>
+      {canUpload&&<button type="button" className="ufNutRound yellow" aria-label={currentItem?'Substituir plano alimentar':'Adicionar plano alimentar'} onClick={()=>{setUploadFor(resolvedStudentId||'');setShowUpload(true);}}><Plus size={22}/></button>}
+    </div>
+    {banners}
+
+    {!detailMode ? <>
+      <div className="ufNutStats">
+        <div><small>COM PLANO</small><b>{withPlan.length}</b></div>
+        <div><small>SEM PLANO</small><b>{withoutPlan.length}</b></div>
+        <div className={openRequests.length?'hot':''}><small>PEDIDOS</small><b>{openRequests.length}</b></div>
+      </div>
+
+      {visibleRequests.length>0&&<>
+        <div className="ufNutSec"><b>Pedidos de consulta</b></div>
+        {visibleRequests.map(request=><div className="ufNutRow" key={request.id}>
+          <i>{initialsOf(request.studentId)}</i>
+          <div><b>{nameOf(request.studentId)}</b><small>{request.message?`“${request.message}”`:'Sem observações'} · {shortDate(request.createdAt)}</small></div>
+          <select className={`ufNutStatus s-${request.status}`} aria-label="Estado do pedido" value={request.status} onChange={event=>changeRequestStatus(request,event.target.value)}>{Object.entries(requestStatusLabel).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select>
+        </div>)}
       </>}
-    </section>
+
+      <div className="ufNutSec"><b>Atualizados recentemente</b>{withPlan.length>4&&<button type="button" onClick={()=>setShowAllPlans(value=>!value)}>{showAllPlans?'Ver menos':'Ver todos ›'}</button>}</div>
+      {withPlan.length ? (showAllPlans?withPlan:withPlan.slice(0,4)).map(item=><button type="button" className="ufNutRow" key={item.id} onClick={()=>setSelectedStudentId(item.studentId)}>
+        <i>{initialsOf(item.studentId)}</i>
+        <div><b>{nameOf(item.studentId)}</b><small>{item.title} · {shortDate(item.createdAt)}</small></div>
+        <em className="ufNutPdf">PDF</em><ChevronRight size={18} className="ufNutChev"/>
+      </button>) : <p className="ufNutEmpty">Ainda não há planos alimentares.</p>}
+
+      <div className="ufNutSec"><b>Sem plano</b>{withoutPlan.length>3&&<button type="button" onClick={()=>setShowAllMissing(value=>!value)}>{showAllMissing?'Ver menos':`${withoutPlan.length} ›`}</button>}</div>
+      {withoutPlan.length ? (showAllMissing?withoutPlan:withoutPlan.slice(0,3)).map(student=><div className="ufNutRow" key={student.id}>
+        <i>{initialsOf(student.id)}</i>
+        <div><b>{student.name}</b><small>Ainda sem plano alimentar</small></div>
+        {canUpload&&<button type="button" className="ufNutAdd" aria-label={`Adicionar plano de ${student.name}`} onClick={()=>{setUploadFor(student.id);setShowUpload(true);}}><Plus size={18}/></button>}
+      </div>) : <p className="ufNutEmpty">Todos os alunos ativos têm plano.</p>}
+    </> : <>
+      {currentItem ? <section className="ufNutPlan">
+        <span className="ufNutKicker">PLANO ATUAL</span>
+        <div className="ufNutDoc"><span className="ufNutPdfIcon">PDF</span><div><b>{currentItem.title}</b><small>Atualizado {fmtDate(currentItem.createdAt)}{currentItem.uploadedByName?` · ${currentItem.uploadedByName}`:''}{currentItem.fileSizeBytes?` · ${sizeLabel(currentItem.fileSizeBytes)}`:''}</small>{currentItem.notes&&<p>{currentItem.notes}</p>}</div></div>
+        <button type="button" className="ufNutBtn yellow" onClick={()=>openDocument(currentItem)}><FileText size={17}/>Abrir PDF</button>
+        <div className="ufNutTwo">
+          {canUpload&&<button type="button" className="ufNutBtn" onClick={()=>{setUploadFor(resolvedStudentId||'');setShowUpload(true);}}><Upload size={16}/>Substituir</button>}
+          <button type="button" className="ufNutBtn" onClick={()=>setShowHistory(true)}><History size={16}/>Histórico · {versions.length}</button>
+        </div>
+      </section> : <section className="ufNutPlan empty">
+        <span className="ufNutEmptyIcon"><Apple size={26}/></span>
+        <b>Ainda sem plano alimentar</b>
+        <small>{isStudent?'Quando o teu plano for adicionado, aparece aqui.':'Adiciona o PDF mais recente do plano alimentar.'}</small>
+        {canUpload?<button type="button" className="ufNutBtn yellow" onClick={()=>{setUploadFor(resolvedStudentId||'');setShowUpload(true);}}><Upload size={16}/>Adicionar PDF</button>
+          : isStudent && (ownRequest ? <span className="ufNutReq">Pedido de consulta: {requestStatusLabel[ownRequest.status]||ownRequest.status}</span>
+          : <button type="button" className="ufNutBtn yellow" onClick={()=>setShowConsultationRequest(true)}><CalendarPlus size={16}/>Pedir consulta de nutrição</button>)}
+      </section>}
+
+      {versions.length>1&&<>
+        <div className="ufNutSec"><b>Versões anteriores</b></div>
+        <div className="ufNutTimeline">{versions.map(item=><button type="button" key={item.id} className={item.isCurrent!==false?'cur':''} onClick={()=>openDocument(item)}><u/><span>{item.title}</span><small>{shortDate(item.createdAt)}</small></button>)}</div>
+      </>}
+      {!isStudent && visibleRequests.length>0 && <>
+        <div className="ufNutSec"><b>Pedidos de consulta</b></div>
+        {visibleRequests.map(request=><div className="ufNutRow" key={request.id}><i><CalendarPlus size={16}/></i><div><b>{shortDate(request.createdAt)}</b><small>{request.message||'Sem observações'}</small></div><select className={`ufNutStatus s-${request.status}`} aria-label="Estado do pedido" value={request.status} onChange={event=>changeRequestStatus(request,event.target.value)}>{Object.entries(requestStatusLabel).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></div>)}
+      </>}
+    </>}
+
+    {showInfo&&<Modal title="Como funciona" eyebrow="NUTRIÇÃO" close={()=>setShowInfo(false)}>
+      <div className="ufNutInfo">
+        <p><b>Plano atual.</b> Guarda aqui o PDF mais recente do plano alimentar. Ao substituir, a versão anterior fica no histórico.</p>
+        <p><b>O que inclui.</b> Consulta do PDF atual, histórico de versões, data de atualização e acesso pelos profissionais que acompanham o aluno.</p>
+        <p><b>Nota.</b> Esta área centraliza a documentação nutricional. Não substitui avaliação, diagnóstico ou prescrição por nutricionista.</p>
+      </div>
+    </Modal>}
 
     {showHistory&&<Modal title="Histórico de planos" eyebrow="NUTRIÇÃO" close={()=>setShowHistory(false)} className="nutritionHistoryModal">
       <p className="nutritionHistoryIntro">{targetStudent?.name||(!resolvedStudentId?'Todos os alunos visíveis':'Planos alimentares')}</p>
@@ -176,6 +213,6 @@ export default function NutritionModule({ context = {} }) {
 
     {showConsultationRequest&&isStudent&&<Modal title="Pedir consulta de nutrição" eyebrow="NUTRIÇÃO" close={()=>setShowConsultationRequest(false)}><form className="formGrid" onSubmit={requestConsultation}><div className="wide"><p>Envia o pedido à equipa ULTIMATE FIT. Entraremos em contacto contigo para combinar os próximos passos.</p></div><label className="wide">Observações <span style={{opacity:.6}}>(opcional)</span><textarea name="message" rows="4" maxLength="800" placeholder="Ex.: Prefiro consultas ao final do dia…"/></label><div className="modalActions wide"><button type="button" className="secondary" onClick={()=>setShowConsultationRequest(false)}>Cancelar</button><button className="primary" disabled={saving}>{saving?'A enviar…':'Enviar pedido'}</button></div></form></Modal>}
 
-    {showUpload&&!isStudent&&<Modal title={currentItem?'Substituir plano alimentar':'Adicionar plano alimentar'} eyebrow="NUTRIÇÃO" close={()=>setShowUpload(false)}><form className="formGrid" onSubmit={upload}>{!context.studentId&&<label className="wide">Aluno<select name="studentId" required defaultValue={selectedStudentId}><option value="">Selecionar aluno</option>{studentOptions.map(student=><option value={student.id} key={student.id}>{student.name}</option>)}</select></label>}<label className="wide">Título<input name="title" required defaultValue={currentItem?`Plano alimentar · ${new Intl.DateTimeFormat('pt-PT',{month:'long',year:'numeric'}).format(new Date())}`:''} placeholder="Ex.: Plano alimentar · Setembro 2026"/></label><label className="wide">PDF<input name="file" type="file" accept="application/pdf,.pdf" required/></label><label className="wide">Notas<textarea name="notes" rows="3" placeholder="Ex.: Plano elaborado pela nutricionista / orientações principais…"/></label><div className="wide nutritionUploadNote"><Upload size={18}/><p>Apenas PDF, até 8 MB. O novo documento passa a ser o plano atual; a versão anterior permanece no histórico.</p></div><div className="modalActions wide"><button type="button" className="secondary" onClick={()=>setShowUpload(false)}>Cancelar</button><button className="primary" disabled={saving}>{saving?'A carregar…':currentItem?'Substituir PDF':'Guardar PDF'}</button></div></form></Modal>}
+    {showUpload&&!isStudent&&<Modal title={currentItem?'Substituir plano alimentar':'Adicionar plano alimentar'} eyebrow="NUTRIÇÃO" close={()=>setShowUpload(false)}><form className="formGrid" onSubmit={upload}>{!context.studentId&&<label className="wide">Aluno<select name="studentId" required defaultValue={uploadFor||selectedStudentId}><option value="">Selecionar aluno</option>{studentOptions.map(student=><option value={student.id} key={student.id}>{student.name}</option>)}</select></label>}<label className="wide">Título<input name="title" required defaultValue={currentItem?`Plano alimentar · ${new Intl.DateTimeFormat('pt-PT',{month:'long',year:'numeric'}).format(new Date())}`:''} placeholder="Ex.: Plano alimentar · Setembro 2026"/></label><label className="wide">PDF<input name="file" type="file" accept="application/pdf,.pdf" required/></label><label className="wide">Notas<textarea name="notes" rows="3" placeholder="Ex.: Plano elaborado pela nutricionista / orientações principais…"/></label><div className="wide nutritionUploadNote"><Upload size={18}/><p>Apenas PDF, até 8 MB. O novo documento passa a ser o plano atual; a versão anterior permanece no histórico.</p></div><div className="modalActions wide"><button type="button" className="secondary" onClick={()=>setShowUpload(false)}>Cancelar</button><button className="primary" disabled={saving}>{saving?'A carregar…':currentItem?'Substituir PDF':'Guardar PDF'}</button></div></form></Modal>}
   </div>;
 }
