@@ -29,37 +29,9 @@ export async function deleteNotice(notice){
   const {error}=await supabase.from('app_notices').delete().eq('id',notice.id);if(error)throw error;
 }
 
-export function mapActivity(row){return {id:row.id,title:row.title,slug:row.slug,description:row.description||'',eventDate:row.event_date,startTime:row.start_time||'',location:row.location||'',feeCents:row.fee_cents||0,capacity:row.capacity,posterUrl:row.poster_url||'',posterPath:row.poster_path||'',registrationOpen:row.registration_open!==false,registrationDeadline:row.registration_deadline||'',active:row.is_active!==false,createdAt:row.created_at};}
-export function mapRegistration(row){return {id:row.id,activityId:row.activity_id,studentId:row.student_id,status:row.status,paymentStatus:row.payment_status,amountPaidCents:row.amount_paid_cents||0,registeredAt:row.registered_at,paidAt:row.paid_at,notes:row.notes||''};}
-export async function fetchActivities(){
-  const [a,r]=await Promise.all([
-    supabase.from('activities').select('*').order('event_date',{ascending:true}),
-    supabase.from('activity_registrations').select('*').order('registered_at',{ascending:true}),
-  ]);
-  if(a.error){if(a.error.code==='42P01')return {activities:[],registrations:[]};throw a.error;} if(r.error&&r.error.code!=='42P01')throw r.error;
-  return {activities:(a.data||[]).map(mapActivity),registrations:(r.data||[]).map(mapRegistration)};
-}
-function slugify(v=''){return v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');}
-export async function saveActivity(input){
-  const payload={title:input.title.trim(),slug:input.slug?.trim()||slugify(input.title),description:input.description?.trim()||null,event_date:input.eventDate,start_time:input.startTime||null,location:input.location?.trim()||null,fee_cents:Math.max(0,Math.round(Number(input.feeEuros||0)*100)),capacity:input.capacity?Number(input.capacity):null,poster_url:input.posterUrl||null,poster_path:input.posterPath||null,registration_open:input.registrationOpen!==false,registration_deadline:input.registrationDeadline||null,is_active:input.active!==false};
-  const q=input.id?supabase.from('activities').update(payload).eq('id',input.id):supabase.from('activities').insert(payload);
-  const {data,error}=await q.select().single();if(error){if(error.code==='23505')throw new Error('Já existe uma atividade com este endereço/slug.');throw error;}return mapActivity(data);
-}
-export async function deleteActivity(activity){
-  if(activity?.posterPath) await removeCommunityImage(activity.posterPath);
-  const {error}=await supabase.from('activities').delete().eq('id',activity.id);if(error)throw error;
-}
-export async function registerActivity(activityId){const {data,error}=await supabase.rpc('register_for_activity',{target_activity_id:activityId});if(error)throw error;return data;}
-export async function cancelActivity(activityId){const {data,error}=await supabase.rpc('cancel_activity_registration',{target_activity_id:activityId});if(error)throw error;return data;}
-export async function setActivityPayment(registration,activity,paid){
-  const payload=paid?{payment_status:'paid',amount_paid_cents:activity.feeCents,paid_at:new Date().toISOString()}:{payment_status:activity.feeCents>0?'pending':'not_applicable',amount_paid_cents:0,paid_at:null};
-  const {error}=await supabase.from('activity_registrations').update(payload).eq('id',registration.id);if(error)throw error;
-}
-export async function toggleActivity(id,active){const {error}=await supabase.from('activities').update({is_active:active}).eq('id',id);if(error)throw error;}
-
 export async function uploadCommunityImage(kind,blob){
   if(!blob)return {path:'',url:''};
-  const safeKind=kind==='notices'?'notices':'activities';
+  const safeKind='notices';
   const path=`${safeKind}/${crypto.randomUUID()}.webp`;
   const {error}=await supabase.storage.from(COMMUNITY_BUCKET).upload(path,blob,{contentType:'image/webp',cacheControl:'31536000',upsert:false});
   if(error)throw error;

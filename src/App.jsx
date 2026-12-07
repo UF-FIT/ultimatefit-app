@@ -17,7 +17,6 @@ import AssessmentsModule from './components/AssessmentsModule';
 import ParqOnboarding from './components/ParqOnboarding';
 import TrainingPlansModule from './components/TrainingPlansModule';
 import ExerciseLibraryModule from './components/ExerciseLibraryModule';
-import ActivitiesModule from './components/ActivitiesModule';
 import NutritionModule from './components/NutritionModule';
 import {NoticeManager,StudentNoticeBoard,StudentNoticePopup} from './components/NoticeCenter';
 import {whatsappUrl} from './lib/students';
@@ -124,7 +123,6 @@ const pagePaths={
  plans:{aluno:'/treino',default:'/planos'},
  nutrition:{default:'/nutricao'},
  challenges:{default:'/desafios'},
- activities:{default:'/atividades'},
  exercises:{default:'/biblioteca'},
  settings:{default:'/backoffice'},
 };
@@ -165,7 +163,6 @@ function routeFromPath(pathname,role){
 }
 
 function pathForPage(key,role,context={}){
- if(key==='activities'&&context?.slug) return `/atividades/${encodeURIComponent(context.slug)}`;
  if(key==='challenges'&&context?.challengeId) return `/desafios/${encodeURIComponent(context.challengeId)}`;
  if(key==='assessments'&&context?.studentId&&context?.assessmentId) return `/avaliacoes/aluno/${encodeURIComponent(context.studentId)}/avaliacao/${encodeURIComponent(context.assessmentId)}`;
  if(key==='assessments'&&context?.studentId) return `/avaliacoes/aluno/${encodeURIComponent(context.studentId)}`;
@@ -229,7 +226,7 @@ function PageRouter({page,context,onNavigate}){
  }
  if(currentUser.role==='aluno'&&['students','trainers','exercises','settings'].includes(page)) return <Dashboard onNavigate={onNavigate}/>;
  if((page==='studio'||page==='pilates'||page==='leads')&&currentUser.role!=='admin'&&currentUser.systemRole!=='owner') return <Dashboard onNavigate={onNavigate}/>;
- const map={studio:<Suspense fallback={<PageFallback/>}><StudioManagement onNavigate={onNavigate}/></Suspense>,pilates:<Suspense fallback={<PageFallback/>}><PilatesModule onNavigate={onNavigate}/></Suspense>,leads:<Suspense fallback={<PageFallback/>}><LeadsPage/></Suspense>,agenda:<Suspense fallback={<PageFallback/>}><AgendaModule/></Suspense>,payments:<Suspense fallback={<PageFallback/>}><PaymentsModule/></Suspense>,dashboard:<Dashboard onNavigate={onNavigate}/>,students:<Students onNavigate={onNavigate}/>,trainers:<Trainers/>,assessments:<AssessmentsModule context={context} onNavigate={onNavigate}/>,plans:<TrainingPlansModule context={context} onNavigate={onNavigate}/>,nutrition:<NutritionModule context={context}/>,challenges:<ChallengesModule context={context} onNavigate={onNavigate}/>,activities:<ActivitiesModule context={context}/>,exercises:<ExerciseLibraryModule/>,settings:<SettingsPage context={context} onNavigate={onNavigate}/>,profile:<Profile onNavigate={onNavigate}/>};
+ const map={studio:<Suspense fallback={<PageFallback/>}><StudioManagement onNavigate={onNavigate}/></Suspense>,pilates:<Suspense fallback={<PageFallback/>}><PilatesModule onNavigate={onNavigate}/></Suspense>,leads:<Suspense fallback={<PageFallback/>}><LeadsPage/></Suspense>,agenda:<Suspense fallback={<PageFallback/>}><AgendaModule/></Suspense>,payments:<Suspense fallback={<PageFallback/>}><PaymentsModule/></Suspense>,dashboard:<Dashboard onNavigate={onNavigate}/>,students:<Students onNavigate={onNavigate}/>,trainers:<Trainers/>,assessments:<AssessmentsModule context={context} onNavigate={onNavigate}/>,plans:<TrainingPlansModule context={context} onNavigate={onNavigate}/>,nutrition:<NutritionModule context={context}/>,challenges:<ChallengesModule context={context} onNavigate={onNavigate}/>,exercises:<ExerciseLibraryModule/>,settings:<SettingsPage context={context} onNavigate={onNavigate}/>,profile:<Profile onNavigate={onNavigate}/>};
  return map[page]||<Dashboard onNavigate={onNavigate}/>;
 }
 function DeclinedAssessment({student}){
