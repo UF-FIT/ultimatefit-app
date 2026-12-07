@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import DetailBar from './DetailBar';
 import PageLoader from './PageLoader';
 import {
-  ArrowLeft, CalendarDays, CheckCircle2, ChevronRight, Copy, Flag, Medal, Pencil, Plus, RefreshCw,
+  ArrowLeft, CalendarDays, CheckCircle2, ChevronRight, Copy, Flag, Medal, MoreHorizontal, Pencil, Plus, RefreshCw,
   Save, Target, Trophy, Users,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
@@ -57,24 +57,43 @@ function ChallengeMeta({ challenge }) {
   </div>;
 }
 
-function StaffCard({ challenge, count, today, canManage, onOpen, onDuplicate }) {
+// Linha compacta (opção A): anel com o dia, nome, dados e menu ⋯ (ranking, duplicar, editar).
+function StaffRow({ challenge, count, today, canManage, onOpen, onDuplicate, onEdit }) {
   const timeline = challengeTimeline(challenge, today);
-  return <article className="ufChCard">
-    <button type="button" className="ufChCardMain" onClick={() => onOpen(challenge.id)}>
-      <div className="ufChCardTop"><span className={`ufChTag ${tagTone[challenge.status] || ''}`}>{challengeStatusLabel(challenge.status)}</span><ChevronRight/></div>
-      <h3>{challenge.title}</h3>
-      <ChallengeMeta challenge={challenge}/>
-      <div className="ufChBar" aria-hidden="true"><i style={{ width: `${timeline.percent}%` }}/></div>
-      <div className="ufChFoot"><span>{timeline.phase === 'running' ? `Dia ${timeline.day} de ${timeline.total} · ${timeline.label}` : timeline.label}</span><span>{plural(count, 'participante', 'participantes')}</span></div>
+  const [menu, setMenu] = useState(false);
+  const ref = React.useRef(null);
+  useEffect(() => {
+    if (!menu) return undefined;
+    const close = event => { if (!ref.current?.contains(event.target)) setMenu(false); };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [menu]);
+  const done = challenge.status !== 'active' && challenge.status !== 'draft';
+  const draft = challenge.status === 'draft';
+  const pct = done ? 100 : draft ? 0 : Math.max(0, Math.min(100, timeline.percent || 0));
+  const ringLabel = done ? '✓' : draft ? '—' : timeline.phase === 'running' ? `${timeline.day}/${timeline.total}` : timeline.phase === 'upcoming' ? 'Em breve' : '✓';
+  const info = [
+    challenge.daily_target != null ? `${num(challenge.daily_target)}/dia` : `${num(challenge.target_total)} ${challenge.unit}`,
+    plural(count, 'participante', 'participantes'),
+    done ? `terminou ${shortDate(challenge.end_date)}` : draft ? (challenge.start_date ? `começa ${shortDate(challenge.start_date)}` : 'rascunho') : `até ${shortDate(challenge.end_date)}`,
+  ].join(' · ');
+  return <div className="ufChRow">
+    <button type="button" className="ufChRowMain" onClick={() => onOpen(challenge.id)}>
+      <span className={`ufChRing ${done ? 'done' : draft ? 'draft' : ''}`} style={{ '--p': `${pct}%` }}><span>{ringLabel}</span></span>
+      <span className="ufChRowText"><b>{challenge.title}</b><small>{info}</small></span>
     </button>
-    <div className="ufChActions">
-      <button type="button" className="secondary" onClick={() => onOpen(challenge.id)}><Trophy size={15}/>Ver ranking</button>
-      {canManage && <button type="button" className="secondary" onClick={() => onDuplicate(challenge)}><Copy size={15}/>Duplicar</button>}
+    <div className="ufChRowMenu" ref={ref}>
+      <button type="button" className="ufChMore" aria-label="Mais opções" aria-expanded={menu} onClick={() => setMenu(value => !value)}><MoreHorizontal size={20}/></button>
+      {menu && <div className="ufChPop" role="menu">
+        <button type="button" role="menuitem" onClick={() => { setMenu(false); onOpen(challenge.id); }}><Trophy size={16}/>Ver ranking</button>
+        {canManage && <button type="button" role="menuitem" onClick={() => { setMenu(false); onDuplicate(challenge); }}><Copy size={16}/>Duplicar</button>}
+        {canManage && <button type="button" role="menuitem" onClick={() => { setMenu(false); onEdit(challenge); }}><Pencil size={16}/>Editar</button>}
+      </div>}
     </div>
-  </article>;
+  </div>;
 }
 
-function StaffChallengeList({ challenges, counts, canManage, title, subtitle, onOpen, onCreate, onDuplicate }) {
+function StaffChallengeList({ challenges, counts, canManage, title, subtitle, onOpen, onCreate, onDuplicate, onEdit }) {
   const today = todayLisbon();
   const groups = useMemo(() => {
     const g = { active: [], done: [], draft: [] };
@@ -82,22 +101,15 @@ function StaffChallengeList({ challenges, counts, canManage, title, subtitle, on
     return g;
   }, [challenges]);
   const [tab, setTab] = useState(() => groups.active.length ? 'active' : groups.done.length ? 'done' : 'active');
-  const enrolled = groups.active.reduce((sum, c) => sum + (counts[c.id] || 0), 0);
   const list = groups[tab];
   const tabs = [['active', 'Ativos'], ['done', 'Concluídos'], ['draft', 'Rascunhos']];
-  return <div className="ufCh">
-    <header className="ufChHead"><div><h1>{title}</h1><p>{subtitle}</p></div>{canManage && <button type="button" className="primary" onClick={onCreate}><Plus size={16}/>Novo</button>}</header>
-    <ChallengeStrip/>
-    <div className="ufChStats">
-      <div className="isHighlight"><b>{groups.active.length}</b><span>Ativos</span></div>
-      <div><b>{enrolled}</b><span>Inscritos</span></div>
-      <div><b>{groups.done.length}</b><span>Concluídos</span></div>
-    </div>
-    <div className="ufChTabs" role="tablist">{tabs.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? 'isOn' : ''} onClick={() => setTab(key)}>{label}<em>{groups[key].length}</em></button>)}</div>
+  return <div className="ufCh ufChA">
+    <header className="ufChAHead"><h1>{title}</h1>{canManage && <button type="button" className="ufChAdd" aria-label="Novo desafio" onClick={onCreate}><Plus size={22}/></button>}</header>
+    {subtitle && title !== 'Desafios' && <p className="ufChASub">{subtitle}</p>}
+    <div className="ufChSeg" role="tablist">{tabs.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>{label} · {groups[key].length}</button>)}</div>
     {list.length
-      ? <div className="ufChList">{list.map(c => <StaffCard key={c.id} challenge={c} count={counts[c.id] ?? (c.challenge_participants || []).filter(p => p.status === 'active').length} today={today} canManage={canManage} onOpen={onOpen} onDuplicate={onDuplicate}/>)}</div>
-      : <div className="ufChEmpty"><b>{tab === 'active' ? 'Sem desafios ativos' : tab === 'draft' ? 'Sem rascunhos' : 'Ainda não há desafios concluídos'}</b><span>{tab === 'active' ? 'Lança um desafio e os alunos podem aceitá-lo na app.' : tab === 'draft' ? 'Os desafios em preparação aparecem aqui antes de serem ativados.' : 'Os desafios terminados ficam aqui com o ranking final.'}</span></div>}
-    {canManage && tab !== 'done' && <button type="button" className="primary ufChFull" onClick={onCreate}><Plus size={16}/>Criar desafio</button>}
+      ? <div className="ufChRows">{list.map(c => <StaffRow key={c.id} challenge={c} count={counts[c.id] ?? (c.challenge_participants || []).filter(p => p.status === 'active').length} today={today} canManage={canManage} onOpen={onOpen} onDuplicate={onDuplicate} onEdit={onEdit}/>)}</div>
+      : <div className="ufChEmpty"><b>{tab === 'active' ? 'Sem desafios ativos' : tab === 'draft' ? 'Sem rascunhos' : 'Ainda não há desafios concluídos'}</b><span>{tab === 'active' ? 'Toca em + para lançar um desafio.' : tab === 'draft' ? 'Os desafios em preparação aparecem aqui.' : 'Os desafios terminados ficam aqui com o ranking final.'}</span></div>}
   </div>;
 }
 
@@ -419,5 +431,5 @@ export default function ChallengesModule({ context = {}, onNavigate }) {
     challenges={visible} counts={counts} canManage={canManage && !profileStudent}
     title={profileStudent ? `Desafios · ${profileStudent.name}` : 'Desafios'}
     subtitle={profileStudent ? 'Desafios em que este aluno está inscrito.' : 'Cria, inscreve alunos e acompanha o ranking.'}
-    onOpen={openChallenge} onCreate={() => setCreating(true)} onDuplicate={duplicateFrom}/>;
+    onOpen={openChallenge} onCreate={() => setCreating(true)} onDuplicate={duplicateFrom} onEdit={challenge => { openChallenge(challenge.id); setEditing(true); }}/>;
 }
