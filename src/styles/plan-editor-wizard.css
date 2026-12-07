@@ -1,0 +1,68 @@
+/* Editor de planos · proposta A (passo a passo) */
+.ufWiz{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding-bottom:20px}
+.ufWizTop{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#8b8b93}
+.ufWiz .ufWizBack{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:600 13px Montserrat,sans-serif;color:#d4d4d8}
+.ufWizTitle{margin:0;font-family:Montserrat,sans-serif;font-size:26px;font-weight:800;color:#fff;text-transform:none;letter-spacing:0}
+.ufWizSub{margin:-8px 0 0;font-size:13px;color:#8b8b93}
+.ufWizSteps{display:flex;gap:6px}
+.ufWiz .ufWizSteps button{all:unset;cursor:pointer;flex:1;height:5px;border-radius:9px;background:#262626}
+.ufWiz .ufWizSteps button.on{background:#facc15}
+.ufWizCard{padding:16px;border-radius:22px;background:#111;border:0}
+.ufWiz .ufWizCard .formGrid{gap:12px}
+.ufWizSwitch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:16px;background:#181818}
+.ufWizSwitch div{display:flex;flex-direction:column;gap:3px}
+.ufWizSwitch b{font-size:14px;color:#fff}
+.ufWizSwitch small{font-size:12px;color:#8b8b93;line-height:1.35}
+.ufWizTabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.ufWizTabs::-webkit-scrollbar{display:none}
+.ufWiz .ufWizTabs button{flex:none;height:36px;min-height:0;padding:0 14px;border-radius:999px !important;background:#141414;border:1px solid #262626;color:#bbb;font:700 13px Montserrat,sans-serif;cursor:pointer;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ufWiz .ufWizTabs button.on{background:#facc15;border-color:#facc15;color:#0a0a0a}
+.ufWiz .ufWizTabs button.add{width:36px;padding:0;display:grid;place-items:center;color:#facc15}
+.ufWizSessionHead{display:flex;gap:8px;align-items:center}
+.ufWiz .ufWizSessionHead input{flex:1;min-width:0;height:46px;padding:0 16px;border-radius:999px;background:#111;border:1px solid #232323;color:#fff;font:600 15px Montserrat,sans-serif}
+.ufWiz .ufWizIcon{display:grid;place-items:center;width:38px;height:38px;min-height:0;padding:0;border-radius:50% !important;background:#161616;border:1px solid #2a2a2a;color:#d4d4d8;cursor:pointer;flex:none}
+.ufWiz .ufWizIcon.danger{color:#fca5a5}
+.ufWizBlock{display:flex;flex-direction:column;gap:8px}
+.ufWizBlock.special{padding:10px;border-radius:20px;background:rgba(250,204,21,.05);box-shadow:inset 3px 0 0 #facc15}
+.ufWizBlockHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ufWiz .ufWizBlockHead select{height:38px;border-radius:999px;padding:0 12px;background:#161616;border:1px solid #2a2a2a;color:#fff;font:600 13px Montserrat,sans-serif;flex:1;min-width:130px}
+.ufWiz .ufWizBlockHead label{display:flex;align-items:center;gap:6px;font-size:12px;color:#8b8b93}
+.ufWiz .ufWizBlockHead label input{width:64px;height:36px;border-radius:12px;padding:0 8px;background:#161616;border:1px solid #2a2a2a;color:#fff}
+.ufWizItem{border-radius:18px;background:#111;overflow:hidden}
+.ufWizItem.open{box-shadow:0 0 0 1px #3a3205}
+.ufWiz .ufWizItemRow{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px}
+.ufWizNum{width:18px;flex:none;text-align:center;font-size:12px;font-weight:700;color:#71717a}
+.ufWizThumb{flex:none;width:46px;height:46px;border-radius:12px;overflow:hidden;background:#fff;display:grid;place-items:center;color:#0a0a0a}
+.ufWizThumb img,.ufWizThumb video{width:100%;height:100%;object-fit:cover}
+.ufWizThumb>*{max-width:100%;max-height:100%}
+.ufWizItemText{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ufWizItemText b{font-size:14.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ufWizItemText b.empty{color:#facc15}
+.ufWizItemText small{font-size:12px;color:#8b8b93}
+.ufWizChevron{flex:none;color:#555;transition:transform .15s}
+.ufWizItem.open .ufWizChevron{transform:rotate(180deg)}
+.ufWiz .ufWizItemEdit{padding:4px 12px 14px;display:flex;flex-direction:column;gap:12px;border:0 !important;background:transparent !important;margin:0 !important}
+.ufWizItemActions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ufWiz .ufWizItemActions .primary{border-radius:999px !important;height:42px;min-height:0;padding:0 20px;display:inline-flex;align-items:center;gap:6px}
+.ufWiz .ufWizLink{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:600 13px Montserrat,sans-serif;color:#facc15}
+.ufWiz .ufWizLink.danger{color:#fca5a5}
+.ufWiz .ufWizAdd{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;min-height:0;border-radius:18px !important;border:1.5px dashed #3a3a3a !important;background:transparent !important;color:#facc15;font:700 13.5px Montserrat,sans-serif;cursor:pointer}
+.ufWizBlockTypes{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:#71717a}
+.ufWiz .ufWizBlockTypes button{display:inline-flex;align-items:center;gap:5px;height:32px;min-height:0;padding:0 12px;border-radius:999px !important;background:#141414;border:1px solid #262626;color:#d4d4d8;font:600 12px Montserrat,sans-serif;cursor:pointer}
+.ufWizReviewHead{display:flex;align-items:center;gap:12px}
+.ufWizReviewHead>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ufWizReviewHead b{font-size:16px;color:#fff}
+.ufWizReviewHead small{font-size:12.5px;color:#8b8b93}
+.ufWizAvatar{flex:none;width:46px;height:46px;border-radius:50%;overflow:hidden;background:#5c4d0e;color:#facc15;display:grid;place-items:center;font-weight:800}
+.ufWizAvatar img{width:100%;height:100%;object-fit:cover}
+.ufWizMeta{display:block;margin-top:10px;font-size:12px;color:#71717a}
+.ufWizReviewSession{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.ufWizReviewSession b{font-size:15px;color:#fff}
+.ufWizReviewBlock{display:flex;flex-direction:column}
+.ufWizReviewBlock.special{margin:6px 0;padding-left:10px;box-shadow:inset 3px 0 0 #facc15}
+.ufWizTag{align-self:flex-start;margin:2px 0 4px;padding:2px 8px;border-radius:999px;background:rgba(250,204,21,.14);color:#facc15;font-size:11px;font-weight:700}
+.ufWizReviewItem{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #1d1d1d;font-size:13.5px;color:#e4e4e7}
+.ufWizReviewItem small{flex:none;color:#8b8b93;font-size:12px}
+.ufWiz .ufWizBar{border-radius:999px !important;background:rgba(14,14,15,.96) !important;border:1px solid #232323 !important;padding:6px !important}
+.ufWiz .ufWizBar button{border-radius:999px !important;height:48px;min-height:0;display:inline-flex !important;align-items:center;justify-content:center;gap:6px}
+@media (max-width:760px){.ufWiz .ufWizBar{bottom:calc(96px + env(safe-area-inset-bottom,0px)) !important}}

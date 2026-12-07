@@ -16,6 +16,7 @@ import {
 import { getSessionStretchingRecommendations, stretchingRules } from '../lib/stretching';
 import '../styles/training-plans-fix.css';
 import '../styles/plans-by-student.css';
+import '../styles/plan-editor-wizard.css';
 
 const cx = (...items) => items.filter(Boolean).join(' ');
 const workoutTitle = index => `Treino ${String.fromCharCode(65 + index)}`;
@@ -247,6 +248,9 @@ function PlanEditor({ initialPlan, students, exercises, blockTypes = [], onCance
   const [draft, setDraft] = useState(() => deepCopyPlan(initialPlan));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [step, setStep] = useState(() => initialPlan?.id ? 2 : 1);
+  const [sessionIdx, setSessionIdx] = useState(0);
+  const [openItem, setOpenItem] = useState('');
 
   const activeBlockTypes = useMemo(() => blockTypes.filter(type => type.active), [blockTypes]);
   const typeByCode = useMemo(() => Object.fromEntries(blockTypes.map(type => [type.code, type])), [blockTypes]);
@@ -287,59 +291,101 @@ function PlanEditor({ initialPlan, students, exercises, blockTypes = [], onCance
     finally { setBusy(false); }
   }
 
-  return <div className="trainingEditor">
-    <button className="backButton" onClick={onCancel}><ArrowLeft size={17}/>Cancelar edição</button>
-    <div className="heading trainingEditorHeading">
-      <div><span className="eyebrow">PRESCRIÇÃO DE EXERCÍCIO</span><h1>{draft.id ? 'Editar plano' : 'Novo plano'}</h1><p>Organiza treinos, séries normais, superséries e circuitos.</p></div>
-      <div style={{display:'flex',alignItems:'center',gap:'14px',marginLeft:'auto'}}>
-        {selectedStudent && <div title={`Plano de ${selectedStudent.name}`} aria-label={`Aluno selecionado: ${selectedStudent.name}`} style={{width:'clamp(78px,11vw,104px)',height:'clamp(78px,11vw,104px)',borderRadius:0,overflow:'hidden',border:'2px solid #facc15',background:'#121212',display:'grid',placeItems:'center',flex:'0 0 auto',fontWeight:800,fontSize:'24px',color:'#facc15'}}>{selectedStudentPhoto ? <img src={selectedStudentPhoto} alt={selectedStudent.name} style={{width:'100%',height:'100%',objectFit:'cover',display:'block'}}/> : <span>{selectedStudentInitials}</span>}</div>}
-        <div className="trainingEditorActions"><button className="secondary" disabled={busy} onClick={() => submit('draft')}><Save size={17}/>Guardar rascunho</button><button className="primary" disabled={busy} onClick={() => submit('published')}><CheckCircle2 size={17}/>Publicar para o aluno</button></div>
-      </div>
+  const stepTitles = ['Dados do plano', 'Treinos', 'Rever e publicar'];
+  const goStep = next => {
+    setError('');
+    if (next > 1 && !draft.studentId) { setStep(1); setError('Seleciona o aluno.'); return; }
+    if (next > 1 && !draft.title.trim()) { setStep(1); setError('Indica o nome do plano.'); return; }
+    setStep(next); window.scrollTo({ top: 0 });
+  };
+  const session = draft.sessions[Math.min(sessionIdx, draft.sessions.length - 1)];
+  const currentSessionIndex = Math.min(sessionIdx, draft.sessions.length - 1);
+  const exerciseById = id => exercises.find(exercise => exercise.id === id);
+  const itemName = item => exerciseById(item.exerciseId)?.name || item.manualName || 'Escolher exercício';
+  const itemSummary = item => {
+    const volume = item.reps ? `${item.sets || 1} × ${item.reps}` : item.durationSeconds ? `${item.sets || 1} × ${item.durationSeconds}s` : `${item.sets || 1} série(s)`;
+    return volume + (item.restSeconds !== '' && item.restSeconds != null ? ` · descanso ${item.restSeconds}s` : '');
+  };
+  const shortDate = value => value ? value.slice(8, 10) + '/' + value.slice(5, 7) : '';
+  const subtitle = [selectedStudent?.name, draft.title, draft.startDate ? shortDate(draft.startDate) + (draft.endDate ? ' → ' + shortDate(draft.endDate) : '') : ''].filter(Boolean).join(' · ');
+  const missing = draft.sessions.reduce((n, sess) => n + sess.blocks.reduce((m, block) => m + block.items.filter(item => !item.exerciseId && !item.manualName).length, 0), 0);
+  function addItemOpen(sessionIndex, blockIndex, count) { addItem(sessionIndex, blockIndex); setOpenItem(`${sessionIndex}-${blockIndex}-${count}`); }
+
+  return <div className="trainingEditor ufWiz">
+    <div className="ufWizTop">
+      <button type="button" className="ufWizBack" onClick={() => step === 1 ? onCancel() : goStep(step - 1)}><ArrowLeft size={16}/>{step === 1 ? 'Cancelar' : 'Anterior'}</button>
+      <span>Passo {step} de 3</span>
     </div>
+    <h1 className="ufWizTitle">{step === 1 ? (draft.id ? 'Editar plano' : 'Novo plano') : stepTitles[step - 1]}</h1>
+    {step > 1 && subtitle && <p className="ufWizSub">{subtitle}</p>}
+    <div className="ufWizSteps" role="tablist">{stepTitles.map((title, index) => <button key={title} type="button" role="tab" aria-label={title} aria-selected={step === index + 1} className={step >= index + 1 ? 'on' : ''} onClick={() => goStep(index + 1)}/>)}</div>
     {error && <div className="errorBanner">{error}</div>}
 
-    <section className="card pad trainingPlanInfo"><div className="formGrid">
+    {step === 1 && <section className="ufWizCard"><div className="formGrid">
       <label>Aluno*<select value={draft.studentId} onChange={event => patchPlan({ studentId: event.target.value })}><option value="">Selecionar aluno</option>{students.map(student => <option value={student.id} key={student.id}>{student.name}</option>)}</select></label>
       <label>Título do plano*<input value={draft.title} onChange={event => patchPlan({ title: event.target.value })} placeholder="Ex.: Fase 1 · Força e mobilidade"/></label>
       <label>Data de início<input type="date" value={draft.startDate || ''} onChange={event => patchPlan({ startDate: event.target.value })}/></label>
       <label>Data de fim<input type="date" value={draft.endDate || ''} onChange={event => patchPlan({ endDate: event.target.value })}/></label>
-      <label className="wide">Objetivo do plano<input value={draft.goal} onChange={event => patchPlan({ goal: event.target.value })} placeholder="Ex.: ganho de força, redução de dor, hipertrofia…"/></label>
+      <label className="wide">Objetivo do plano<input value={draft.goal} onChange={event => patchPlan({ goal: event.target.value })} placeholder="Ex.: ganho de força, hipertrofia…"/></label>
       <label className="wide">Notas gerais<textarea value={draft.description} onChange={event => patchPlan({ description: event.target.value })} placeholder="Indicações gerais para o aluno."/></label>
-      <div className="wide automaticStretchingPlanOption">
-        <div>
-          <span className="eyebrow">RECUPERAÇÃO AUTOMÁTICA</span>
-          <b>Alongamentos automáticos no final do treino</b>
-          <small>Quando ligado, a app escolhe os alongamentos adequados a partir dos grupos musculares trabalhados em cada treino.</small>
-        </div>
-        <label className="switchControl" title="Ativar ou desativar alongamentos automáticos">
-          <input type="checkbox" checked={draft.autoStretchingEnabled !== false} onChange={event => patchPlan({ autoStretchingEnabled: event.target.checked })}/>
-          <span aria-hidden="true"></span>
-          <strong>{draft.autoStretchingEnabled !== false ? 'Ligado' : 'Desligado'}</strong>
-        </label>
+      <div className="wide ufWizSwitch">
+        <div><b>Alongamentos automáticos</b><small>No final de cada treino, a app junta os alongamentos dos músculos trabalhados.</small></div>
+        <label className="switchControl" title="Ativar ou desativar alongamentos automáticos"><input type="checkbox" checked={draft.autoStretchingEnabled !== false} onChange={event => patchPlan({ autoStretchingEnabled: event.target.checked })}/><span aria-hidden="true"></span></label>
       </div>
-    </div></section>
+    </div></section>}
 
-    <div className="trainingSessionsEditor">
-      {draft.sessions.map((session,sessionIndex) => <section className="card pad trainingSessionEditor" key={session.id || sessionIndex}>
-        <div className="trainingEditorSectionHead"><div><input className="trainingTitleInput" value={workoutTitle(sessionIndex)} readOnly aria-label={workoutTitle(sessionIndex)}/></div><button className="iconButton dangerText" onClick={() => removeSession(sessionIndex)} disabled={draft.sessions.length === 1} title="Remover treino"><Trash2 size={18}/></button></div>
-        <input className="trainingDescriptionInput" value={session.description} onChange={event => patchSession(sessionIndex,{description:event.target.value})} placeholder="Descrição opcional do treino"/>
+    {step === 2 && <>
+      <div className="ufWizTabs">{draft.sessions.map((sess, index) => <button key={sess.id || index} type="button" className={index === currentSessionIndex ? 'on' : ''} onClick={() => { setSessionIdx(index); setOpenItem(''); }}>{String.fromCharCode(65 + index)}{sess.description ? ' · ' + sess.description : ''}</button>)}<button type="button" className="add" aria-label="Adicionar treino" onClick={() => { addSession(); setSessionIdx(draft.sessions.length); setOpenItem(''); }}><Plus size={16}/></button></div>
+      <div className="ufWizSessionHead"><input value={session.description} onChange={event => patchSession(currentSessionIndex, { description: event.target.value })} placeholder={`Nome do ${workoutTitle(currentSessionIndex)} (ex.: Full Body)`} aria-label="Nome do treino"/>{draft.sessions.length > 1 && <button type="button" className="ufWizIcon danger" title="Remover treino" onClick={() => { removeSession(currentSessionIndex); setSessionIdx(0); setOpenItem(''); }}><Trash2 size={16}/></button>}</div>
+      {session.blocks.map((block, blockIndex) => {
+        const special = block.type !== 'standard';
+        return <section key={block.id || blockIndex} className={cx('ufWizBlock', special && 'special')}>
+          {(special || session.blocks.length > 1) && <div className="ufWizBlockHead"><select value={block.type} onChange={event => patchBlock(currentSessionIndex, blockIndex, { type: event.target.value })}>{activeBlockTypes.map(type => <option value={type.code} key={type.code}>{type.name}</option>)}</select>{(typeByCode[block.type]?.supportsRounds ?? special) && <><label>Voltas<input type="number" min="1" max="50" value={block.rounds} onChange={event => patchBlock(currentSessionIndex, blockIndex, { rounds: event.target.value })}/></label><label>Descanso<input type="number" min="0" value={block.restAfterSeconds} onChange={event => patchBlock(currentSessionIndex, blockIndex, { restAfterSeconds: event.target.value })} placeholder="seg"/></label></>}<button type="button" className="ufWizIcon danger" title="Remover bloco" onClick={() => removeBlock(currentSessionIndex, blockIndex)}><Trash2 size={15}/></button></div>}
+          {block.items.map((item, itemIndex) => {
+            const key = `${currentSessionIndex}-${blockIndex}-${itemIndex}`;
+            const open = openItem === key;
+            const exercise = exerciseById(item.exerciseId);
+            return <div key={item.id || itemIndex} className={cx('ufWizItem', open && 'open')}>
+              <button type="button" className="ufWizItemRow" onClick={() => setOpenItem(open ? '' : key)}>
+                <span className="ufWizNum">{itemIndex + 1}</span>
+                <span className="ufWizThumb">{exercise ? <ExerciseMedia exercise={exercise} compact/> : <Dumbbell size={18}/>}</span>
+                <span className="ufWizItemText"><b className={!item.exerciseId && !item.manualName ? 'empty' : ''}>{itemName(item)}</b><small>{itemSummary(item)}</small></span>
+                <ChevronDown size={18} className="ufWizChevron"/>
+              </button>
+              {open && <div className="ufWizItemEdit trainingItemEditor">
+                <ExercisePicker item={item} exercises={exercises} onChange={patch => patchItem(currentSessionIndex, blockIndex, itemIndex, patch)}/>
+                <div className="trainingPrescriptionGrid"><label>Séries<input type="number" min="1" value={item.sets ?? ''} onChange={event => patchItem(currentSessionIndex, blockIndex, itemIndex, { sets: event.target.value })}/></label><label>Repetições<input value={item.reps} onChange={event => patchItem(currentSessionIndex, blockIndex, itemIndex, { reps: event.target.value })} placeholder="10-12"/></label><label>Duração (seg)<input type="number" min="0" value={item.durationSeconds ?? ''} onChange={event => patchItem(currentSessionIndex, blockIndex, itemIndex, { durationSeconds: event.target.value })}/></label><label>Descanso (seg)<input type="number" min="0" value={item.restSeconds ?? ''} onChange={event => patchItem(currentSessionIndex, blockIndex, itemIndex, { restSeconds: event.target.value })}/></label><label>Tempo<input value={item.tempo} onChange={event => patchItem(currentSessionIndex, blockIndex, itemIndex, { tempo: event.target.value })} placeholder="3-1-1"/></label><label>Carga<input value={item.loadText} onChange={event => patchItem(currentSessionIndex, blockIndex, itemIndex, { loadText: event.target.value })} placeholder="20 kg / moderada"/></label><label className="wide">Notas<input value={item.notes} onChange={event => patchItem(currentSessionIndex, blockIndex, itemIndex, { notes: event.target.value })} placeholder="Indicações técnicas ou adaptações"/></label></div>
+                <div className="ufWizItemActions"><button type="button" className="ufWizLink danger" onClick={() => { removeItem(currentSessionIndex, blockIndex, itemIndex); setOpenItem(''); }}><Trash2 size={15}/>Remover</button><button type="button" className="primary" onClick={() => setOpenItem('')}><Check size={16}/>Feito</button></div>
+              </div>}
+            </div>;
+          })}
+          <button type="button" className="ufWizAdd" onClick={() => addItemOpen(currentSessionIndex, blockIndex, block.items.length)}><Plus size={16}/>Adicionar exercício{special ? ' ao ' + (typeByCode[block.type]?.name || 'bloco').toLowerCase() : ''}</button>
+        </section>;
+      })}
+      <div className="ufWizBlockTypes"><span>Adicionar bloco:</span>{activeBlockTypes.map(type => <button type="button" key={type.code} onClick={() => addBlock(currentSessionIndex, type.code)}>{type.code === 'standard' ? <Plus size={14}/> : type.code === 'circuit' ? <CirclePlay size={14}/> : <Layers3 size={14}/>}{type.name}</button>)}</div>
+    </>}
 
-        {session.blocks.map((block,blockIndex) => <div className={cx('trainingBlockEditor',block.type,block.type !== 'standard' && 'special')} key={block.id || blockIndex}>
-          <div className="trainingBlockEditorHead"><GripVertical size={17}/><select value={block.type} onChange={event => patchBlock(sessionIndex,blockIndex,{type:event.target.value})}>{activeBlockTypes.map(type=><option value={type.code} key={type.code}>{type.name}</option>)}</select><input value={block.title} onChange={event => patchBlock(sessionIndex,blockIndex,{title:event.target.value})} placeholder="Nome do bloco (opcional)"/>{(typeByCode[block.type]?.supportsRounds ?? block.type !== 'standard') && <><label>Voltas<input type="number" min="1" max="50" value={block.rounds} onChange={event => patchBlock(sessionIndex,blockIndex,{rounds:event.target.value})}/></label><label>Descanso após<input type="number" min="0" value={block.restAfterSeconds} onChange={event => patchBlock(sessionIndex,blockIndex,{restAfterSeconds:event.target.value})} placeholder="seg"/></label></>}<button className="iconButton dangerText" onClick={() => removeBlock(sessionIndex,blockIndex)}><Trash2 size={16}/></button></div>
-
-          <div className="trainingItemsEditor">
-            {block.items.map((item,itemIndex) => <div className="trainingItemEditor" key={item.id || itemIndex}>
-              <div className="trainingItemMain"><ExercisePicker item={item} exercises={exercises} onChange={patch => patchItem(sessionIndex,blockIndex,itemIndex,patch)}/><button className="iconButton dangerText" onClick={() => removeItem(sessionIndex,blockIndex,itemIndex)}><X size={16}/></button></div>
-              <div className="trainingPrescriptionGrid"><label>Séries<input type="number" min="1" value={item.sets ?? ''} onChange={event => patchItem(sessionIndex,blockIndex,itemIndex,{sets:event.target.value})}/></label><label>Repetições<input value={item.reps} onChange={event => patchItem(sessionIndex,blockIndex,itemIndex,{reps:event.target.value})} placeholder="10-12"/></label><label>Duração (seg)<input type="number" min="0" value={item.durationSeconds ?? ''} onChange={event => patchItem(sessionIndex,blockIndex,itemIndex,{durationSeconds:event.target.value})}/></label><label>Descanso (seg)<input type="number" min="0" value={item.restSeconds ?? ''} onChange={event => patchItem(sessionIndex,blockIndex,itemIndex,{restSeconds:event.target.value})}/></label><label>Tempo<input value={item.tempo} onChange={event => patchItem(sessionIndex,blockIndex,itemIndex,{tempo:event.target.value})} placeholder="3-1-1"/></label><label>Carga<input value={item.loadText} onChange={event => patchItem(sessionIndex,blockIndex,itemIndex,{loadText:event.target.value})} placeholder="20 kg / moderada"/></label><label className="wide">Notas<input value={item.notes} onChange={event => patchItem(sessionIndex,blockIndex,itemIndex,{notes:event.target.value})} placeholder="Indicações técnicas ou adaptações"/></label></div>
-            </div>)}
-          </div>
-          <button className="textButton" onClick={() => addItem(sessionIndex,blockIndex)}><Plus size={15}/>Adicionar exercício</button>
-        </div>)}
-        <div className="trainingAddBlocks">{activeBlockTypes.map(type=><button className="secondary" key={type.code} onClick={() => addBlock(sessionIndex,type.code)}>{type.code==='standard'?<Plus size={15}/>:type.code==='circuit'?<CirclePlay size={15}/>:<Layers3 size={15}/>} {type.name}</button>)}</div>
+    {step === 3 && <>
+      <section className="ufWizCard ufWizReview">
+        <div className="ufWizReviewHead"><span className="ufWizAvatar">{selectedStudentPhoto ? <img src={selectedStudentPhoto} alt=""/> : selectedStudentInitials}</span><div><b>{draft.title || 'Plano sem título'}</b><small>{selectedStudent?.name || 'Sem aluno'}{draft.startDate ? ' · ' + shortDate(draft.startDate) + (draft.endDate ? ' → ' + shortDate(draft.endDate) : '') : ''}</small>{draft.goal && <small>{draft.goal}</small>}</div><button type="button" className="ufWizIcon" title="Editar dados" onClick={() => goStep(1)}><Edit3 size={15}/></button></div>
+        <small className="ufWizMeta">{draft.sessions.length} treino(s) · alongamentos automáticos {draft.autoStretchingEnabled !== false ? 'ligados' : 'desligados'}</small>
+      </section>
+      {missing > 0 && <div className="errorBanner">{missing} exercício(s) ainda sem nome. Volta aos Treinos para os completar ou remover.</div>}
+      {draft.sessions.map((sess, sessionIndex) => <section key={sess.id || sessionIndex} className="ufWizCard">
+        <div className="ufWizReviewSession"><b>{workoutTitle(sessionIndex)}{sess.description ? ' · ' + sess.description : ''}</b><button type="button" className="ufWizLink" onClick={() => { setSessionIdx(sessionIndex); goStep(2); }}>Editar</button></div>
+        {sess.blocks.map((block, blockIndex) => <div key={block.id || blockIndex} className={cx('ufWizReviewBlock', block.type !== 'standard' && 'special')}>{block.type !== 'standard' && <span className="ufWizTag">{typeByCode[block.type]?.name || block.type}{block.rounds > 1 ? ' · ' + block.rounds + ' voltas' : ''}</span>}{block.items.map((item, itemIndex) => <div key={item.id || itemIndex} className="ufWizReviewItem"><span>{itemName(item)}</span><small>{itemSummary(item)}</small></div>)}</div>)}
       </section>)}
+    </>}
+
+    <div className="trainingStickyActions ufWizBar">
+      {step < 3 ? <>
+        <button type="button" className="secondary" disabled={busy} onClick={() => step === 1 ? onCancel() : submit('draft')}>{step === 1 ? 'Cancelar' : <><Save size={16}/>Guardar rascunho</>}</button>
+        <button type="button" className="primary" disabled={busy} onClick={() => goStep(step + 1)}>Seguinte<ChevronRight size={17}/></button>
+      </> : <>
+        <button type="button" className="secondary" disabled={busy} onClick={() => submit('draft')}><Save size={16}/>Guardar rascunho</button>
+        <button type="button" className="primary" disabled={busy} onClick={() => submit('published')}><CheckCircle2 size={17}/>{busy ? 'A guardar…' : 'Publicar plano'}</button>
+      </>}
     </div>
-    <button className="secondary trainingAddSession" onClick={addSession}><ListPlus size={17}/>Adicionar treino</button>
-    <div className="trainingStickyActions"><button className="secondary" disabled={busy} onClick={() => submit('draft')}><Save size={17}/>Guardar rascunho</button><button className="primary" disabled={busy} onClick={() => submit('published')}><CheckCircle2 size={17}/>Publicar plano</button></div>
   </div>;
 }
 
