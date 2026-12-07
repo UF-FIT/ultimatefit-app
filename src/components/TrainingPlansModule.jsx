@@ -14,6 +14,7 @@ import {
 } from '../lib/training';
 import { getSessionStretchingRecommendations, stretchingRules } from '../lib/stretching';
 import '../styles/training-plans-fix.css';
+import '../styles/plans-by-student.css';
 
 const cx = (...items) => items.filter(Boolean).join(' ');
 const workoutTitle = index => `Treino ${String.fromCharCode(65 + index)}`;
@@ -362,6 +363,8 @@ export default function TrainingPlansModule({ context = {}, onNavigate }) {
     return !query || plan.title.toLowerCase().includes(query) || studentName.toLowerCase().includes(query);
   }), [data.plans, data.students, currentUser.role, ownStudent?.id, filterStudent, q]);
 
+  const [planTab, setPlanTab] = useState('active');
+  const [planSearchOpen, setPlanSearchOpen] = useState(false);
   useEffect(() => { if (currentUser.role !== 'aluno') canManageWorkoutPlans().then(setCanManage); }, [currentUser.id, currentUser.role]);
   useEffect(() => { if (context.studentId) setFilterStudent(context.studentId); }, [context.studentId]);
   useEffect(() => { setActivePlanId(planIdFromUrl); setPreviewMode(false); }, [planIdFromUrl]);
@@ -413,6 +416,44 @@ export default function TrainingPlansModule({ context = {}, onNavigate }) {
   const targetStudentManageable = targetStudent ? canManageStudent(targetStudent) : false;
   const canCreateForCurrentSelection = canManage && (targetStudent ? targetStudentManageable : manageableStudents.length > 0);
   const defaultNewPlanStudentId = targetStudentManageable ? targetStudent.id : (manageableStudents[0]?.id || '');
+  if (currentUser.role !== 'aluno') {
+    const tabOf = plan => plan.status === 'archived' ? 'archived' : plan.status === 'published' ? 'active' : 'draft';
+    const counts = { active: 0, draft: 0, archived: 0 };
+    plans.forEach(plan => { counts[tabOf(plan)] += 1; });
+    const groups = new Map();
+    plans.filter(plan => tabOf(plan) === planTab).forEach(plan => {
+      if (!groups.has(plan.studentId)) groups.set(plan.studentId, []);
+      groups.get(plan.studentId).push(plan);
+    });
+    const ordered = [...groups.entries()].map(([studentId, list]) => ({ student: data.students.find(item => item.id === studentId), list }))
+      .sort((a, b) => (a.student?.name || '').localeCompare(b.student?.name || '', 'pt-PT'));
+    const initials = name => (name || 'Aluno').trim().split(/\s+/).filter(Boolean).map(word => word[0]).slice(0, 2).join('').toUpperCase();
+    const shortDate = value => value ? value.slice(8, 10) + '/' + value.slice(5, 7) : '';
+    const tabLabel = { active: 'ativo', draft: 'rascunho', archived: 'arquivado' };
+    return <div className="ufPlansB">
+      <div className="ufPlansHead"><h1>{targetStudent ? 'Planos · ' + targetStudent.name.split(' ')[0] : 'Planos de treino'}</h1><div className="ufPlansHeadBtns">
+        <button type="button" className="ufPlansRound" aria-label="Pesquisar plano ou aluno" aria-expanded={planSearchOpen} onClick={() => setPlanSearchOpen(open => !open)}><Search size={18}/></button>
+        {canCreateForCurrentSelection && <button type="button" className="ufPlansRound yes" aria-label="Novo plano" onClick={() => setEditing(emptyPlan(defaultNewPlanStudentId))}><Plus size={20}/></button>}
+      </div></div>
+      {targetStudent && <button type="button" className="ufPlansClear" onClick={() => setFilterStudent('all')}>← Ver planos de todos os alunos</button>}
+      {targetStudent && !targetStudentManageable && <div className="trainingReadOnlyBanner trainingReadOnlyBannerList"><LockKeyhole size={18}/><div><b>Aluno associado a outro professor</b><span>Podes consultar os planos deste aluno, mas não os podes alterar.</span></div></div>}
+      {(trainingError || error) && <div className="errorBanner">{trainingError || error}</div>}
+      <div className="ufPlansSeg" role="tablist">{[['active', 'Ativos'], ['draft', 'Rascunhos'], ['archived', 'Arquivados']].map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={planTab === key} className={planTab === key ? 'on' : ''} onClick={() => setPlanTab(key)}>{label} · {counts[key]}</button>)}</div>
+      {planSearchOpen && <div className="ufPlansSearch"><Search size={16}/><input autoFocus type="search" value={q} onChange={event => setQ(event.target.value)} placeholder="Pesquisar plano ou aluno…" aria-label="Pesquisar plano ou aluno"/>{q && <button type="button" aria-label="Limpar" onClick={() => setQ('')}><X size={16}/></button>}</div>}
+      {trainingLoading ? <PageLoader/> : !ordered.length ? <div className="ufPlansEmpty"><Dumbbell size={30}/><h2>{q ? 'Nenhum plano encontrado' : planTab === 'active' ? 'Ainda não há planos ativos' : planTab === 'draft' ? 'Sem rascunhos' : 'Sem planos arquivados'}</h2>{canCreateForCurrentSelection && planTab !== 'archived' && <button type="button" className="primary" onClick={() => setEditing(emptyPlan(defaultNewPlanStudentId))}><Plus size={17}/>Criar plano</button>}</div>
+      : <div className="ufPlansGroups">{ordered.map(({ student, list }) => {
+        const manageable = student ? canManageStudent(student) : false;
+        return <section key={student?.id || list[0].studentId} className="ufPlansGroup">
+          <header><span className="ufPlansAv" aria-hidden="true">{student?.thumbUrl ? <img src={student.thumbUrl} alt=""/> : initials(student?.name)}</span><div><b>{student?.name || 'Aluno'}</b><small>{list.length} {list.length === 1 ? 'plano ' + tabLabel[planTab] : 'planos ' + tabLabel[planTab] + 's'}{!manageable ? ' · só leitura' : ''}</small></div>
+            {manageable && canManage && planTab !== 'archived' && <button type="button" className="ufPlansRound small" aria-label={'Novo plano para ' + (student?.name || 'aluno')} onClick={() => setEditing(emptyPlan(student.id))}><Plus size={16}/></button>}</header>
+          {list.map(plan => {
+            const exerciseCount = plan.sessions.reduce((sum, session) => sum + session.blocks.reduce((blockSum, block) => blockSum + block.items.length, 0), 0);
+            return <button key={plan.id} type="button" className="ufPlansItem" onClick={() => setPlanRoute(plan.id)}><span><b>{plan.title || 'Plano sem título'}</b><small>{plan.sessions.length} {plan.sessions.length === 1 ? 'treino' : 'treinos'} · {exerciseCount} exercícios{plan.startDate ? ' · desde ' + shortDate(plan.startDate) : ''}</small></span><ChevronRight size={18}/></button>;
+          })}
+        </section>;
+      })}</div>}
+    </div>;
+  }
   return <div className="trainingPlansPage">
     <div className={cx('heading', currentUser.role === 'aluno' && 'studentTrainingHeading')}><div><h1>{currentUser.role === 'aluno' ? 'Meu treino' : targetStudent ? `Planos · ${targetStudent.name}` : 'Planos de treino'}</h1><p>{currentUser.role === 'aluno' ? 'Consulta o plano publicado pelo teu professor.' : targetStudent && !targetStudentManageable ? `Modo só de leitura · ${targetStudent.primaryTrainer?.name || 'outro professor'} é o professor responsável por este aluno.` : 'Cria e publica prescrições individuais com treinos e séries especiais configuráveis.'}</p></div>{canCreateForCurrentSelection && <button className="primary" onClick={() => setEditing(emptyPlan(defaultNewPlanStudentId))}><Plus size={17}/>Novo plano</button>}</div>
     {currentUser.role !== 'aluno' && targetStudent && !targetStudentManageable && <div className="trainingReadOnlyBanner trainingReadOnlyBannerList"><LockKeyhole size={18}/><div><b>Aluno associado a outro professor</b><span>Podes consultar todos os planos deste aluno, mas não os podes alterar. A gestão fica reservada a {targetStudent.primaryTrainer?.name || 'quem estiver definido como professor responsável'}.</span></div></div>}

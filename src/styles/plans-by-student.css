@@ -1,0 +1,32 @@
+/* Planos de treino · proposta B (agrupado por aluno) — vista do professor */
+.ufPlansB{display:flex;flex-direction:column;gap:12px;max-width:760px;margin:0 auto}
+.ufPlansHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ufPlansHead h1{margin:0;font-family:Montserrat,sans-serif;font-size:26px;font-weight:800;color:#fff;text-transform:none;letter-spacing:0}
+.ufPlansHeadBtns{display:flex;gap:8px}
+.ufPlansB .ufPlansRound{display:grid;place-items:center;width:42px;height:42px;min-height:0;padding:0;border-radius:50% !important;background:#141414;border:1px solid #262626;color:#fff;cursor:pointer;flex:none}
+.ufPlansB .ufPlansRound.yes{background:#facc15;border-color:#facc15;color:#0a0a0a}
+.ufPlansB .ufPlansRound.small{width:34px;height:34px}
+.ufPlansB .ufPlansClear{all:unset;cursor:pointer;font:600 13px Montserrat,sans-serif;color:#facc15}
+.ufPlansSeg{display:flex;gap:4px;padding:4px;border-radius:999px;background:#111}
+.ufPlansB .ufPlansSeg button{flex:1;height:38px;min-height:0;border:0 !important;border-radius:999px !important;background:transparent;color:#a1a1aa;font:600 12.5px Montserrat,sans-serif;cursor:pointer;box-shadow:none;white-space:nowrap;padding:0 6px}
+.ufPlansB .ufPlansSeg button.on{background:#facc15;color:#0a0a0a;font-weight:700}
+.ufPlansSearch{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:999px;background:#111;border:1px solid #232323;color:#8b8b93}
+.ufPlansB .ufPlansSearch input{flex:1;min-width:0;height:100%;border:0;background:transparent;color:#fff;font:500 15px Montserrat,sans-serif;outline:none;padding:0;box-shadow:none}
+.ufPlansB .ufPlansSearch button{all:unset;cursor:pointer;color:#8b8b93;display:grid}
+.ufPlansGroups{display:flex;flex-direction:column;gap:12px}
+.ufPlansGroup{padding:12px 14px;border-radius:22px;background:#111;display:flex;flex-direction:column;gap:8px}
+.ufPlansGroup header{display:flex;align-items:center;gap:10px}
+.ufPlansGroup header>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ufPlansGroup header b{font-size:15px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ufPlansGroup header small{font-size:12px;color:#8b8b93}
+.ufPlansAv{flex:none;width:40px;height:40px;border-radius:50%;background:#5c4d0e;color:#facc15;display:grid;place-items:center;font-size:12px;font-weight:700;overflow:hidden}
+.ufPlansAv img{width:100%;height:100%;object-fit:cover}
+.ufPlansB .ufPlansItem{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;background:#181818;color:#6b6b73}
+.ufPlansB .ufPlansItem:hover{background:#1e1e1e}
+.ufPlansItem>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ufPlansItem b{font-size:14px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ufPlansItem small{font-size:12px;color:#8b8b93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ufPlansEmpty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:32px 16px;border-radius:22px;background:#111;text-align:center;color:#8b8b93}
+.ufPlansEmpty svg{color:#facc15}
+.ufPlansEmpty h2{margin:0;font-size:16px;color:#fff}
+.ufPlansEmpty .primary{border-radius:999px !important;margin-top:6px}
