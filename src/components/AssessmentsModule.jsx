@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import PageLoader from './PageLoader';
 import {
   Activity, AlertTriangle, Archive, ArrowLeft, BarChart3, Camera, CheckCircle2,
   ClipboardList, Edit3, Eye, FileText, HeartPulse, Images, LockKeyhole, Plus,
@@ -313,7 +314,7 @@ export default function AssessmentsModule({ context = {}, onNavigate }) {
     }catch(err){setError(err.message||'Não foi possível gerar o relatório PDF.');setNotice('')}
   }
 
-  if(assessmentsLoading&&!data.assessments.length) return <div className="card pad loadingCard"><div className="loader"/><p>A carregar avaliações…</p></div>;
+  if(assessmentsLoading&&!data.assessments.length) return <PageLoader/>;
   if(assessmentsError) return <div className="errorBanner"><AlertTriangle size={18}/>{assessmentsError}</div>;
   if(isStudent&&!ownStudent) return <Empty>O teu perfil ainda não está associado a um registo de aluno.</Empty>;
 

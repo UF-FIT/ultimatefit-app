@@ -1,4 +1,5 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
+import PageLoader,{useReady} from './PageLoader';
 import {AlertCircle,Check,Edit3,Mail,MessageCircle,Phone,Plus,Search,Trash2,X} from 'lucide-react';
 import {deleteLead,leadInterests,leadSources,leadStatuses,loadLeads,saveLead,sourceName,statusName} from '../lib/leads';
 import '../styles/studio-leads.css';
@@ -15,6 +16,7 @@ function Notice({type='info',children}){return <div className={'studioNotice '+t
 export default function StudioLeads({readOnly}){
  const [leads,setLeads]=useState([]);
  const [loading,setLoading]=useState(true);
+ const ready=useReady(loading);
  const [error,setError]=useState('');
  const [notice,setNotice]=useState('');
  const [query,setQuery]=useState('');
@@ -53,6 +55,7 @@ export default function StudioLeads({readOnly}){
 
  function saved(message){setDialog(null);setNotice(message);setRevision(n=>n+1);}
 
+ if(!ready) return <PageLoader/>;
  return <div className="studioLeads">
   <div className="studioLeadsKpis">
    <button type="button" className={status==='open'?'active':''} onClick={()=>setStatus('open')}><strong>{counts.open}</strong><span>Em aberto</span></button>
@@ -72,7 +75,7 @@ export default function StudioLeads({readOnly}){
    </div>
    {notice&&<Notice>{notice}</Notice>}
    {error&&<Notice type="error">{error} <button type="button" onClick={()=>setRevision(n=>n+1)}>Tentar novamente</button></Notice>}
-   {loading?<div className="studioLoading"><span className="studioSpinner"/><p>A carregar leads…</p></div>
+   {!ready?null
    :!filtered.length?<div className="studioEmpty">{leads.length?'Nenhuma lead corresponde aos filtros.':'Ainda não há leads registadas.'}</div>
    :<div className="studioLeadsList">{filtered.map(lead=>{
     const wa=whatsappNumber(lead.phone),tel=telHref(lead.phone);

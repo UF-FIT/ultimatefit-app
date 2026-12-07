@@ -2,6 +2,7 @@ import React,{Fragment,lazy,Suspense,useEffect,useMemo,useRef,useState} from 're
 import {useLocation,useNavigate} from 'react-router-dom';
 import {AppProvider,useApp} from './contexts/AppContext';
 import AppLoadingScreen from './components/AppLoadingScreen';
+import PageLoader from './components/PageLoader';
 import JoinScreen,{JoinPendingScreen,joinCodeFromPath} from './components/JoinScreen';
 import {AuthProvider,useAuth} from './contexts/AuthContext';
 import LoginScreen from './components/LoginScreen';
@@ -65,7 +66,7 @@ function UserMenu({user,onNavigate,onSignOut}){
 // Faixa do modo "ver como aluno": lembra que é só consulta e permite sair.
 function ViewAsBanner({name,onExit}){return <div className="viewAsBanner" role="status"><span><b>A ver como {name}</b> · só consulta</span><button type="button" onClick={onExit}>Sair</button></div>;}
 // Página vazia enquanto o código do ecrã chega (evita textos "A carregar…" a piscar).
-function PageFallback(){return <div className="pageFallback" aria-busy="true"/>;}
+function PageFallback(){return <PageLoader/>;}
 // Depois de entrar, descarrega em segundo plano o código dos ecrãs da equipa,
 // para que abrir cada secção do menu seja imediato.
 function prefetchStaffPages(){
@@ -327,7 +328,7 @@ function Trainers(){
   <Card className="pad teamRules"><ShieldCheck size={30}/><div><h3>Sistema de hierarquia protegida</h3></div></Card>
   {notice&&<div className="successBanner"><CheckCircle2 size={18}/>{notice}</div>}
   {error&&<div className="errorBanner"><AlertTriangle size={18}/>{error}</div>}
-  {loading?<Card className="pad loadingCard"><div className="loader"/><p>A carregar equipa…</p></Card>:<div className="grid three section">{members.map(member=><Card className="pad teamCard" key={member.id}>
+  {loading?<PageLoader/>:<div className="grid three section">{members.map(member=><Card className="pad teamCard" key={member.id}>
    <div className="listRow"><div className="avatar">{member.thumbUrl||member.photoUrl?<img src={member.thumbUrl||member.photoUrl} alt={member.full_name}/>:member.full_name.split(' ').map(x=>x[0]).slice(0,2).join('')}</div><div className="grow"><h3>{member.full_name}</h3><small>{member.email}</small></div><Badge tone={member.role==='owner'||member.role==='admin'?'yellow':'gray'}>{roleName[member.role]}</Badge></div>
    <div className="teamMeta"><Badge tone={statusTone(member)}>{statusFor(member)}</Badge><span>{member.trainerProfile?.professional_title||'Personal Trainer'}</span></div>
    <div className={member.trainerProfile?.whatsapp_phone?'teamWhatsapp':'teamWhatsapp missing'}><MessageSquare size={15}/><span>{member.trainerProfile?.whatsapp_phone||'WhatsApp obrigatório em falta'}</span>{(member.id===currentUser.id||canManage(member))&&<button className="textButton" onClick={()=>setWhatsappEditing(member)}>Editar</button>}</div>
