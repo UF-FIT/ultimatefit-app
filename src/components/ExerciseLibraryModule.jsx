@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import DetailBar from './DetailBar';
 import PageLoader from './PageLoader';
 import {
   Activity, Archive, BookOpen, CheckCircle2, Dumbbell, Edit3, Eye, Footprints,
@@ -91,7 +92,7 @@ function ExerciseForm({ initial, groups, onCancel, onSaved }) {
     }catch(err){setError(err.message||'Não foi possível guardar o exercício.')}finally{setBusy(false)}
   }
   return <div className="exerciseFormPage">
-    <button className="backButton" onClick={onCancel}>← Voltar à biblioteca</button>
+    <DetailBar title={draft.id ? 'Editar exercício' : 'Novo exercício'} backLabel="Voltar à biblioteca" onBack={onCancel}/>
     <div className="heading"><div><span className="eyebrow">BIBLIOTECA DE EXERCÍCIOS</span><h1>{draft.id?'Editar exercício':'Novo exercício'}</h1><p>Podes usar imagem, GIF, vídeo próprio ou ligação YouTube/Vimeo.</p></div></div>
     {error&&<div className="errorBanner">{error}</div>}
     <form onSubmit={submit} className="card pad exerciseEditorForm">
@@ -138,7 +139,7 @@ function AutomaticStretchEditor({ stretch, catalog, onCancel, onSaved }) {
   }
 
   return <div className="exerciseFormPage">
-    <button className="backButton" onClick={onCancel}>← Voltar aos alongamentos automáticos</button>
+    <DetailBar title={stretch.title} backLabel="Voltar aos alongamentos automáticos" onBack={onCancel}/>
     <div className="heading"><div><span className="eyebrow">RECUPERAÇÃO AUTOMÁTICA</span><h1>Editar · {stretch.title}</h1><p>Estas alterações serão usadas automaticamente nos planos de treino. Podes substituir a imagem atual por imagem, GIF ou vídeo.</p></div></div>
     {error&&<div className="errorBanner">{error}</div>}
     <form className="card pad exerciseEditorForm" onSubmit={submit}>
@@ -183,7 +184,7 @@ function MuscleGroupManager({ groups, exercises, onBack }) {
     try{await archiveMuscleGroup(group.id,!group.active);await refreshTraining();setNotice(group.active?'Grupo arquivado.':'Grupo reativado.')}catch(err){setError(err.message)}
   }
   return <div className="libraryManagerPage">
-    <button className="backButton" onClick={onBack}>← Voltar à biblioteca</button>
+    <DetailBar title="Grupos musculares" backLabel="Voltar à biblioteca" onBack={onBack}/>
     <div className="heading"><div><span className="eyebrow">BIBLIOTECA</span><h1>Grupos musculares</h1><p>Cria e organiza grupos para manter a biblioteca preparada para exercícios futuros.</p></div><button className="primary" onClick={startNew}><Plus size={17}/>Criar grupo muscular</button></div>
     {error&&<div className="errorBanner">{error}</div>}{notice&&<div className="successBanner"><CheckCircle2 size={17}/>{notice}</div>}
     {draft&&<div className="card pad libraryInlineEditor"><div className="formGrid"><label>Nome*<input value={draft.name} onChange={e=>setEditing({...draft,name:e.target.value})} placeholder="Ex.: Rotadores da coifa"/></label><label>Ícone<select value={draft.iconKey} onChange={e=>setEditing({...draft,iconKey:e.target.value})}>{iconOptions.map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></label><label>Ordem<input type="number" min="1" value={draft.sortOrder} onChange={e=>setEditing({...draft,sortOrder:e.target.value})}/></label></div><div className="modalActions"><button className="secondary" onClick={()=>setEditing(null)}>Cancelar</button><button className="primary" onClick={save}><Save size={16}/>Guardar</button></div></div>}
@@ -209,7 +210,7 @@ function SeriesTypeManager({ types, onBack }) {
     try{await archiveWorkoutBlockType(type.code,!type.active);await refreshTraining();setNotice(type.active?'Série especial arquivada.':'Série especial reativada.')}catch(err){setError(err.message)}
   }
   return <div className="libraryManagerPage">
-    <button className="backButton" onClick={onBack}>← Voltar à biblioteca</button>
+    <DetailBar title="Séries especiais" backLabel="Voltar à biblioteca" onBack={onBack}/>
     <div className="heading"><div><span className="eyebrow">PLANOS DE TREINO</span><h1>Séries especiais</h1><p>Além de série normal, supersérie e circuito, podes criar formatos próprios para a tua equipa.</p></div><button className="primary" onClick={startNew}><Plus size={17}/>Criar série especial</button></div>
     {error&&<div className="errorBanner">{error}</div>}{notice&&<div className="successBanner"><CheckCircle2 size={17}/>{notice}</div>}
     {editing&&<div className="card pad libraryInlineEditor"><div className="formGrid"><label>Nome*<input value={editing.name} onChange={e=>setEditing({...editing,name:e.target.value})} placeholder="Ex.: Tri-set"/></label><label>Ordem<input type="number" min="1" value={editing.sortOrder} onChange={e=>setEditing({...editing,sortOrder:e.target.value})}/></label><label className="wide">Descrição<input value={editing.description} onChange={e=>setEditing({...editing,description:e.target.value})} placeholder="Como deve ser usada esta série?"/></label><label className="exerciseActiveToggle"><input type="checkbox" checked={editing.supportsRounds} onChange={e=>setEditing({...editing,supportsRounds:e.target.checked})}/><span>Permitir definir voltas/rondas e descanso após o bloco</span></label></div><div className="modalActions"><button className="secondary" onClick={()=>setEditing(null)}>Cancelar</button><button className="primary" onClick={save}><Save size={16}/>Guardar</button></div></div>}
