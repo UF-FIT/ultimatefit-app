@@ -181,3 +181,6 @@ button.tdxChip { cursor: pointer; }
 .tdxDuoNames { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .tdxDuoLines { grid-column: 2 / -1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .tdxDuoLine { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.tdxWho > .tdxAvatars { display: flex !important; flex-direction: row !important; align-items: center; flex: 0 0 auto; min-width: 0; }
+.tdxAvatars .tdAvatar + .tdAvatar { margin-left: -18px; box-shadow: 0 0 0 3px #141414; }
+.tdxDuoWho b { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.25; }

@@ -9,6 +9,7 @@ import {
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '../contexts/AppContext';
 import ParqStatusCard from './ParqStatusCard';
+import { JoinCodeButton, PendingJoinRequests } from './JoinCodePanel';
 import StudentModuleAccess from './StudentModuleAccess';
 import { supabase } from '../lib/supabase';
 import TrainingActivityCalendar from './TrainingActivityCalendar';
@@ -408,6 +409,7 @@ function StudentProfile({ student, currentUser, trainers, assessments, onBack, o
 
 export default function StudentDirectory({ onNavigate }) {
   const { data, currentUser, refreshStudents, studentsLoading, studentsError } = useApp();
+  const canJoinCode = ['owner','admin','trainer'].includes(currentUser?.systemRole);
   const location = useLocation();
   const routeNavigate = useNavigate();
   const studentIdFromUrl = useMemo(() => new URLSearchParams(location.search).get('aluno') || '', [location.search]);
@@ -485,8 +487,9 @@ export default function StudentDirectory({ onNavigate }) {
 
   return <>
     {createdMessage !== null && <StudentCreatedDialog message={createdMessage} onClose={closeCreatedDialog}/>}
-    <div ref={studentsHeaderRef} className="ultimateStudentsHeader"><h1>Os meus alunos</h1><div className="ultimateStudentsActions"><button type="button" className="ultimateStudentsSearchToggle" aria-label="Pesquisar aluno" title="Pesquisar aluno" aria-expanded={searchOpen} onClick={()=>setSearchOpen(open=>!open)}><Search size={24}/></button><button type="button" className={`ultimateStudentsAdd${showFloatingAdd ? ' isFloating' : ''}`} aria-label="Adicionar aluno" title="Adicionar aluno" onClick={()=>{setFormStudent(null);setShowForm(true)}}><Plus size={25}/></button></div></div>
+    <div ref={studentsHeaderRef} className="ultimateStudentsHeader"><h1>Os meus alunos</h1><div className="ultimateStudentsActions">{canJoinCode&&<JoinCodeButton trainerName={currentUser.name||'o teu PT'}/>}<button type="button" className="ultimateStudentsSearchToggle" aria-label="Pesquisar aluno" title="Pesquisar aluno" aria-expanded={searchOpen} onClick={()=>setSearchOpen(open=>!open)}><Search size={24}/></button><button type="button" className={`ultimateStudentsAdd${showFloatingAdd ? ' isFloating' : ''}`} aria-label="Adicionar aluno" title="Adicionar aluno" onClick={()=>{setFormStudent(null);setShowForm(true)}}><Plus size={25}/></button></div></div>
     {notice && <div className="successBanner"><CheckCircle2 size={18}/>{notice}</div>}
+    {canJoinCode&&<PendingJoinRequests showTrainer={currentUser.systemRole==='owner'||currentUser.systemRole==='admin'} onDecided={refreshStudents}/>}
     {(error || studentsError) && <div className="errorBanner"><AlertTriangle size={18}/>{error || studentsError}</div>}
     {searchOpen&&<div className="ultimateStudentsSearch"><Search size={18}/><input autoFocus value={q} onChange={event=>setQ(event.target.value)} placeholder="Pesquisar aluno…" aria-label="Pesquisar aluno"/>{q&&<button type="button" onClick={()=>setQ('')} aria-label="Limpar pesquisa"><X size={18}/></button>}</div>}
     {studentsLoading ? <div className="card pad loadingCard"><div className="loader"/><p>A carregar alunos…</p></div> : list.length ? <div className="studentDirectoryGrid">{list.map(student=><article className="studentDirectoryCard ultimateStudentsListItem" key={student.id} onClick={()=>setStudentRoute(student.id)}><StudentPhoto student={student}/><div className="studentCardIdentity"><span className="ultimateStudentsStatus"><i className={student.active?'active':'inactive'}/>{student.active?'Ativo':'Inativo'}</span><h3>{student.name}</h3><p>{student.age ?? '—'} anos</p><small><CalendarDays size={14}/> {formatDate(student.birth)}</small></div><button className="secondary full" onClick={event=>{event.stopPropagation();setStudentRoute(student.id)}}>Entrar no perfil <ChevronRight size={16}/></button></article>)}</div> : <div className="emptyState card pad"><Users size={36}/><h2>Sem alunos</h2><p>Cria o primeiro registo real. O aluno receberá um email para definir a palavra-passe.</p><button className="primary" onClick={()=>setShowForm(true)}><Plus size={17}/>Novo aluno</button></div>}

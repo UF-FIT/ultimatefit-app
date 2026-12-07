@@ -55,13 +55,21 @@ async function signedUrl(bucket, path, expires = 86400) {
 async function mapStudents() {}
 
 export async function fetchStudents() {
-  const { data: studentRows, error: studentError } = await supabase
+  let { data: studentRows, error: studentError } = await supabase
     .from('student_profiles')
     .select('id,profile_id,student_number,nif,birth_date,sex,occupation,address,emergency_contact_name,emergency_contact_phone,start_date,status,notes,main_goal,goal_weight_kg,postal_code,city,tracking_type,assessment_preference,assessment_preference_note,archived_at,deleted_at,created_at')
     .is('deleted_at', null)
     .order('student_number', { ascending: true });
   if (studentError) throw studentError;
   if (!studentRows?.length) return [];
+
+  // Contas criadas por código de PT que ainda aguardam aprovação não aparecem na lista
+  let pendingJoin = new Set();
+  try {
+    const { data: pendingIds } = await supabase.rpc('pending_join_profile_ids');
+    pendingJoin = new Set((pendingIds || []).map(row => (typeof row === 'string' ? row : row?.pending_join_profile_ids)));
+  } catch { /* sem impacto se a função não estiver disponível */ }
+  if (pendingJoin.size) studentRows = studentRows.filter(row => !pendingJoin.has(row.profile_id));
 
   const profileIds = studentRows.map(item => item.profile_id);
   const studentIds = studentRows.map(item => item.id);
