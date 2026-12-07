@@ -13,3 +13,8 @@
 /* Planos de treino (telemóvel): esconder até o layout final estar aplicado,
    para não se ver o conteúdo a "ampliar" e depois estabilizar */
 @media (max-width:760px){.trainingPlansPage:not(.uf-training-plans-redesign):not(:has(.trainingEditor,.trainingViewer)){visibility:hidden}}
+
+/* Os cartões de planos tinham "transition" em todas as propriedades: ao aplicar
+   o layout compacto, a altura (250px → compacto) era animada e via-se o cartão a encolher.
+   Mantém-se só a transição de cores (hover). */
+.trainingPlanCard{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease !important}
