@@ -93,12 +93,16 @@ export default function TeacherDashboard({onNavigate}){
      :!todayRows.length?<div className="tdxEmpty">Sem sessões marcadas para hoje.<button type="button" className="primary" onClick={()=>setDialog({type:'session'})}><Plus size={15}/>Marcar sessão</button></div>
      :<div className="tdxList">{todaySlots.map(({session,rows})=>{
        const duo=rows.length>1,live=started(session);
-       const who=x=><button type="button" className="tdxWho" onClick={()=>x.student&&open('students',x.student)}><Avatar student={x.student}/><span><b>{x.student?.name||'Aluno'}</b>{!duo&&<small>{live?attendanceLabels[x.row.status]:session.location||sessionKinds[session.kind]}</small>}{duo&&live&&<small>{attendanceLabels[x.row.status]}</small>}</span></button>;
+       const who=x=><button type="button" className="tdxWho" onClick={()=>x.student&&open('students',x.student)}><Avatar student={x.student}/><span><b>{x.student?.name||'Aluno'}</b><small>{live?attendanceLabels[x.row.status]:session.location||sessionKinds[session.kind]}</small></span></button>;
+       const first=x=>(x.student?.name||'Aluno').trim().split(/\s+/)[0];
+       const initial=x=>first(x).charAt(0).toUpperCase();
+       const statuses=[...new Set(rows.map(x=>x.row.status))];
+       const duoSub=!live?(session.location||'Treino duo'):statuses.length===1?attendanceLabels[statuses[0]]:rows.map(x=>first(x)+' '+String(attendanceLabels[x.row.status]||'').toLowerCase()).join(' · ');
+       const pendingRow=rows.find(x=>x.row.status==='booked');
        return <div key={session.id} className={'tdxSlot'+(duo?' isDuo':'')+(live&&rows.some(x=>x.row.status==='booked')?' isPending':'')}>
         <div className="tdxTime"><b>{time(session)}</b><small>{session.duration?session.duration+' min':''}</small></div>
         {!duo?<>{who(rows[0])}{rowAction(rows[0])}</>
-         :live?<div className="tdxDuoLines">{rows.map(x=><div key={x.row.student_id} className="tdxDuoLine">{who(x)}{rowAction(x)}</div>)}</div>
-         :<><button type="button" className="tdxWho tdxDuoWho" onClick={()=>open('agenda')}><span className="tdxAvatars">{rows.map(x=><Avatar key={x.row.student_id} student={x.student}/>)}</span><span><b>{rows.map(x=>x.student?.name||'Aluno').join(', ')}</b><small>{session.location||'Treino duo'}</small></span></button>{rowAction(rows[0])}</>}
+         :<><button type="button" className="tdxWho" onClick={()=>open('agenda')}><span className="tdAvatar tdxSplitAvatar" aria-hidden="true"><i>{initial(rows[0])}</i><i>{initial(rows[1])}</i></span><span><b>{first(rows[0])} &amp; {first(rows[1])}</b><small>{duoSub}</small></span></button>{rowAction(live&&pendingRow?pendingRow:rows[0])}</>}
        </div>;})}</div>}
    </section>
    {model.enabled&&summary.upcoming.length>0&&<section className="tdxSection">

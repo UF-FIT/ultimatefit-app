@@ -184,3 +184,9 @@ button.tdxChip { cursor: pointer; }
 .tdxWho > .tdxAvatars { display: flex !important; flex-direction: row !important; align-items: center; flex: 0 0 auto; min-width: 0; }
 .tdxAvatars .tdAvatar + .tdAvatar { margin-left: -18px; box-shadow: 0 0 0 3px #141414; }
 .tdxDuoWho b { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.25; }
+
+/* Duo: um só círculo dividido na diagonal com a inicial de cada aluno (proposta B) */
+.tdxWho .tdxSplitAvatar { position: relative; background: linear-gradient(135deg, #5c4d0e 50%, #3a3a3a 50%) !important; }
+.tdxSplitAvatar i { position: absolute; font-style: normal; font-weight: 750; font-size: 11px; line-height: 1; }
+.tdxSplitAvatar i:first-child { left: 22%; top: 20%; color: #fde047; }
+.tdxSplitAvatar i:last-child { right: 22%; bottom: 20%; color: #e4e4e7; }
