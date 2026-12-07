@@ -109,3 +109,31 @@
 .ufChBar i { border-radius: 999px; }
 .ufChTag { border-radius: 999px !important; }
 .ufChMine, .ufChCard { border-radius: 22px !important; overflow: hidden; }
+
+/* Lista de desafios (staff) · opção A compacta */
+.ufChA{display:flex;flex-direction:column;gap:10px}
+.ufChAHead{display:flex;align-items:center;gap:10px}
+.ufChAHead h1{flex:1;margin:0;font:800 28px/1.1 Montserrat,sans-serif;color:#fff;text-transform:none;letter-spacing:0}
+.ufChAdd{flex:none;width:44px;height:44px;min-height:0;padding:0;border-radius:50% !important;display:grid;place-items:center;background:#facc15 !important;border:0 !important;color:#0a0a0a !important;cursor:pointer}
+.ufChASub{margin:-4px 0 0;font-size:13px;color:#8b8b93}
+.ufChSeg{display:flex;padding:4px;border-radius:999px;background:#111}
+.ufChSeg button{flex:1;height:38px;min-height:0;padding:0 4px;border:0 !important;border-radius:999px !important;background:transparent !important;color:#9a9aa2 !important;font:700 12.5px Montserrat,sans-serif;cursor:pointer;white-space:nowrap}
+.ufChSeg button.on{background:#facc15 !important;color:#0a0a0a !important}
+.ufChRows{display:flex;flex-direction:column;gap:8px}
+.ufChRow{position:relative;display:flex;align-items:center;gap:6px;padding:4px 6px 4px 4px;border-radius:20px;background:#111}
+.ufChRowMain{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px;cursor:pointer;border-radius:16px}
+.ufChRowMain:active{background:#161616}
+.ufChRing{flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#facc15 var(--p,0%),#262626 0)}
+.ufChRing.done{background:conic-gradient(#4ade80 100%,#262626 0)}
+.ufChRing.draft{background:#262626}
+.ufChRing>span{width:40px;height:40px;border-radius:50%;background:#111;display:grid;place-items:center;font:800 10.5px/1.05 Montserrat,sans-serif;color:#fff;text-align:center}
+.ufChRing.done>span{color:#4ade80;font-size:15px}
+.ufChRowText{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ufChRowText b{font:700 14.5px/1.25 Montserrat,sans-serif;color:#fff}
+.ufChRowText small{font-size:12px;color:#8b8b93;line-height:1.35}
+.ufChRowMenu{position:relative;flex:none}
+.ufChMore{width:40px;height:40px;min-height:0;padding:0;border-radius:50% !important;display:grid;place-items:center;background:transparent !important;border:0 !important;color:#a1a1aa !important;cursor:pointer}
+.ufChPop{position:absolute;right:0;top:44px;z-index:20;min-width:190px;padding:6px;border-radius:16px;background:#161616;border:1px solid #2a2a2a;box-shadow:0 18px 40px rgba(0,0,0,.55);display:flex;flex-direction:column}
+.ufChPop button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;font:600 14px Montserrat,sans-serif;color:#eee}
+.ufChPop button:hover,.ufChPop button:active{background:#222}
+.ufChPop svg{color:#facc15}
