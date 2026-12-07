@@ -1,0 +1,39 @@
+/* Barra de baixo do aluno · opção 5 (barra fixa com indicador em cápsula) */
+@media (max-width: 760px) {
+  html body .appShell[data-role="aluno"] nav.bottomNav {
+    left: 0 !important; right: 0 !important; bottom: 0 !important;
+    width: auto !important;
+    border: 0 !important; border-top: 1px solid #1d1d1d !important;
+    border-radius: 0 !important;
+    background: rgba(11, 11, 11, .97) !important;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: none !important;
+    gap: 0 !important;
+    padding: 8px 4px calc(8px + env(safe-area-inset-bottom)) !important;
+    min-height: 0 !important; height: auto !important;
+  }
+  html body .appShell[data-role="aluno"] nav.bottomNav > button {
+    height: 56px !important;
+    padding: 2px 0 !important;
+    gap: 5px !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #8b8b93 !important;
+    font: 600 11px/1.1 Montserrat, sans-serif !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html body .appShell[data-role="aluno"] nav.bottomNav > button svg {
+    box-sizing: content-box !important;
+    width: 22px !important; height: 22px !important;
+    padding: 4px 15px !important;
+    border-radius: 999px !important;
+    transition: background-color .18s ease, color .18s ease;
+  }
+  html body .appShell[data-role="aluno"] nav.bottomNav > button.active { color: #fff !important; }
+  html body .appShell[data-role="aluno"] nav.bottomNav > button.active svg { background: #facc15 !important; color: #0a0a0a !important; }
+  html body .appShell[data-role="aluno"] nav.bottomNav > button small { font: 600 11px/1.1 Montserrat, sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; }
+  html body .appShell[data-role="aluno"] nav.bottomNav .mobileMoreMenuIcon { transform: none; width: 26px; height: 26px; margin: 2px 0; }
+  html body .appShell[data-role="aluno"] .content { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
+  html body .appShell[data-role="aluno"] .appCopyrightFooter { padding-bottom: calc(86px + env(safe-area-inset-bottom)) !important; }
+}
