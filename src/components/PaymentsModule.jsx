@@ -1,9 +1,11 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import PageLoader,{useReady} from './PageLoader';
 import {createPortal} from 'react-dom';
+import {Check,Mail,MoreHorizontal,Search,X} from 'lucide-react';
 import {useApp} from '../contexts/AppContext';
 import {cents,fetchPayments,fetchPaymentDuos,fetchCompletedPackSessions,money,paymentKinds,paymentMethods,paymentRpc,paymentState,stateLabels,today,ensureMonthlyPayments} from '../lib/payments';
 import '../styles/payments.css';
+import '../styles/payments-c.css';
 import InvoiceDialog from './InvoiceDialog';
 import {invoiceEnabledStudents,loadInvoices} from '../lib/invoices';
 
@@ -201,7 +203,8 @@ function PaymentRequestDialog({item,students,onClose}){
  </PaymentDialog>;
 }
 
-function PaymentList({rows,duos,settlements,students,manager,filter,search,month,onEdit,onJoint,onRequest,invoiceEnabled=new Set(),invoices=new Map(),onInvoice=()=>{}}){
+function PaymentList({rows,duos,settlements,students,manager,filter,search,month,onEdit,onJoint,onRequest,invoiceEnabled=new Set(),invoices=new Map(),onInvoice=()=>{},compact=false}){
+ const matchesFilter=state=>filter==='all'||state===filter||(filter==='open'&&(state==='pending'||state==='overdue'));
  const invoiceButton=row=>manager&&row.status==='paid'&&invoiceEnabled.has(row.student_id)?<button type="button" className={'invButton'+(invoices.has(row.id)?' sent':'')} onClick={()=>onInvoice(row)}>{invoices.has(row.id)?'Fatura enviada':'Fatura'}</button>:null;
  const names=new Map(students.map(s=>[s.id,s.name]));
  const activeDuoByStudent=new Map();
@@ -232,18 +235,43 @@ function PaymentList({rows,duos,settlements,students,manager,filter,search,month
    const state=settlement?'paid':(paymentState(row)==='overdue'||paymentState(partner)==='overdue'?'overdue':'pending');
    const members=[row,partner].sort((a,b)=>(names.get(a.student_id)||'').localeCompare(names.get(b.student_id)||'','pt-PT'));
    const text=(names.get(members[0].student_id)||'')+' '+(members[0].description||'')+' '+(names.get(members[1].student_id)||'')+' '+(members[1].description||'');
-   if((filter==='all'||state===filter)&&text.toLocaleLowerCase('pt-PT').includes(search.toLocaleLowerCase('pt-PT'))){
+   if(matchesFilter(state)&&text.toLocaleLowerCase('pt-PT').includes(search.toLocaleLowerCase('pt-PT'))){
     items.push({type:'duo',duo,members,state,settlement:settlement||null,due_on:members.map(m=>m.due_on).sort()[0],id:row.id});
    }
    continue;
   }
   const state=paymentState(row);
   const text=(names.get(row.student_id)||'')+' '+(row.description||'');
-  if((filter==='all'||state===filter)&&text.toLocaleLowerCase('pt-PT').includes(search.toLocaleLowerCase('pt-PT'))){
+  if(matchesFilter(state)&&text.toLocaleLowerCase('pt-PT').includes(search.toLocaleLowerCase('pt-PT'))){
    items.push({type:'single',row,state,due_on:row.due_on,id:row.id,locked:!!settlement});
   }
  }
  items.sort((a,b)=>a.due_on.localeCompare(b.due_on)||a.id.localeCompare(b.id));
+ if(compact){
+  if(!items.length)return <p className="ufPayEmpty">{filter==='paid'?'Ainda não há pagamentos registados neste mês.':filter==='open'?'Tudo recebido neste mês.':'Sem registos.'}</p>;
+  const first=id=>(names.get(id)||'Aluno').trim().split(/\s+/)[0];
+  const initials=id=>(names.get(id)||'Aluno').trim().split(/\s+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  const dueText=(state,row)=>state==='paid'?'Pago '+dateLabel(row.paid_on).slice(0,5)+(row.method?' · '+paymentMethods[row.method]:''):state==='cancelled'?'Anulado':(state==='overdue'?'Venceu ':'Vence ')+dateLabel(row.due_on).slice(0,5);
+  return <div className="ufPayList">{items.map(item=>{
+   if(item.type==='duo'){
+    const [a,b]=item.members;const total=item.members.reduce((sum,m)=>sum+m.amount_cents,0);
+    const canRequest=!item.settlement&&item.members.every(m=>m.status==='pending');
+    const sub=item.settlement?'Duo · pago em conjunto':'Duo · '+item.members.map(m=>money(m.amount_cents).replace(',00','')).join(' + ');
+    return <article key={'duo-'+item.id} className={'ufPayRow '+item.state}>
+     <button type="button" className="ufPayMain" onClick={()=>onJoint(item)}><span className="ufPayAv split" aria-hidden="true"><i>{first(a.student_id)[0]}</i><i>{first(b.student_id)[0]}</i></span><span className="ufPayText"><b>{first(a.student_id)} &amp; {first(b.student_id)}</b><small>{sub}</small></span><strong>{money(total).replace(',00','')}</strong></button>
+     {item.state!=='paid'&&<div className="ufPayBtns">{canRequest?<button type="button" className="ufPayIcon" aria-label="Enviar pedido de pagamento" onClick={()=>onRequest(item)}><Mail size={17}/></button>:<span className="ufPayIcon ghost"/>}<button type="button" className="ufPayIcon yes" aria-label="Registar pagamento conjunto" onClick={()=>onJoint(item)}><Check size={18}/></button></div>}
+    </article>;
+   }
+   const row=item.row;
+   const canRequest=row.status==='pending'&&(row.kind==='monthly'||row.kind==='package')&&!item.locked;
+   const inv=invoiceButton(row);
+   return <article key={row.id} className={'ufPayRow '+item.state}>
+    <button type="button" className="ufPayMain" onClick={()=>!item.locked&&row.status!=='cancelled'&&onEdit(row)}><span className="ufPayAv" aria-hidden="true">{initials(row.student_id)}</span><span className="ufPayText"><b>{names.get(row.student_id)||'Aluno'}</b><small>{(row.kind!=='monthly'?paymentKinds[row.kind]+' · ':'')+dueText(item.state,row)}</small></span><strong>{money(row.amount_cents).replace(',00','')}</strong></button>
+    {item.state==='paid'||item.state==='cancelled'?(inv&&<div className="ufPayBtns">{inv}</div>)
+     :!item.locked&&<div className="ufPayBtns">{canRequest?<button type="button" className="ufPayIcon" aria-label="Enviar pedido de pagamento" onClick={()=>onRequest(item)}><Mail size={17}/></button>:<span className="ufPayIcon ghost"/>}<button type="button" className="ufPayIcon yes" aria-label="Registar pagamento" onClick={()=>onEdit(row)}><Check size={18}/></button></div>}
+   </article>;
+  })}</div>;
+ }
  if(!items.length)return <div className="ufPaymentList"><p className="ufPaymentEmpty">Não existem pagamentos para esta seleção.{manager&&' Define uma mensalidade ou adiciona um pagamento.'}</p></div>;
  return <div className="ufPaymentList">{items.map(item=>{
   if(item.type==='duo'){
@@ -275,6 +303,7 @@ export default function PaymentsModule(){
  const [access,setAccess]=useState(null),[records,setRecords]=useState({payments:[],billing:[],duos:[],settlements:[]}),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const ready=useReady(loading);
  const [month,setMonth]=useState(today().slice(0,7)),[filter,setFilter]=useState('all'),[search,setSearch]=useState(''),[dialog,setDialog]=useState(null),[busy,setBusy]=useState(false);
+ const [tab,setTab]=useState('open'),[menuOpen,setMenuOpen]=useState(false),[searchOpen,setSearchOpen]=useState(false);
  const manager=access==='manage';
  const [invoiceEnabled,setInvoiceEnabled]=useState(new Set()),[invoices,setInvoices]=useState(new Map()),[invoiceRevision,setInvoiceRevision]=useState(0);
  const students=useMemo(()=>data.students.filter(s=>manager?s.trainerIds?.includes(currentUser.id)&&!s.deletedAt:s.userId===currentUser.id).sort((a,b)=>a.name.localeCompare(b.name,'pt-PT')),[data.students,currentUser.id,manager]);
@@ -313,6 +342,39 @@ export default function PaymentsModule(){
  function moveMonth(delta){const d=new Date(month+'-01T12:00:00');d.setMonth(d.getMonth()+delta);setMonth(String(d.getFullYear())+'-'+String(d.getMonth()+1).padStart(2,'0'));}
  if(access==='none')return <section className="ufPayments"><h1>Pagamentos</h1><p>Este módulo ainda não está disponível para esta conta.</p></section>;
  if(!ready) return <PageLoader/>;
+ const dialogs=<>
+  {dialog?.type==='payment'&&<PaymentForm row={dialog.row} students={students} month={month} onClose={()=>setDialog(null)} onSaved={saved}/>}
+  {dialog?.type==='billing'&&<BillingForm students={students.filter(s=>s.active)} billing={records.billing} onClose={()=>setDialog(null)} onSaved={saved}/>}
+  {dialog?.type==='duos'&&<PaymentDuoManager duos={records.duos} students={students.filter(s=>s.active)} onClose={()=>setDialog(null)} onSaved={saved}/>}
+  {dialog?.type==='joint'&&<SharedPaymentForm duo={dialog.duo} members={dialog.members} settlement={dialog.settlement} students={students} month={month} onClose={()=>setDialog(null)} onSaved={saved}/>}
+  {dialog?.type==='invoice'&&(()=>{const s=students.find(x=>x.id===dialog.row.student_id)||{};const row=dialog.row;return <InvoiceDialog source="pt" paymentId={row.id} invoice={invoices.get(row.id)}
+   customer={{name:s.name||'',nif:s.nif,address:s.address,postalCode:s.postalCode,city:s.city,email:s.email}}
+   description={(row.kind==='monthly'?'Mensalidade de treino personalizado':row.kind==='package'?'Pack de treino personalizado':(row.description||'Treino personalizado'))+' — '+monthLabel(row.period.slice(0,7))}
+   amountCents={row.amount_cents} paidOn={row.paid_on} onClose={()=>setDialog(null)} onSent={message=>{setDialog(null);setNotice(message);setInvoiceRevision(n=>n+1);}}/>;})()}
+  {dialog?.type==='request'&&<PaymentRequestDialog item={dialog.item} students={students} onClose={()=>setDialog(null)}/>}
+  {dialog?.type==='generate'&&<PaymentDialog title="Gerar mensalidades" onClose={()=>!busy&&setDialog(null)}><p>Criar as mensalidades de {monthLabel(month)} para os alunos ativos com valor definido? Os registos existentes mantêm-se.</p>{error&&<p role="alert">{error}</p>}<footer><button disabled={busy} onClick={()=>setDialog(null)}>Cancelar</button><button className="primary" disabled={busy} onClick={generate}>{busy?'A gerar…':'Gerar'}</button></footer></PaymentDialog>}
+ </>;
+ const countState=st=>{let n=0;for(const r of rows){const k=paymentState(r);if(st(k))n++;}return n;};
+ if(manager){
+  const openRows=rows.filter(r=>r.status==='pending'),paidMonth=sum(records.payments.filter(p=>p.status==='paid'&&p.paid_on?.slice(0,7)===month)),overdueAll=sum(records.payments.filter(p=>paymentState(p)==='overdue'));
+  const menu=[['Novo pagamento',()=>setDialog({type:'payment'})],['Definir mensalidades',()=>setDialog({type:'billing'})],['Gerar mensalidades do mês',()=>setDialog({type:'generate'})],['Gerir duos de pagamento',()=>setDialog({type:'duos'})],[tab==='cancelled'?'Voltar aos pagamentos':'Ver anulados',()=>setTab(tab==='cancelled'?'open':'cancelled')]];
+  return <section className="ufPayments ufPayC">
+   <div className="ufPayHead"><h1>Pagamentos</h1><div className="ufPayHeadBtns"><button type="button" className="ufPayRound" aria-label="Pesquisar aluno" aria-expanded={searchOpen} onClick={()=>setSearchOpen(v=>!v)}><Search size={18}/></button><button type="button" className="ufPayRound" aria-label="Mais opções" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}><MoreHorizontal size={20}/></button>
+    {menuOpen&&<><div className="ufPayMenuBackdrop" onClick={()=>setMenuOpen(false)}/><div className="ufPayMenu" role="menu">{menu.map(([label,fn])=><button key={label} type="button" role="menuitem" onClick={()=>{setMenuOpen(false);fn();}}>{label}</button>)}</div></>}</div></div>
+   {error&&<div role="alert" className="ufPaymentError">{error}<button onClick={reload}>Tentar novamente</button></div>}
+   {notice&&<p className="ufPaymentNotice" role="status">{notice}</p>}
+   {tab!=='cancelled'?<div className="ufPaySeg" role="tablist"><button type="button" role="tab" aria-selected={tab==='open'} className={tab==='open'?'on':''} onClick={()=>setTab('open')}>Por receber · {countState(k=>k==='pending'||k==='overdue')}</button><button type="button" role="tab" aria-selected={tab==='paid'} className={tab==='paid'?'on':''} onClick={()=>setTab('paid')}>Pagos · {countState(k=>k==='paid')}</button></div>
+    :<div className="ufPaySeg"><button type="button" className="on">Anulados · {countState(k=>k==='cancelled')}</button></div>}
+   {searchOpen&&<div className="ufPaySearch"><Search size={16}/><input autoFocus type="search" placeholder="Pesquisar aluno" aria-label="Pesquisar aluno" value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button type="button" aria-label="Limpar" onClick={()=>setSearch('')}><X size={16}/></button>}</div>}
+   <div className="ufPayMonthRow"><div className="ufPayMonth"><button type="button" aria-label="Mês anterior" onClick={()=>moveMonth(-1)}>‹</button><span>{monthLabel(month).replace(' de ',' ')}</span><button type="button" aria-label="Mês seguinte" onClick={()=>moveMonth(1)}>›</button></div>
+    <span className="ufPayTotal">{tab==='paid'?money(paidMonth).replace(',00','')+' recebido':tab==='open'?money(sum(openRows)).replace(',00','')+' por receber':''}</span></div>
+   {tab==='open'&&overdueAll>0&&<p className="ufPayOverdue">{money(overdueAll).replace(',00','')} em atraso no total (todos os meses)</p>}
+   <PaymentList compact rows={rows} duos={records.duos} settlements={records.settlements} students={students} manager={manager} filter={tab} search={search} month={month} onEdit={row=>setDialog({type:'payment',row})} onJoint={item=>setDialog({type:'joint',duo:item.duo,members:item.members,settlement:item.settlement})} onRequest={item=>setDialog({type:'request',item})} invoiceEnabled={invoiceEnabled} invoices={invoices} onInvoice={row=>setDialog({type:'invoice',row})}/>
+   {tab==='open'&&<p className="ufPayHint">✉ pedir pagamento por WhatsApp · ✓ registar pago</p>}
+   <div className="ufPaymentHistory"><h2>Recebimentos · últimos 6 meses</h2><div>{history.map(h=><figure key={h.key}><span>{money(h.value)}</span><i style={{height:Math.max(2,h.value/max*80)+'px'}}/><figcaption>{h.label}</figcaption></figure>)}</div></div>
+   {dialogs}
+  </section>;
+ }
  return <section className="ufPayments">
   <div className="ufPaymentHeading"><div><h1>{manager?'Pagamentos':'Os meus pagamentos'}</h1><p>{manager?'Mensalidades e recebimentos dos teus alunos.':'Consulta os registos confirmados pelo teu professor.'}</p></div>{manager&&<button className="primary" onClick={()=>setDialog({type:'payment'})} disabled={loading}>+ Novo pagamento</button>}</div>
   {error&&<div role="alert" className="ufPaymentError">{error}<button onClick={reload}>Tentar novamente</button></div>}
@@ -326,15 +388,6 @@ export default function PaymentsModule(){
    <PaymentList rows={rows} duos={records.duos} settlements={records.settlements} students={students} manager={manager} filter={filter} search={search} month={month} onEdit={row=>setDialog({type:'payment',row})} onJoint={item=>setDialog({type:'joint',duo:item.duo,members:item.members,settlement:item.settlement})} onRequest={item=>setDialog({type:'request',item})} invoiceEnabled={invoiceEnabled} invoices={invoices} onInvoice={row=>setDialog({type:'invoice',row})}/>
    <div className="ufPaymentHistory"><h2>Recebimentos · últimos 6 meses</h2><div>{history.map(h=><figure key={h.key}><span>{money(h.value)}</span><i style={{height:Math.max(2,h.value/max*80)+'px'}}/><figcaption>{h.label}</figcaption></figure>)}</div></div>
   </>}
-  {dialog?.type==='payment'&&<PaymentForm row={dialog.row} students={students} month={month} onClose={()=>setDialog(null)} onSaved={saved}/>}
-  {dialog?.type==='billing'&&<BillingForm students={students.filter(s=>s.active)} billing={records.billing} onClose={()=>setDialog(null)} onSaved={saved}/>}
-  {dialog?.type==='duos'&&<PaymentDuoManager duos={records.duos} students={students.filter(s=>s.active)} onClose={()=>setDialog(null)} onSaved={saved}/>}
-  {dialog?.type==='joint'&&<SharedPaymentForm duo={dialog.duo} members={dialog.members} settlement={dialog.settlement} students={students} month={month} onClose={()=>setDialog(null)} onSaved={saved}/>}
-  {dialog?.type==='invoice'&&(()=>{const s=students.find(x=>x.id===dialog.row.student_id)||{};const row=dialog.row;return <InvoiceDialog source="pt" paymentId={row.id} invoice={invoices.get(row.id)}
-   customer={{name:s.name||'',nif:s.nif,address:s.address,postalCode:s.postalCode,city:s.city,email:s.email}}
-   description={(row.kind==='monthly'?'Mensalidade de treino personalizado':row.kind==='package'?'Pack de treino personalizado':(row.description||'Treino personalizado'))+' — '+monthLabel(row.period.slice(0,7))}
-   amountCents={row.amount_cents} paidOn={row.paid_on} onClose={()=>setDialog(null)} onSent={message=>{setDialog(null);setNotice(message);setInvoiceRevision(n=>n+1);}}/>;})()}
-  {dialog?.type==='request'&&<PaymentRequestDialog item={dialog.item} students={students} onClose={()=>setDialog(null)}/>}
-  {dialog?.type==='generate'&&<PaymentDialog title="Gerar mensalidades" onClose={()=>!busy&&setDialog(null)}><p>Criar as mensalidades de {monthLabel(month)} para os alunos ativos com valor definido? Os registos existentes mantêm-se.</p>{error&&<p role="alert">{error}</p>}<footer><button disabled={busy} onClick={()=>setDialog(null)}>Cancelar</button><button className="primary" disabled={busy} onClick={generate}>{busy?'A gerar…':'Gerar'}</button></footer></PaymentDialog>}
+  {dialogs}
  </section>;
 }
