@@ -65,7 +65,12 @@ const publicInstallPath = window.location.pathname.replace(/\/+$/,'').toLowerCas
 
 function removeBootSplash() {
   const splash = document.getElementById('uf-boot-splash');
-  if (splash) splash.remove();
+  if (splash) {
+    splash.style.transition = 'opacity .2s ease';
+    splash.style.opacity = '0';
+    splash.style.pointerEvents = 'none';
+    setTimeout(() => splash.remove(), 220);
+  }
   try { sessionStorage.removeItem('uf-startup-recovery-attempt'); } catch {}
   window.__UF_APP_READY__ = true;
 }
@@ -78,19 +83,44 @@ function rootHasReadyView() {
   return true;
 }
 
-function finishBootWhenReady() {
-  if (rootHasReadyView()) {
-    removeBootSplash();
-    return;
-  }
+// O ecrã de arranque só sai quando a primeira página já está pronta a mostrar:
+// sem ecrãs intermédios (preto, loading da app, loading da secção, "a preparar painel").
+function firstPageReady() {
+  if (!rootHasReadyView()) return false;
   const root = document.getElementById('root');
-  if (!root) return;
-  const observer = new MutationObserver(() => {
-    if (!rootHasReadyView()) return;
-    observer.disconnect();
+  if (root.querySelector('.ufLoad')) return false;
+  const content = root.querySelector('.main .content');
+  if (!root.querySelector('.main')) return true; // login, aderir, páginas públicas
+  if (!content || !content.firstElementChild) return false;
+  if (content.classList.contains('uf-dashboard-assembling')) return false;
+  if (content.querySelector('.ufPageLoader')) return false;
+  return true;
+}
+
+function finishBootWhenReady() {
+  const root = document.getElementById('root');
+  let fallback = 0;
+  let settle = 0;
+  const finish = () => {
+    observer?.disconnect();
+    clearTimeout(fallback); clearTimeout(settle);
     removeBootSplash();
-  });
-  observer.observe(root, { childList: true, subtree: true });
+  };
+  const check = () => {
+    if (rootHasReadyView()) {
+      window.__UF_APP_READY__ = true;
+      if (!fallback) fallback = setTimeout(finish, 6000);
+    }
+    clearTimeout(settle);
+    // pequena folga para a página pintar o conteúdo antes de retirar o ecrã de arranque
+    if (firstPageReady()) settle = setTimeout(() => { if (firstPageReady()) finish(); }, 120);
+  };
+  let observer = null;
+  if (root) {
+    observer = new MutationObserver(check);
+    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  }
+  check();
 }
 
 function canonicalEntryPath(host, pathname) {

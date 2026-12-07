@@ -1,5 +1,8 @@
 /* Carregamento uniforme das secções */
 .ufPageLoader{display:grid;place-items:center;min-height:55vh;opacity:0;animation:ufPageLoaderIn .2s ease-out .15s forwards}
+.ufPageLoader.instant{opacity:1;animation:none}
+/* Barra sempre no mesmo sítio (centro do ecrã), venha de onde vier o carregamento */
+@media (max-width:760px){.content .ufPageLoader{position:fixed;inset:0;min-height:0;z-index:3;pointer-events:none}}
 .ufPageLoaderBar{position:relative;width:140px;height:4px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
 .ufPageLoaderBar:after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;border-radius:9px;background:#facc15;animation:ufPageLoaderBar 1.2s ease-in-out infinite}
 @keyframes ufPageLoaderBar{0%{transform:translateX(-100%)}100%{transform:translateX(225%)}}
