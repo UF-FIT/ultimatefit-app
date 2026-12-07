@@ -1,0 +1,44 @@
+/* Pagamentos · proposta C (ações rápidas) — vista do professor */
+.ufPayC{display:flex;flex-direction:column;gap:12px}
+.ufPayHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ufPayHead h1{margin:0;font-size:26px;font-weight:800;color:#fff}
+.ufPayHeadBtns{position:relative;display:flex;gap:8px}
+.ufPayC .ufPayRound{display:grid;place-items:center;width:42px;height:42px;min-height:0;padding:0;border-radius:50% !important;background:#141414;border:1px solid #262626;color:#fff;cursor:pointer}
+.ufPayMenuBackdrop{position:fixed;inset:0;z-index:40}
+.ufPayMenu{position:absolute;right:0;top:50px;z-index:41;min-width:240px;padding:6px;border-radius:18px;background:#161616;border:1px solid #2a2a2a;box-shadow:0 18px 40px rgba(0,0,0,.55);display:flex;flex-direction:column}
+.ufPayC .ufPayMenu button{all:unset;box-sizing:border-box;cursor:pointer;padding:12px 14px;border-radius:12px;font:600 14px Montserrat,sans-serif;color:#fff}
+.ufPayC .ufPayMenu button:first-child{color:#facc15}
+.ufPayC .ufPayMenu button:hover{background:#202020}
+.ufPaySeg{display:flex;gap:4px;padding:4px;border-radius:999px;background:#111}
+.ufPayC .ufPaySeg button{flex:1;height:38px;min-height:0;border:0 !important;border-radius:999px !important;background:transparent;color:#a1a1aa;font:600 13px Montserrat,sans-serif;cursor:pointer;box-shadow:none}
+.ufPayC .ufPaySeg button.on{background:#facc15;color:#0a0a0a;font-weight:700}
+.ufPaySearch{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:999px;background:#111;border:1px solid #232323;color:#8b8b93}
+.ufPayC .ufPaySearch input{flex:1;min-width:0;height:100%;border:0;background:transparent;color:#fff;font:500 15px Montserrat,sans-serif;outline:none;padding:0;box-shadow:none}
+.ufPayC .ufPaySearch button{all:unset;cursor:pointer;color:#8b8b93;display:grid}
+.ufPayMonthRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px}
+.ufPayMonth{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:#e4e4e7;text-transform:capitalize}
+.ufPayC .ufPayMonth button{display:grid;place-items:center;width:30px;height:30px;min-height:0;padding:0;border-radius:50% !important;background:#161616;border:0;color:#aaa;cursor:pointer;font-size:16px}
+.ufPayTotal{font-size:13px;font-weight:700;color:#facc15;white-space:nowrap}
+.ufPayOverdue{margin:-4px 2px 0;font-size:12px;color:#fca5a5}
+.ufPayList{display:flex;flex-direction:column;gap:8px}
+.ufPayRow{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:18px;background:#111}
+.ufPayRow.overdue{box-shadow:inset 3px 0 0 #ef4444}
+.ufPayC .ufPayMain{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.ufPayAv{position:relative;flex:none;width:40px;height:40px;border-radius:50%;background:#5c4d0e;color:#facc15;display:grid;place-items:center;font-size:12px;font-weight:700;overflow:hidden}
+.ufPayAv.split{background:linear-gradient(135deg,#5c4d0e 50%,#3a3a3a 50%)}
+.ufPayAv.split i{position:absolute;font-style:normal;font-size:11px;line-height:1}
+.ufPayAv.split i:first-child{left:22%;top:20%;color:#fde047}
+.ufPayAv.split i:last-child{right:22%;bottom:20%;color:#e4e4e7}
+.ufPayText{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ufPayText b{font-size:14.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ufPayText small{font-size:12px;color:#8b8b93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ufPayRow.overdue .ufPayText small{color:#fca5a5}
+.ufPayRow.paid .ufPayText small{color:#86efac}
+.ufPayMain strong{flex:none;font-size:15px;font-weight:800;color:#fff;margin-right:2px}
+.ufPayBtns{display:flex;gap:6px;flex:none}
+.ufPayC .ufPayIcon{display:grid;place-items:center;width:38px;height:38px;min-height:0;padding:0;border-radius:50% !important;background:#1a1a1a;border:1px solid #2a2a2a;color:#fff;cursor:pointer}
+.ufPayC .ufPayIcon.yes{background:#facc15;border-color:#facc15;color:#0a0a0a}
+.ufPayC .ufPayIcon.ghost{visibility:hidden}
+.ufPayC .ufPayBtns .invButton{height:34px;min-height:0;padding:0 12px;border-radius:999px !important;font-size:12px}
+.ufPayHint{margin:0;text-align:center;font-size:12px;color:#71717a}
+.ufPayEmpty{margin:8px 0;padding:24px 16px;border-radius:18px;background:#111;text-align:center;color:#8b8b93;font-size:14px}
