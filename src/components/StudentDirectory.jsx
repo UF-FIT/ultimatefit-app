@@ -26,6 +26,7 @@ import {
 } from '../lib/students';
 import { fetchChallenges } from '../lib/challenges';
 import { recordWorkoutCompletion } from '../lib/training';
+import { cancelWorkoutRun, fetchActiveWorkoutRun } from '../lib/studentWorkoutRuns';
 import { downloadAssessmentPdf } from '../lib/assessmentPdf';
 
 const trackingLabels = Object.fromEntries(trackingTypeOptions.map(item => [item.value, item.label]));
@@ -52,6 +53,54 @@ function StudentCreatedDialog({ message, onClose }) {
 }
 function Field({ label, className = '', children }) {
   return <label className={className}>{label}{children}</label>;
+}
+
+// Modo treinador: avisa antes de sair se o treino que o professor está a registar fica em aberto.
+function TrainerModeShell({ student, children }) {
+  const [guard, setGuard] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const bypass = useRef(false);
+  const first = String(student.name || 'o aluno').split(' ')[0];
+  async function leave(proceed) {
+    let run = null;
+    try { run = await fetchActiveWorkoutRun(student.id); } catch { run = null; }
+    if (run && run.ledBy) { setError(''); setGuard({ run, proceed }); } else proceed();
+  }
+  useEffect(() => {
+    const onClick = event => {
+      if (bypass.current) return;
+      const el = event.target.closest?.('.bottomNav button, .sidebar button, .sidebar a, .userTools button, .userTools a');
+      if (!el) return;
+      event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation?.();
+      leave(() => { bypass.current = true; el.click(); bypass.current = false; });
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [student.id]);
+  const exitToProfile = () => window.location.assign('/alunos?aluno=' + encodeURIComponent(student.id));
+  async function cancelAndLeave() {
+    if (!guard) return;
+    setBusy(true); setError('');
+    try { await cancelWorkoutRun(guard.run.id); const go = guard.proceed; setGuard(null); go(); }
+    catch (err) { setError(err.message || 'Não foi possível cancelar o treino.'); }
+    finally { setBusy(false); }
+  }
+  return <div className="ufTrainerMode">
+    <div className="ufTrainerModeBar"><button type="button" onClick={() => leave(exitToProfile)}><ArrowLeft size={17}/>Sair</button><span><Dumbbell size={15}/>Modo treinador</span></div>
+    {children}
+    {guard && <div className="ufExitGuard" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !busy) setGuard(null); }}>
+      <div className="ufExitGuardBox" role="alertdialog" aria-modal="true" aria-labelledby="ufExitGuardTitle">
+        <span className="ufExitGuardIcon"><AlertTriangle size={22}/></span>
+        <h2 id="ufExitGuardTitle">O treino fica em aberto</h2>
+        <p>Atenção: estás a sair e o treino de <b>{student.name}</b>{guard.run.sessionTitle ? ` (${guard.run.sessionTitle})` : ''} fica em aberto. Enquanto não o concluíres ou cancelares, {first} não consegue treinar na app.</p>
+        {error && <p className="ufExitGuardError">{error}</p>}
+        <button type="button" className="ufExitGuardPrimary" disabled={busy} onClick={() => setGuard(null)}>Continuar o treino</button>
+        <button type="button" className="ufExitGuardDanger" disabled={busy} onClick={cancelAndLeave}>{busy ? 'A cancelar…' : 'Cancelar o treino e sair'}</button>
+        <button type="button" className="ufExitGuardGhost" disabled={busy} onClick={() => { const go = guard.proceed; setGuard(null); go(); }}>Sair e deixar em aberto</button>
+      </div>
+    </div>}
+  </div>;
 }
 
 function StudentPhoto({ student, large = false }) {
@@ -392,10 +441,9 @@ function StudentProfile({ student, currentUser, trainers, assessments, onBack, o
   }
   function openWhatsApp(url) { if (url) window.open(url, '_blank', 'noopener,noreferrer'); }
 
-  if (trainerRun) return <div className="ufTrainerMode">
-    <div className="ufTrainerModeBar"><button type="button" onClick={()=>window.location.assign('/alunos?aluno='+encodeURIComponent(student.id))}><ArrowLeft size={17}/>Sair</button><span><Dumbbell size={15}/>Modo treinador</span></div>
+  if (trainerRun) return <TrainerModeShell student={student}>
     <StudentTrainingExperience trainerMode student={student} plans={data.plans||[]} completions={studentCompletions} onRefreshTraining={refreshTraining}/>
-  </div>;
+  </TrainerModeShell>;
 
   return <div className="studentProfilePage">
     <DetailBar title={student.name} backLabel="Voltar aos alunos" onBack={onBack}/>
