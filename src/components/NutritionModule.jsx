@@ -32,7 +32,6 @@ export default function NutritionModule({ context = {} }) {
   const [showUpload, setShowUpload] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showConsultationRequest, setShowConsultationRequest] = useState(false);
-  const [showInfo, setShowInfo] = useState(false);
   const [uploadFor, setUploadFor] = useState('');
   const [showAllPlans, setShowAllPlans] = useState(false);
   const [showAllMissing, setShowAllMissing] = useState(false);
@@ -136,7 +135,6 @@ export default function NutritionModule({ context = {} }) {
     {detailMode && !isStudent && <DetailBar title={`Nutrição · ${targetStudent?.name || 'Aluno'}`} backLabel="Voltar à nutrição" onBack={() => context.studentId ? window.history.back() : setSelectedStudentId('')}/>}
     <div className="ufNutHead">
       <h1>{detailMode && !isStudent ? (targetStudent?.name || 'Nutrição') : 'Nutrição'}</h1>
-      <button type="button" className="ufNutRound" aria-label="Como funciona" onClick={()=>setShowInfo(true)}><Info size={18}/></button>
       {canUpload&&<button type="button" className="ufNutRound yellow" aria-label={currentItem?'Substituir plano alimentar':'Adicionar plano alimentar'} onClick={()=>{setUploadFor(resolvedStudentId||'');setShowUpload(true);}}><Plus size={22}/></button>}
     </div>
     {banners}
@@ -198,13 +196,6 @@ export default function NutritionModule({ context = {} }) {
       </>}
     </>}
 
-    {showInfo&&<Modal title="Como funciona" eyebrow="NUTRIÇÃO" close={()=>setShowInfo(false)}>
-      <div className="ufNutInfo">
-        <p><b>Plano atual.</b> Guarda aqui o PDF mais recente do plano alimentar. Ao substituir, a versão anterior fica no histórico.</p>
-        <p><b>O que inclui.</b> Consulta do PDF atual, histórico de versões, data de atualização e acesso pelos profissionais que acompanham o aluno.</p>
-        <p><b>Nota.</b> Esta área centraliza a documentação nutricional. Não substitui avaliação, diagnóstico ou prescrição por nutricionista.</p>
-      </div>
-    </Modal>}
 
     {showHistory&&<Modal title="Histórico de planos" eyebrow="NUTRIÇÃO" close={()=>setShowHistory(false)} className="nutritionHistoryModal">
       <p className="nutritionHistoryIntro">{targetStudent?.name||(!resolvedStudentId?'Todos os alunos visíveis':'Planos alimentares')}</p>
