@@ -32,7 +32,7 @@ export function dashboardSummary(model,day){
  return {members,sessions,today:sessions.filter(s=>date(s)===day),week:sessions.filter(s=>date(s)>=week&&date(s)<addDays(week,7)).length,
  weekMinutes:sessions.filter(s=>date(s)>=week&&date(s)<addDays(week,7)).reduce((n,s)=>n+(Number(s.duration)||0),0),
  upcoming:sessions.filter(s=>date(s)>day&&date(s)<=addDays(day,7)),
- received:months[5].value,outstanding:model.payments.filter(p=>p.status==='pending'&&p.due_on?.slice(0,7)===day.slice(0,7)).reduce((n,p)=>n+p.amount_cents,0),months};
+ received:months[5].value,...(()=>{const rows=model.payments.filter(p=>p.status!=='cancelled'&&p.due_on?.slice(0,7)===day.slice(0,7));const paid=rows.filter(p=>p.status==='paid').length;return {monthPaid:paid,monthTotal:rows.length,paidPercent:rows.length?Math.round(paid/rows.length*100):null};})(),outstanding:model.payments.filter(p=>p.status==='pending'&&p.due_on?.slice(0,7)===day.slice(0,7)).reduce((n,p)=>n+p.amount_cents,0),months};
 }
 export function studentHighlights(students,assessments,model,day){
  const alerts=[],celebrations=[];
