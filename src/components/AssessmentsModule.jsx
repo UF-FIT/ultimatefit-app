@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import DetailBar from './DetailBar';
 import PageLoader from './PageLoader';
+import '../styles/assessments-summary.css';
 import {
   Activity, AlertTriangle, Archive, ArrowLeft, BarChart3, Camera, CheckCircle2,
   ClipboardList, Edit3, Eye, FileText, HeartPulse, Images, LockKeyhole, Plus,
@@ -217,13 +218,6 @@ function AssessmentForm({ student, assessment, assessments, onCancel, onSaved })
   </form>;
 }
 
-function MetricChart({ assessments }) {
-  const [metric,setMetric]=useState('weight');
-  const [,label,unit]=metricOptions.find(x=>x[0]===metric)||metricOptions[0];
-  const rows=assessments.filter(a=>a.status==='published').slice(-5).map(a=>({date:fmt(a.date),value:assessmentMetrics(a)[metric]}));
-  return <section className="card pad assessmentEvolution"><div className="assessmentSectionTitle"><BarChart3/><div><h2>Evolução · últimas 5 avaliações</h2><p>Seleciona a métrica que pretendes comparar.</p></div></div><div className="metricTabs">{metricOptions.map(([key,text])=><button key={key} className={metric===key?'active':''} onClick={()=>setMetric(key)}>{text}</button>)}</div>{rows.some(r=>r.value!=null)?<div className="assessmentChart"><ResponsiveContainer width="100%" height="100%"><LineChart data={rows}><CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false}/><XAxis dataKey="date" tick={{fill:'#777',fontSize:11}}/><YAxis tick={{fill:'#777',fontSize:11}}/><Tooltip formatter={value=>[`${value}${unit?` ${unit}`:''}`,label]} contentStyle={{background:'#111',border:'1px solid #333'}}/><Line dataKey="value" stroke="#facc15" strokeWidth={3} connectNulls dot={{r:4}}/></LineChart></ResponsiveContainer></div>:<Empty>Ainda não existem valores suficientes para esta métrica.</Empty>}</section>;
-}
-
 function AssessmentDetail({ assessment, student, previousAssessment, onBack, canManage, readOnlyReason = '', onEdit, onArchive, onDelete, onExport }) {
   const modules=assessment.modules||{}; const metrics=assessmentMetrics(assessment); const assessmentAge=ageAtAssessment(student?.birth,assessment.date); const fatClass=bodyFatCategory(metrics.fat,assessmentAge,student?.sex); const automaticRisk=modules.anamnesis?automaticRiskSummary(modules.anamnesis):null;
   return <div className="assessmentDetail"><DetailBar title="Avaliação física" backLabel="Voltar ao histórico" onBack={onBack}/>{readOnlyReason&&<div className="assessmentReadOnlyBanner"><LockKeyhole size={18}/><div><b>Avaliação em modo só de leitura</b><span>{readOnlyReason}</span></div></div>}<div className="assessmentDetailHero card"><div><span className="eyebrow">{student.name}</span><h1>Avaliação · {fmt(assessment.date)}</h1><div className="assessmentBadges"><Status status={assessment.status}/>{assessmentModuleLabels(assessment).map(label=><span key={label}>{label}</span>)}</div></div><div className="assessmentDetailActions">{assessment.status==='published'&&<button className="secondary" onClick={onExport}><FileText size={16}/>Exportar avaliação em PDF</button>}{canManage&&<><button className="secondary" onClick={onEdit}><Edit3 size={16}/>Editar</button>{assessment.status==='published'&&<button className="secondary" onClick={onArchive}><Archive size={16}/>Arquivar</button>}<button className="secondary destructiveButton" onClick={onDelete}><Trash2 size={16}/>Eliminar definitivamente</button></>}</div></div>
@@ -238,12 +232,51 @@ function AssessmentDetail({ assessment, student, previousAssessment, onBack, can
   </div>;
 }
 
+const numPt = value => value == null || Number.isNaN(Number(value)) ? '—' : Number(value).toLocaleString('pt-PT', { maximumFractionDigits: 1 });
+
+// Evolução (opção A): métricas numa linha que desliza + gráfico compacto.
+function EvolutionCard({ published }) {
+  const [metric,setMetric]=useState('weight');
+  const [,label,unit]=metricOptions.find(x=>x[0]===metric)||metricOptions[0];
+  const rows=published.slice(-5).map(a=>({date:fmt(a.date).slice(0,5),value:assessmentMetrics(a)[metric]==null?null:Number(assessmentMetrics(a)[metric])}));
+  const has=rows.filter(r=>r.value!=null).length>=2;
+  return <section className="ufAvCard">
+    <span className="ufAvKicker">EVOLUÇÃO</span>
+    <div className="ufAvChips" role="tablist">{metricOptions.map(([key,text])=><button key={key} type="button" role="tab" aria-selected={metric===key} className={metric===key?'on':''} onClick={()=>setMetric(key)}>{text}</button>)}</div>
+    {has?<div className="ufAvChart"><ResponsiveContainer width="100%" height="100%"><LineChart data={rows} margin={{top:8,right:8,left:-22,bottom:0}}><CartesianGrid stroke="rgba(255,255,255,.06)" vertical={false}/><XAxis dataKey="date" tick={{fill:'#777',fontSize:10}} axisLine={false} tickLine={false}/><YAxis tick={{fill:'#777',fontSize:10}} axisLine={false} tickLine={false} domain={['auto','auto']}/><Tooltip formatter={value=>[`${numPt(value)}${unit?` ${unit}`:''}`,label]} contentStyle={{background:'#111',border:'1px solid #333',borderRadius:10}}/><Line dataKey="value" stroke="#facc15" strokeWidth={2.5} connectNulls dot={{r:3.5,fill:'#facc15'}}/></LineChart></ResponsiveContainer></div>
+      :<p className="ufAvMuted">São precisas pelo menos 2 avaliações com {label.toLowerCase()} para ver a evolução.</p>}
+  </section>;
+}
+
 function StudentAssessmentHome({ student, assessments, canManage, readOnlyReason = '', isStudentView = false, onNew, onView, onEdit, onArchive, onDeleteAssessment, onBackToStudents }) {
-  const published=assessments.filter(a=>a.status==='published'); const latest=published.at(-1); const latestMetrics=assessmentMetrics(latest);
-  return <div className="assessmentStudentHome"><div className="assessmentStudentTop">{!isStudentView&&<DetailBar title={student.name} backLabel="Voltar aos alunos" onBack={onBackToStudents}/>}<div className="assessmentStudentIdentity"><StudentAvatar student={student}/><div><span className="eyebrow">AVALIAÇÃO FÍSICA</span><h1>{student.name}</h1><p>{assessments.length} avaliação(ões) acessível(eis)</p></div></div>{canManage&&<button className="primary" onClick={onNew}><Plus size={17}/>Nova avaliação</button>}</div>{readOnlyReason&&<div className="assessmentReadOnlyBanner assessmentReadOnlyBannerList"><LockKeyhole size={18}/><div><b>Aluno associado a outro professor</b><span>{readOnlyReason}</span></div></div>}
-    <div className="assessmentMetricCards"><div><small>Última avaliação</small><b>{latest?fmt(latest.date):'—'}</b></div><div><small>Peso</small><b>{latestMetrics.weight??'—'} {latestMetrics.weight!=null?'kg':''}</b></div><div><small>Massa gorda</small><b>{latestMetrics.fat??'—'} {latestMetrics.fat!=null?'%':''}</b></div><div><small>Massa muscular</small><b>{latestMetrics.muscle??'—'} {latestMetrics.muscle!=null?'kg':''}</b></div><div><small>Cintura</small><b>{latestMetrics.waist??'—'} {latestMetrics.waist!=null?'cm':''}</b></div></div>
-    <MetricChart assessments={assessments}/>
-    <section className="assessmentHistory"><div className="assessmentSectionTitle"><ClipboardList/><div><h2>Histórico</h2><p>As avaliações publicadas ficam disponíveis ao aluno; rascunhos são privados da equipa.</p></div></div>{assessments.length?<div className="assessmentHistoryList">{[...assessments].reverse().map(item=><article className="assessmentHistoryCard" key={item.id}><div className="assessmentHistoryDate"><b>{fmt(item.date)}</b><Status status={item.status}/></div><div className="assessmentBadges">{assessmentModuleLabels(item).map(label=><span key={label}>{label}</span>)}</div><div className="assessmentHistoryMetrics"><span>Peso <b>{item.weight??'—'}{item.weight!=null?' kg':''}</b></span><span>MG <b>{item.fat??'—'}{item.fat!=null?'%':''}</b></span><span>Cintura <b>{item.waist??'—'}{item.waist!=null?' cm':''}</b></span></div><div className="assessmentHistoryActions"><button className="secondary" onClick={()=>onView(item)}><Eye size={16}/>Ver</button>{canManage&&<><button className="secondary" onClick={()=>onEdit(item)}><Edit3 size={16}/>Editar</button><button className="iconDanger" title="Eliminar avaliação definitivamente" onClick={()=>onDeleteAssessment(item)}><Trash2 size={16}/></button></>}</div></article>)}</div>:<Empty>Ainda não existem avaliações para este aluno.</Empty>}</section>
+  const published=assessments.filter(a=>a.status==='published'); const latest=published.at(-1); const previous=published.length>1?published.at(-2):null;
+  const now=assessmentMetrics(latest), before=assessmentMetrics(previous);
+  const delta=(key,good)=>{ if(!previous||now[key]==null||before[key]==null) return null; const d=Number(now[key])-Number(before[key]); if(Math.abs(d)<0.05) return <span className="ufAvDelta">= igual</span>; const better=good==='down'?d<0:good==='up'?d>0:null; return <span className={`ufAvDelta ${better===true?'good':better===false?'bad':''}`}>{d<0?'↓':'↑'} {numPt(Math.abs(d))}</span>; };
+  const history=[...assessments].reverse().filter(item=>!isStudentView||item.status==='published');
+  return <div className="ufAvHome">
+    {!isStudentView&&<DetailBar title={student.name} backLabel="Voltar aos alunos" onBack={onBackToStudents}/>}
+    <div className="ufAvHead"><h1>{isStudentView?'Avaliações':student.name}</h1>{published.length>0&&<span>{published.length} avaliaç{published.length===1?'ão':'ões'}</span>}{canManage&&<button type="button" className="ufAvAdd" aria-label="Nova avaliação" onClick={onNew}><Plus size={22}/></button>}</div>
+    {readOnlyReason&&<div className="assessmentReadOnlyBanner assessmentReadOnlyBannerList"><LockKeyhole size={18}/><div><b>Aluno associado a outro professor</b><span>{readOnlyReason}</span></div></div>}
+
+    {!published.length&&!history.length ? <section className="ufAvEmpty"><span><Activity size={26}/></span><b>Ainda sem avaliação física</b><small>{isStudentView?'Quando fizeres a primeira avaliação com o teu PT, os resultados aparecem aqui.':'Toca em + para registar a primeira avaliação deste aluno.'}</small></section> : <>
+      {latest&&<section className="ufAvCard">
+        <span className="ufAvKicker">ÚLTIMA AVALIAÇÃO · {fmt(latest.date)}</span>
+        <div className="ufAvM3">
+          <div><small>Peso</small><b>{numPt(now.weight)}{now.weight!=null&&<em> kg</em>}</b>{delta('weight')}</div>
+          <div><small>Massa gorda</small><b>{numPt(now.fat)}{now.fat!=null&&<em>%</em>}</b>{delta('fat','down')}</div>
+          <div><small>Massa musc.</small><b>{numPt(now.muscle)}{now.muscle!=null&&<em> kg</em>}</b>{delta('muscle','up')}</div>
+        </div>
+        <button type="button" className="ufAvLink" onClick={()=>onView(latest)}>Ver todos os valores ›</button>
+      </section>}
+      {published.length>0&&<EvolutionCard published={published}/>}
+      <div className="ufAvSec"><b>Histórico</b>{!isStudentView&&<small>Rascunhos só são visíveis para a equipa.</small>}</div>
+      {history.length?<div className="ufAvList">{history.map(item=>{const m=assessmentMetrics(item);return <button type="button" key={item.id} className="ufAvRow" onClick={()=>onView(item)}>
+        <span className="ufAvRowDate">{fmt(item.date)}</span>
+        {item.status!=='published'&&<Status status={item.status}/>}
+        <small>{m.weight!=null?`${numPt(m.weight)} kg`:assessmentModuleLabels(item)[0]||''}</small>
+        <span className="ufAvChev">›</span>
+      </button>;})}</div>:<p className="ufAvMuted">Sem avaliações.</p>}
+    </>}
   </div>;
 }
 
