@@ -24,7 +24,7 @@ import {paymentRpc} from './lib/payments';
 import {readViewCache,writeViewCache} from './lib/viewCache';
 import {fetchRuntimeSettings,saveRuntimeSettings} from './lib/runtime';
 import {defaultTrainerPermissions,fetchTeamMembers,invokeTeamAction,trainerPermissionOptions,updateTrainerWhatsApp} from './lib/team';
-import {Activity,AlertTriangle,Bell,Apple,BarChart3,BookOpen,Building2,CalendarDays,CheckCircle2,ClipboardList,Dumbbell,FileText,Flag,Home,LogOut,Mail,ExternalLink,MessageSquare,Plus,Power,RefreshCw,Search,Settings,ShieldCheck,SlidersHorizontal,Target,Trash2,User,UserCog,Users,X} from 'lucide-react';
+import {Activity,AlertTriangle,Bell,Apple,BarChart3,BookOpen,Building2,ChevronRight,CalendarDays,CheckCircle2,ClipboardList,Dumbbell,FileText,Flag,Home,LogOut,Mail,ExternalLink,MessageSquare,Plus,Power,RefreshCw,Search,Settings,ShieldCheck,SlidersHorizontal,Target,Trash2,User,UserCog,Users,X} from 'lucide-react';
 import {LineChart,Line,XAxis,YAxis,Tooltip,ResponsiveContainer,CartesianGrid} from 'recharts';
 
 const PaymentsModule=lazy(()=>import('./components/PaymentsModule'));
@@ -258,6 +258,7 @@ function Trainers(){
  const [editing,setEditing]=useState(null);
  const [confirming,setConfirming]=useState(null);
  const [whatsappEditing,setWhatsappEditing]=useState(null);
+ const [viewing,setViewing]=useState(null);
  const [submitting,setSubmitting]=useState(false);
  const [newRole,setNewRole]=useState('trainer');
  const [permissions,setPermissions]=useState(defaultTrainerPermissions);
@@ -324,18 +325,24 @@ function Trainers(){
   <button className="primary ufBoAdd" onClick={()=>setOpen(true)}><Plus size={17}/>{isOwner?'Adicionar membro':'Adicionar professor'}</button>
   {notice&&<div className="successBanner"><CheckCircle2 size={18}/>{notice}</div>}
   {error&&<div className="errorBanner"><AlertTriangle size={18}/>{error}</div>}
-  {loading?<PageLoader/>:<div className="grid three section">{members.map(member=><Card className="pad teamCard" key={member.id}>
-   <div className="listRow"><div className="avatar">{member.thumbUrl||member.photoUrl?<img src={member.thumbUrl||member.photoUrl} alt={member.full_name}/>:member.full_name.split(' ').map(x=>x[0]).slice(0,2).join('')}</div><div className="grow"><h3>{member.full_name}</h3><small>{member.email}</small></div><Badge tone={member.role==='owner'||member.role==='admin'?'yellow':'gray'}>{roleName[member.role]}</Badge></div>
-   <div className="teamMeta"><Badge tone={statusTone(member)}>{statusFor(member)}</Badge><span>{member.trainerProfile?.professional_title||'Personal Trainer'}</span></div>
-   <div className={member.trainerProfile?.whatsapp_phone?'teamWhatsapp':'teamWhatsapp missing'}><MessageSquare size={15}/><span>{member.trainerProfile?.whatsapp_phone||'WhatsApp obrigatório em falta'}</span>{(member.id===currentUser.id||canManage(member))&&<button className="textButton" onClick={()=>setWhatsappEditing(member)}>Editar</button>}</div>
-   {member.trainerProfile?.social_url&&<a className="teamSocialLink" href={member.trainerProfile.social_url} target="_blank" rel="noreferrer"><ExternalLink size={15}/>{member.trainerProfile.social_url}</a>}
+  {loading?<PageLoader/>:<div className="ufTeamList">{members.map(member=><button type="button" className="ufTeamRow" key={member.id} onClick={()=>setViewing(member)}>
+   <span className="avatar">{member.thumbUrl||member.photoUrl?<img src={member.thumbUrl||member.photoUrl} alt=""/>:member.full_name.split(' ').map(x=>x[0]).slice(0,2).join('')}</span>
+   <span className="ufTeamText"><b>{member.full_name}</b><small>{roleName[member.role]}{statusFor(member)!=='Ativa'?` · ${statusFor(member)}`:''}{!member.trainerProfile?.whatsapp_phone?' · sem WhatsApp':''}</small></span>
+   <ChevronRight size={18} className="ufTeamChev"/>
+  </button>)}</div>}
+  {viewing&&(()=>{const member=members.find(m=>m.id===viewing.id)||viewing;const close=()=>setViewing(null);const then=fn=>()=>{close();fn()};return <Modal title={member.full_name} close={close}><div className="ufTeamSheet">
+   <div className="ufTeamSheetHead"><span className="avatar">{member.thumbUrl||member.photoUrl?<img src={member.thumbUrl||member.photoUrl} alt=""/>:member.full_name.split(' ').map(x=>x[0]).slice(0,2).join('')}</span><div><Badge tone={member.role==='owner'||member.role==='admin'?'yellow':'gray'}>{roleName[member.role]}</Badge> <Badge tone={statusTone(member)}>{statusFor(member)}</Badge><small>{member.trainerProfile?.professional_title||'Personal Trainer'}</small></div></div>
+   <div className="ufTeamInfo"><div><small>Email</small><b>{member.email}</b></div>
+    <div><small>WhatsApp</small><b className={member.trainerProfile?.whatsapp_phone?'':'missing'}>{member.trainerProfile?.whatsapp_phone||'Em falta'}</b>{(member.id===currentUser.id||canManage(member))&&<button className="textButton" onClick={then(()=>setWhatsappEditing(member))}>Editar</button>}</div>
+    {member.trainerProfile?.social_url&&<div><small>Instagram</small><a href={member.trainerProfile.social_url} target="_blank" rel="noreferrer">{member.trainerProfile.social_url.replace(/^https?:\/\/(www\.)?/,'')}<ExternalLink size={13}/></a></div>}
+   </div>
    {member.role==='owner'&&<div className="protectedNote"><ShieldCheck size={16}/>Conta principal protegida</div>}
-   {member.role==='trainer'&&canManage(member)&&<button className="secondary full" onClick={()=>openPermissions(member)}><SlidersHorizontal size={16}/>Gerir permissões · {member.permissions.length}/{trainerPermissionOptions.length}</button>}
+   {member.role==='trainer'&&canManage(member)&&<button className="secondary full" onClick={then(()=>openPermissions(member))}><SlidersHorizontal size={16}/>Permissões · {member.permissions.length}/{trainerPermissionOptions.length}</button>}
    {canManage(member)&&<div className="teamActions">
-    <button className="secondary" onClick={()=>setConfirming({action:member.is_active?'deactivate':'reactivate',member})}>{member.is_active?<><Power size={16}/>Desativar</>:<><RefreshCw size={16}/>Reativar</>}</button>
-    <button className="dangerButton" onClick={()=>setConfirming({action:'delete',member})}><Trash2 size={16}/>Eliminar acesso</button>
+    <button className="secondary" onClick={then(()=>setConfirming({action:member.is_active?'deactivate':'reactivate',member}))}>{member.is_active?<><Power size={16}/>Desativar</>:<><RefreshCw size={16}/>Reativar</>}</button>
+    <button className="dangerButton" onClick={then(()=>setConfirming({action:'delete',member}))}><Trash2 size={16}/>Eliminar acesso</button>
    </div>}
-  </Card>)}</div>}
+  </div></Modal>})()}
 
   {open&&<Modal title={isOwner?'Adicionar membro da equipa':'Adicionar professor'} close={()=>setOpen(false)}><form onSubmit={add} className="formGrid">
    <Input name="firstName" label="Nome" required/>

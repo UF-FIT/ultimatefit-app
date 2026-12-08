@@ -95,7 +95,7 @@ export default function StudioManagement({onNavigate}){
  const studioResult=view==='month'
   ?(summary?.pilatesReceived||0)+(summary?.otherIncomeReceived||0)-(summary?.expensesPaid||0)-(summary?.pendingExpenses||0)
   :(annual.studioResult||0);
- const profitSettings=payload?.profitSettings||{partner_a_name:'Rui Marques',partner_b_name:'Manuel Gonzalves',partner_a_percent:50};
+ const profitSettings=payload?.profitSettings||{partner_a_name:'Rui Marques',partner_b_name:'Manuel Gonzalez',partner_a_percent:50};
  const partnerAPercent=Number(profitSettings.partner_a_percent??50);
  const partnerBPercent=100-partnerAPercent;
  const monthlyWithdrawals=payload?.withdrawals||[];
@@ -464,7 +464,7 @@ function StudioReportsPanel({currentUser,view,month,year,payload,summary,history
 function YearView({payload,year,currentUser}){
  const rows=payload?.months||[];
  const totals=payload?.totals||{};
- const settings=payload?.profitSettings||{partner_a_name:'Rui Marques',partner_b_name:'Manuel Gonzalves',partner_a_percent:50};
+ const settings=payload?.profitSettings||{partner_a_name:'Rui Marques',partner_b_name:'Manuel Gonzalez',partner_a_percent:50};
  const personalLabel=currentUser.systemRole==='owner'?'Treino pessoal · total global':'Treino pessoal recebido por ti';
  const resultClass=Number(totals.studioResult||0)>0?'positive':Number(totals.studioResult||0)<0?'negative':'neutral';
  return <Card className="studioYearCard studioFullPanel">
@@ -515,7 +515,7 @@ export function MemberDialog({member,pendingCharge,month,onClose,onSave,onDelete
 }
 
 function ProfitSettingsDialog({settings,month,onClose,onSave}){
- const [form,setForm]=useState(()=>({partner_a_name:settings.partner_a_name||'Rui Marques',partner_b_name:settings.partner_b_name||'Manuel Gonzalves',partner_a_percent:String(settings.partner_a_percent??50)}));
+ const [form,setForm]=useState(()=>({partner_a_name:settings.partner_a_name||'Rui Marques',partner_b_name:settings.partner_b_name||'Manuel Gonzalez',partner_a_percent:String(settings.partner_a_percent??50)}));
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const submitLock=useRef(false);
  const update=(key,value)=>setForm(previous=>({...previous,[key]:value}));
