@@ -1,0 +1,38 @@
+/* Avaliações · opção A (resumo + gráfico) */
+.ufAvHome{display:flex;flex-direction:column;gap:10px;max-width:760px}
+.ufAvHead{display:flex;align-items:center;gap:10px}
+.ufAvHead h1{flex:1;min-width:0;margin:0;font:800 28px/1.1 Montserrat,sans-serif;color:#fff;text-transform:none;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ufAvHead>span{flex:none;font-size:12.5px;color:#8b8b93}
+.ufAvAdd{flex:none;width:44px;height:44px;min-height:0;padding:0;border-radius:50% !important;display:grid;place-items:center;background:#facc15 !important;border:0 !important;color:#0a0a0a !important;cursor:pointer}
+.ufAvCard{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:22px;background:#111}
+.ufAvKicker{font:800 10px Montserrat,sans-serif;letter-spacing:.12em;color:#facc15}
+.ufAvM3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ufAvM3>div{display:flex;flex-direction:column;gap:3px;padding:0 10px;border-left:1px solid #232323;min-width:0}
+.ufAvM3>div:first-child{border-left:0;padding-left:0}
+.ufAvM3 small{font-size:11px;color:#8b8b93;white-space:nowrap}
+.ufAvM3 b{font:800 21px/1.1 Montserrat,sans-serif;color:#fff;white-space:nowrap}
+.ufAvM3 b em{font-style:normal;font-size:13px;font-weight:700;color:#c4c4c8}
+.ufAvDelta{font-size:11.5px;font-weight:700;color:#a1a1aa}
+.ufAvDelta.good{color:#4ade80}
+.ufAvDelta.bad{color:#f87171}
+.ufAvLink{all:unset;cursor:pointer;align-self:flex-start;font:700 13px Montserrat,sans-serif;color:#facc15}
+.ufAvChips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+.ufAvChips::-webkit-scrollbar{display:none}
+.ufAvChips button{flex:none;height:34px;min-height:0;padding:0 14px;border-radius:999px !important;border:0 !important;background:#1a1a1a !important;color:#bbb !important;font:600 12.5px Montserrat,sans-serif;cursor:pointer;white-space:nowrap}
+.ufAvChips button.on{background:#facc15 !important;color:#0a0a0a !important;font-weight:800}
+.ufAvChart{height:170px}
+.ufAvMuted{margin:2px 0;font-size:12.5px;line-height:1.5;color:#8b8b93}
+.ufAvSec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:6px 2px 0}
+.ufAvSec b{font:700 15px Montserrat,sans-serif;color:#fff}
+.ufAvSec small{font-size:11.5px;color:#71717a;text-align:right}
+.ufAvList{display:flex;flex-direction:column;padding:2px 14px;border-radius:20px;background:#111}
+.ufAvRow{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;padding:13px 0;border-top:1px solid #1d1d1d}
+.ufAvRow:first-child{border-top:0}
+.ufAvRowDate{flex:1;font:600 14px Montserrat,sans-serif;color:#fff}
+.ufAvRow small{font-size:12.5px;color:#8b8b93}
+.ufAvRow .assessmentStatus{font-size:10px}
+.ufAvChev{color:#555;font-size:18px}
+.ufAvEmpty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:28px 18px;border-radius:22px;background:#111}
+.ufAvEmpty>span{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:rgba(250,204,21,.12);color:#facc15}
+.ufAvEmpty b{font:700 16px Montserrat,sans-serif;color:#fff}
+.ufAvEmpty small{max-width:300px;font-size:13px;line-height:1.5;color:#8b8b93}
