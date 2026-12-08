@@ -7,7 +7,6 @@ import {seedUsers} from '../data/seed';
 import {fetchStudents} from '../lib/students';
 import {fetchAssessments} from '../lib/assessments';
 import {attachAlternativeExercises,fetchExercises,fetchWorkoutPlans,fetchMuscleGroups,fetchWorkoutBlockTypes,fetchWorkoutCompletions} from '../lib/training';
-import {fetchNotices} from '../lib/community';
 import {fetchNutritionDocuments,fetchNutritionConsultationRequests} from '../lib/nutrition';
 import {installViewAsGuard,onViewAsChange,readStoredViewAs,setViewAs as storeViewAs} from '../lib/viewAs';
 import {supabase} from '../lib/supabase';
@@ -35,7 +34,6 @@ function buildInitial(){
   nutritionConsultationRequests:[],
   goals:[],
   messages:[],
-  notices:[],
  };
 }
 
@@ -66,8 +64,7 @@ export function AppProvider({children}){
  const [assessmentsError,setAssessmentsError]=useState('');
  const [trainingLoading,setTrainingLoading]=useState(true);
  const [trainingError,setTrainingError]=useState('');
- const [communityLoading,setCommunityLoading]=useState(true);
- const [communityError,setCommunityError]=useState('');
+ const communityLoading=false,communityError='';
  const [nutritionLoading,setNutritionLoading]=useState(true);
  const [nutritionError,setNutritionError]=useState('');
 
@@ -107,13 +104,8 @@ export function AppProvider({children}){
   catch(error){setTrainingError(error.message||'Não foi possível carregar os planos e a biblioteca de exercícios.');return {error,exercises:[],muscleGroups:[],blockTypes:[],plans:[],workoutCompletions:[]};}
   finally{setTrainingLoading(false)}
  }
- async function refreshCommunity(){
-  if(!profile){setData(d=>({...d,notices:[]}));setCommunityLoading(false);return {notices:[]}}
-  setCommunityLoading(true);setCommunityError('');
-  try{const notices=await fetchNotices();setData(d=>({...d,notices}));return {notices};}
-  catch(error){setCommunityError(error.message||'Não foi possível carregar os avisos.');return {notices:[]}}
-  finally{setCommunityLoading(false)}
- }
+ async function refreshCommunity(){return {};}
+
  async function refreshNutrition(){
   if(!profile){setData(d=>({...d,nutrition:[],nutritionConsultationRequests:[]}));setNutritionLoading(false);return {nutrition:[],requests:[]}}
   setNutritionLoading(true);setNutritionError('');
@@ -122,7 +114,7 @@ export function AppProvider({children}){
   finally{setNutritionLoading(false)}
  }
 
- useEffect(()=>{refreshStudents();refreshAssessments();refreshTraining();refreshCommunity();refreshNutrition()},[profile?.id]);
+ useEffect(()=>{refreshStudents();refreshAssessments();refreshTraining();refreshNutrition()},[profile?.id]);
 
  const realUser=profile?{
   id:profile.id,role:roleMap[profile.role]||'aluno',systemRole:profile.role,roleLabel:roleLabels[profile.role]||'Aluno',name:profile.full_name||profile.email,

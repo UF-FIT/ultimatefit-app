@@ -1,0 +1,23 @@
+/* Backoffice — opção C (mosaicos) */
+.ufBoHome{display:grid;gap:10px;margin-top:4px}
+.ufBoGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ufBoTile{appearance:none;border:1px solid var(--line,rgba(255,255,255,.08));background:#111113;color:#fff;border-radius:20px;padding:14px;min-height:132px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;text-align:left;font:inherit;cursor:default}
+.ufBoTile.tap{cursor:pointer}.ufBoTile.tap:active{transform:scale(.98)}
+.ufBoTile.warn{border-color:rgba(250,204,21,.45);background:linear-gradient(160deg,rgba(250,204,21,.1),#111113 60%)}
+.ufBoTile b{display:block;font-size:14px;font-weight:800;line-height:1.2}
+.ufBoTile small{display:block;font-size:11.5px;color:#8b8b93;margin-top:3px}
+.ufBoTile .toggle{align-self:flex-start;margin:0}
+.ufBoIc{width:34px;height:34px;border-radius:11px;background:#1b1b1d;display:grid;place-items:center;color:#facc15;flex:none}
+.ufBoLink{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:800;color:#facc15}
+.ufBoQr{display:flex;align-items:center;gap:12px;background:#111113;border:1px solid var(--line,rgba(255,255,255,.08));border-radius:20px;padding:12px 14px}
+.ufBoQrImg{width:56px;height:56px;border-radius:10px;background:#fff;padding:3px;flex:none;overflow:hidden}
+.ufBoQrImg img{width:100%;height:100%;display:block}
+.ufBoQrText{flex:1;min-width:0}.ufBoQrText b{display:block;font-size:14px}
+.ufBoQrText small{display:block;font-size:11.5px;color:#8b8b93;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ufBoFlash{display:inline-flex;align-items:center;gap:4px;color:#4ade80;font-weight:700}
+.ufBoRound{appearance:none;width:40px;height:40px;border-radius:50%;border:1px solid #2a2a2e;background:#18181b;color:#e4e4e7;display:grid;place-items:center;flex:none;cursor:pointer;padding:0}
+.ufBoRound.y{background:#facc15;border:0;color:#000}
+.ufBoRound .loader{width:16px;height:16px}
+.ufBoDetail .ufBoAdd{width:100%;justify-content:center;margin:0 0 12px}
+.ufBoDetail>.maintenanceSettings{margin-top:0}
+@media (min-width:900px){.ufBoGrid{grid-template-columns:repeat(4,1fr)}.ufBoHome{max-width:1100px}}

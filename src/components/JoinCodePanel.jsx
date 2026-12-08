@@ -35,7 +35,7 @@ async function downloadPoster(code, trainerName) {
 }
 
 // Cartaz do QR do estúdio: quem lê escolhe o professor.
-async function downloadStudioPoster() {
+export async function downloadStudioPoster() {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
   const W = 210, H = 297;

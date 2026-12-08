@@ -214,3 +214,4 @@ input[type="date"]{color-scheme:dark}input[type="date"]::-webkit-calendar-picker
 .assessmentReadOnlyBanner div{display:grid;gap:2px}.assessmentReadOnlyBanner b{color:#fff;font-size:12px}.assessmentReadOnlyBannerList{margin:0 0 18px}
 .assessmentStudentLock{display:flex!important;align-items:center;gap:5px;color:var(--y)!important;font-size:10px!important;font-weight:800;margin-top:7px!important}
 @media(max-width:800px){.assessmentReadOnlyBanner{font-size:10px}}
+
