@@ -37,7 +37,7 @@ async function loadProfitSettings(owner,month){
  const start=periodDate(month);
  const {data,error}=await supabase.from('studio_profit_settings').select('*').eq('owner_id',owner).lte('valid_from',start).order('valid_from',{ascending:false}).limit(1).maybeSingle();
  if(error)throw new Error(error.message||'Não foi possível carregar a divisão do resultado.');
- return data||{owner_id:owner,valid_from:start,partner_a_name:'Rui Marques',partner_b_name:'Manuel Gonzalves',partner_a_percent:50};
+ return data||{owner_id:owner,valid_from:start,partner_a_name:'Rui Marques',partner_b_name:'Manuel Gonzalez',partner_a_percent:50};
 }
 async function loadWithdrawals(owner,from,to){
  return readAll(()=>supabase.from('studio_owner_withdrawals').select('*').eq('owner_id',owner).gte('withdrawn_on',from).lt('withdrawn_on',to).order('withdrawn_on',{ascending:false}));
@@ -137,7 +137,7 @@ export async function loadStudioYearSummary(profileId,year){
  const personalByMonth=new Map(personalRows.map(row=>[String(row.month).slice(0,7),Number(row.amount_cents)||0]));
  const monthSettings=key=>{
   const matches=settings.filter(item=>String(item.valid_from).slice(0,7)<=key);
-  return matches.length?matches[matches.length-1]:settings.length?settings[0]:{partner_a_name:'Rui Marques',partner_b_name:'Manuel Gonzalves',partner_a_percent:50};
+  return matches.length?matches[matches.length-1]:settings.length?settings[0]:{partner_a_name:'Rui Marques',partner_b_name:'Manuel Gonzalez',partner_a_percent:50};
  };
  const months=Array.from({length:12},(_,index)=>{
   const key=String(year)+'-'+String(index+1).padStart(2,'0');
