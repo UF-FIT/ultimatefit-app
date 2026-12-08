@@ -1,0 +1,31 @@
+.ufMbButton{appearance:none;border:0;border-radius:999px;background:#facc15;color:#0a0a0a;font:800 13px Montserrat,sans-serif;padding:10px 16px;cursor:pointer;white-space:nowrap}
+.ufMbOverlay{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center}
+.ufMbSheet{width:min(480px,100%);background:#111113;border:1px solid #232326;border-radius:24px 24px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));color:#fff;animation:ufMbUp .2s ease}
+@keyframes ufMbUp{from{transform:translateY(30px);opacity:.5}to{transform:none;opacity:1}}
+@media(min-width:700px){.ufMbOverlay{align-items:center}.ufMbSheet{border-radius:24px}}
+.ufMbSheet header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.ufMbLogo{font:900 13px Montserrat,sans-serif;letter-spacing:.08em;background:#e30613;color:#fff;border-radius:8px;padding:5px 9px}
+.ufMbClose{appearance:none;width:36px;height:36px;border-radius:50%;border:1px solid #2a2a2e;background:#18181b;color:#ddd;display:grid;place-items:center;cursor:pointer;padding:0}
+.ufMbAmount{margin:6px 0 16px}.ufMbAmount small{display:block;color:#8b8b93;font-size:12.5px}.ufMbAmount strong{font-size:34px;font-weight:800}
+.ufMbSheet form{display:grid;gap:12px}
+.ufMbSheet label{display:grid;gap:6px;font-size:12.5px;color:#a1a1aa}
+.ufMbSheet input{font-size:18px !important;letter-spacing:.04em;padding:14px !important;border-radius:14px !important}
+.ufMbSheet .primary{width:100%;min-height:50px;border-radius:999px;justify-content:center}
+.ufMbHint{margin:0;font-size:12px;color:#8b8b93;text-align:center}
+.ufMbWarn{margin:0;color:#f59e0b;font-size:13px}.ufMbError{margin:0;color:#f87171;font-size:13px}
+.ufMbWait,.ufMbDone{display:grid;justify-items:center;text-align:center;gap:8px;padding:8px 0 4px}
+.ufMbWait svg{color:#facc15}.ufMbDone svg{color:#4ade80}
+.ufMbWait b,.ufMbDone b{font-size:17px}.ufMbWait p,.ufMbDone p{margin:0;color:#a1a1aa;font-size:13px;max-width:300px}
+.ufMbClock{font:800 28px Montserrat,sans-serif;margin-top:6px;font-variant-numeric:tabular-nums}
+.ufMbSpin{width:22px;height:22px;border-radius:50%;border:3px solid #2a2a2e;border-top-color:#facc15;animation:ufMbRot .9s linear infinite}
+@keyframes ufMbRot{to{transform:rotate(360deg)}}
+.ufMbDone .primary{margin-top:8px}
+.shAlert.hasPay{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.shAlert.hasPay .ufMbButton{padding:8px 16px}
+.ufMbKey{background:#0b0b0c;border-radius:14px;padding:10px 12px;display:grid;gap:8px}
+.ufMbKeyHead{display:flex;justify-content:space-between;align-items:center}
+.ufMbKeyHead small{display:block;font-size:12px;color:#8b8b93}.ufMbKeyHead b{font-size:13px;color:#a1a1aa}.ufMbKeyHead b.on{color:#4ade80}
+.ufMbKeyForm{display:grid;gap:8px}.ufMbKeyForm>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ufMbKeyForm input{font-family:ui-monospace,monospace !important;font-size:14px !important}
+.ufMbKey .danger{color:#f87171;justify-self:start}
+.ufMbKeyMsg{font-size:12px;color:#a1a1aa}

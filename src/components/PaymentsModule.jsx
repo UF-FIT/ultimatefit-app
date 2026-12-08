@@ -1,4 +1,5 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
+import {MbwayPayButton,useMbwayOwners} from './MbwayPay';
 import PageLoader,{useReady} from './PageLoader';
 import {createPortal} from 'react-dom';
 import {Check,Mail,MoreHorizontal,Search,X} from 'lucide-react';
@@ -234,7 +235,7 @@ function PaymentRequestDialog({item,students,onClose}){
  </PaymentDialog>;
 }
 
-function PaymentList({rows,duos,settlements,students,manager,filter,search,month,onEdit,onJoint,onRequest,invoiceEnabled=new Set(),invoices=new Map(),onInvoice=()=>{},compact=false}){
+function PaymentList({rows,duos,settlements,students,manager,filter,search,month,onEdit,onJoint,onRequest,invoiceEnabled=new Set(),invoices=new Map(),onInvoice=()=>{},compact=false,payButton=null}){
  const matchesFilter=state=>filter==='all'||state===filter||(filter==='open'&&(state==='pending'||state==='overdue'));
  const invoiceButton=row=>manager&&row.status==='paid'&&invoiceEnabled.has(row.student_id)?<button type="button" className={'invButton'+(invoices.has(row.id)?' sent':'')} onClick={()=>onInvoice(row)}>{invoices.has(row.id)?'Fatura enviada':'Fatura'}</button>:null;
  const names=new Map(students.map(s=>[s.id,s.name]));
@@ -323,7 +324,7 @@ function PaymentList({rows,duos,settlements,students,manager,filter,search,month
    <span className={'ufPaymentTrainingType '+(isDuo?'duo':'individual')}>{isDuo?'Treino em duo':'Treino individual'}</span>
    <div className="ufPaymentCardContent">
     <div className="ufPaymentRow"><div><h3>{manager?(names.get(row.student_id)||'Aluno'):paymentKinds[row.kind]}</h3><p>{manager&&paymentKinds[row.kind]+' · '}{monthLabel(row.period.slice(0,7))}</p>{row.description&&<p>{row.description}</p>}<small>{row.status==='paid'?'Pago em '+dateLabel(row.paid_on)+' · '+paymentMethods[row.method]:'Data limite: '+dateLabel(row.due_on)}</small>{row.receipt_reference&&<small>Recibo: {row.receipt_reference}</small>}</div><strong>{money(row.amount_cents)}</strong></div>
-    <div className="ufPaymentRow"><span className={'ufPaymentBadge '+item.state}>{stateLabels[item.state]}</span>{manager&&row.status!=='cancelled'&&!item.locked&&<div className="ufPaymentActionStack">{row.status==='pending'&&(row.kind==='monthly'||row.kind==='package')&&<button type="button" className="ufPaymentRequestButton" onClick={()=>onRequest(item)}>Enviar pedido de pagamento</button>}{invoiceButton(row)}<button onClick={()=>onEdit(row)}>{row.status==='paid'?'Editar':'Registar pagamento'}</button></div>}</div>
+    <div className="ufPaymentRow"><span className={'ufPaymentBadge '+item.state}>{stateLabels[item.state]}</span>{!manager&&payButton&&payButton(row)}{manager&&row.status!=='cancelled'&&!item.locked&&<div className="ufPaymentActionStack">{row.status==='pending'&&(row.kind==='monthly'||row.kind==='package')&&<button type="button" className="ufPaymentRequestButton" onClick={()=>onRequest(item)}>Enviar pedido de pagamento</button>}{invoiceButton(row)}<button onClick={()=>onEdit(row)}>{row.status==='paid'?'Editar':'Registar pagamento'}</button></div>}</div>
    </div>
   </article>;
  })}</div>;
@@ -336,6 +337,7 @@ export default function PaymentsModule(){
  const [month,setMonth]=useState(today().slice(0,7)),[filter,setFilter]=useState('all'),[search,setSearch]=useState(''),[dialog,setDialog]=useState(null),[busy,setBusy]=useState(false);
  const [tab,setTab]=useState('open'),[menuOpen,setMenuOpen]=useState(false),[searchOpen,setSearchOpen]=useState(false);
  const manager=access==='manage';
+ const mbOwners=useMbwayOwners();
  const [invoiceEnabled,setInvoiceEnabled]=useState(new Set()),[invoices,setInvoices]=useState(new Map()),[invoiceRevision,setInvoiceRevision]=useState(0);
  const students=useMemo(()=>data.students.filter(s=>manager?s.trainerIds?.includes(currentUser.id)&&!s.deletedAt:s.userId===currentUser.id).sort((a,b)=>a.name.localeCompare(b.name,'pt-PT')),[data.students,currentUser.id,manager]);
  async function reload(){
@@ -422,7 +424,7 @@ export default function PaymentsModule(){
    {manager&&<div className="ufPaymentActions"><button onClick={()=>setDialog({type:'billing'})}>Definir mensalidades</button><button onClick={()=>setDialog({type:'generate'})}>Gerar mensalidades do mês</button><button onClick={()=>setDialog({type:'duos'})}>Gerir duos de pagamento</button></div>}
    <div className="ufPaymentFilters" aria-label="Filtrar pagamentos">{Object.entries({all:'Todos',pending:'Pendentes',overdue:'Em atraso',paid:'Pagos',cancelled:'Anulados'}).map(([key,label])=><button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label}</button>)}</div>
    {manager&&<input className="ufPaymentSearch" type="search" placeholder="Pesquisar aluno" aria-label="Pesquisar aluno" value={search} onChange={e=>setSearch(e.target.value)}/>}
-   <PaymentList rows={rows} duos={records.duos} settlements={records.settlements} students={students} manager={manager} filter={filter} search={search} month={month} onEdit={(row,opts={})=>setDialog({type:'payment',row,markPaid:!!opts.markPaid})} onJoint={item=>setDialog({type:'joint',duo:item.duo,members:item.members,settlement:item.settlement})} onRequest={item=>setDialog({type:'request',item})} invoiceEnabled={invoiceEnabled} invoices={invoices} onInvoice={row=>setDialog({type:'invoice',row})}/>
+   <PaymentList rows={rows} duos={records.duos} settlements={records.settlements} students={students} manager={manager} filter={filter} search={search} month={month} onEdit={(row,opts={})=>setDialog({type:'payment',row,markPaid:!!opts.markPaid})} onJoint={item=>setDialog({type:'joint',duo:item.duo,members:item.members,settlement:item.settlement})} onRequest={item=>setDialog({type:'request',item})} invoiceEnabled={invoiceEnabled} invoices={invoices} onInvoice={row=>setDialog({type:'invoice',row})} payButton={!manager?row=><MbwayPayButton payment={{...row,label:paymentKinds[row.kind]+' · '+monthLabel(row.period.slice(0,7))}} phone={students.find(st=>st.id===row.student_id)?.phone} owners={mbOwners} onPaid={reload}/>:null}/>
    <div className="ufPaymentHistory"><h2>Recebimentos · últimos 6 meses</h2><div>{history.map(h=><figure key={h.key}><span>{money(h.value)}</span><i style={{height:Math.max(2,h.value/max*80)+'px'}}/><figcaption>{h.label}</figcaption></figure>)}</div></div>
   </>}
   {dialogs}

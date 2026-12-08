@@ -5,6 +5,8 @@ import {fetchChallenges,fetchChallengeLeaderboard,fetchChallengeRecords} from '.
 import {fetchPayments,paymentRpc} from '../lib/payments';
 import {readViewCache,writeViewCache} from '../lib/viewCache';
 import '../styles/student-home-strip.css';
+import {MbwayPayButton,useMbwayOwners} from './MbwayPay';
+import {getViewAs} from '../lib/viewAs';
 
 const num=(v,d=0)=>Number(v||0).toLocaleString('pt-PT',{minimumFractionDigits:d,maximumFractionDigits:d});
 const euro=c=>(Number(c||0)/100).toLocaleString('pt-PT',{style:'currency',currency:'EUR'}).replace(',00','');
@@ -61,7 +63,8 @@ async function loadPaymentStatus(){
  const {payments}=await fetchPayments();
  const today=todayLisbonDate();
  const overdue=(payments||[]).filter(p=>p.status==='pending'&&p.due_on&&p.due_on<today);
- return {overdue:overdue.length,overdueCents:overdue.reduce((t,p)=>t+Number(p.amount_cents||0),0)};
+ const first=[...overdue].sort((a,b)=>String(a.due_on).localeCompare(String(b.due_on)))[0]||null;
+ return {overdue:overdue.length,overdueCents:overdue.reduce((t,p)=>t+Number(p.amount_cents||0),0),first:first&&{id:first.id,owner_id:first.owner_id,status:first.status,amount_cents:first.amount_cents,kind:first.kind,period:first.period}};
 }
 
 // ---------- Avaliações ----------
@@ -162,6 +165,7 @@ export function StudentHome({student,plans=[],assessments=[],completions=[],onNa
  const [agenda,setAgenda]=useState(cached.agenda||null);
  const [challenge,setChallenge]=useState(cached.challenge||null);
  const [pay,setPay]=useState(cached.pay||null);
+ const mbOwners=useMbwayOwners();
  useEffect(()=>{
   let alive=true;
   Promise.all([loadAgenda(student.id).catch(()=>null),loadChallenge(student.id).catch(()=>null),loadPaymentStatus().catch(()=>null)]).then(([a,c,p])=>{
@@ -205,7 +209,7 @@ export function StudentHome({student,plans=[],assessments=[],completions=[],onNa
    </>}
   </section>
 
-  {pay?.overdue>0&&<button type="button" className="shAlert" onClick={()=>onNavigate?.('payments')}><b>{euro(pay.overdueCents)} em atraso</b><span>Ver pagamentos <ChevronRight size={15}/></span></button>}
+  {pay?.overdue>0&&(pay.first&&mbOwners.has(pay.first.owner_id)&&!getViewAs()?<div className="shAlert hasPay"><b>{euro(pay.overdueCents)} em atraso</b><MbwayPayButton payment={{...pay.first,label:pay.overdue>1?`Pagamento mais antigo · ${pay.overdue} em atraso`:'Pagamento em atraso'}} phone={student.phone} owners={mbOwners} onPaid={()=>loadPaymentStatus().then(setPay).catch(()=>{})}>Pagar</MbwayPayButton></div>:<button type="button" className="shAlert" onClick={()=>onNavigate?.('payments')}><b>{euro(pay.overdueCents)} em atraso</b><span>Ver pagamentos <ChevronRight size={15}/></span></button>)}
 
   <section className="shCardBlock">
    <div className="shHead"><h2>Próximo treino</h2>{plan&&<button type="button" onClick={()=>onNavigate?.('plans')}>Plano completo</button>}</div>

@@ -5,6 +5,7 @@ import AppLoadingScreen from './components/AppLoadingScreen';
 import PageLoader from './components/PageLoader';
 import BackofficeHome from './components/BackofficeHome';
 import DetailBar from './components/DetailBar';
+import {MbwayKeyField} from './components/MbwayPay';
 import JoinScreen,{JoinPendingScreen,StudioJoinScreen,isStudioJoinPath,joinCodeFromPath} from './components/JoinScreen';
 import {AuthProvider,useAuth} from './contexts/AuthContext';
 import LoginScreen from './components/LoginScreen';
@@ -336,6 +337,7 @@ function Trainers(){
     <div><small>WhatsApp</small><b className={member.trainerProfile?.whatsapp_phone?'':'missing'}>{member.trainerProfile?.whatsapp_phone||'Em falta'}</b>{(member.id===currentUser.id||canManage(member))&&<button className="textButton" onClick={then(()=>setWhatsappEditing(member))}>Editar</button>}</div>
     {member.trainerProfile?.social_url&&<div><small>Instagram</small><a href={member.trainerProfile.social_url} target="_blank" rel="noreferrer">{member.trainerProfile.social_url.replace(/^https?:\/\/(www\.)?/,'')}<ExternalLink size={13}/></a></div>}
    </div>
+   {['owner','admin'].includes(currentUser.systemRole||currentUser.role)&&<MbwayKeyField profileId={member.id}/>}
    {member.role==='owner'&&<div className="protectedNote"><ShieldCheck size={16}/>Conta principal protegida</div>}
    {member.role==='trainer'&&canManage(member)&&<button className="secondary full" onClick={then(()=>openPermissions(member))}><SlidersHorizontal size={16}/>Permissões · {member.permissions.length}/{trainerPermissionOptions.length}</button>}
    {canManage(member)&&<div className="teamActions">
