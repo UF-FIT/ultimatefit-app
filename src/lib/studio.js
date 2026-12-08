@@ -137,7 +137,7 @@ export async function loadStudioYearSummary(profileId,year){
  const personalByMonth=new Map(personalRows.map(row=>[String(row.month).slice(0,7),Number(row.amount_cents)||0]));
  const monthSettings=key=>{
   const matches=settings.filter(item=>String(item.valid_from).slice(0,7)<=key);
-  return matches.length?matches[matches.length-1]:{partner_a_name:'Sócio 1',partner_b_name:'Sócio 2',partner_a_percent:50};
+  return matches.length?matches[matches.length-1]:settings.length?settings[0]:{partner_a_name:'Rui Marques',partner_b_name:'Manuel Gonzalves',partner_a_percent:50};
  };
  const months=Array.from({length:12},(_,index)=>{
   const key=String(year)+'-'+String(index+1).padStart(2,'0');
