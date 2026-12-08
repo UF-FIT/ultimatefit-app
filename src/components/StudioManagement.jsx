@@ -1,10 +1,11 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import PageLoader,{useReady} from './PageLoader';
-import {AlertCircle,Check,ChevronLeft,ChevronRight,Edit3,MessageCircle,Pause,Play,Plus,Repeat,Users,Wallet,X} from 'lucide-react';
+import {AlertCircle,Check,ChevronLeft,ChevronRight,Edit3,MessageCircle,MoreHorizontal,Pause,Play,Plus,Repeat,Users,Wallet,X} from 'lucide-react';
 import {useApp} from '../contexts/AppContext';
 import {cents,money,today} from '../lib/payments';
 import {loadStudioMonth,loadStudioHistory,loadStudioYearSummary,saveStudioMember,saveStudioFinancialRecord,saveStudioRecurringItem,saveStudioProfitSettings,saveStudioWithdrawal,setStudioChargePaid,setStudioFinancialRecordPaid,setStudioRecurringActive} from '../lib/studio';
 import '../styles/studio-management.css';
+import '../styles/finance-tabs.css';
 
 const incomeCategories=[['trainer_rent','Mensalidade de professor'],['other_income','Outro rendimento']];
 const expenseCategories=[['rent','Renda'],['electricity','Eletricidade'],['water','Água'],['advertising','Publicidade e redes sociais'],['salary','Ordenado de professor'],['internet','Internet e telefone'],['cleaning','Limpeza'],['insurance','Seguro'],['accounting','Contabilidade'],['maintenance','Manutenção e equipamento'],['fees','Comissões bancárias'],['software','Software e serviços'],['other_expense','Outra despesa']];
@@ -28,7 +29,11 @@ export default function StudioManagement({onNavigate}){
  const [month,setMonth]=useState(localMonth());
  const [year,setYear]=useState(new Date().getFullYear());
  const [view,setView]=useState('month');
- const [tab,setTab]=useState('ledger');
+ const [tab,setTab]=useState('month');
+ const [moveFilter,setMoveFilter]=useState('all');
+ const [menuOpen,setMenuOpen]=useState(false);
+ const menuRef=useRef(null);
+ useEffect(()=>{if(!menuOpen)return undefined;const close=event=>{if(!menuRef.current?.contains(event.target))setMenuOpen(false);};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close);},[menuOpen]);
  const [trendRange,setTrendRange]=useState(6);
  const [payload,setPayload]=useState(null);
  const [loading,setLoading]=useState(true);
@@ -115,82 +120,109 @@ export default function StudioManagement({onNavigate}){
   ?records.filter(row=>row.direction==='expense'&&row.status==='pending').length
   :(annual.pendingExpensesCount||0);
  const selectedMonthLabel=monthLabel(month);
- const tabLabels=[['ledger','Encontro de contas'],['overview','Resumo'],['movements','Movimentos'],['partners','Sócios'],['reports','Relatórios']];
+ const tabLabels=[['month','Mês'],['movements','Movimentos'],['reports','Relatórios']];
+ function openTab(next,filter){setTab(next);if(next!=='reports'&&view!=='month')setView('month');if(filter)setMoveFilter(filter);}
 
  if(!ready) return <PageLoader/>;
- return <main className="studioManagement">
-  <header className="studioHeading studioExecutiveHeading">
-   <div><small>ULTIMATE FIT / FINANCE</small><h1>{tabLabels.find(item=>item[0]===tab)?.[1]||'Visão Geral'}</h1><p>Controlo financeiro do estúdio, separado do treino pessoal.</p></div>
-   {view==='month'&&<div className="studioHeadingActions">
-    <button type="button" onClick={()=>onNavigate?.('pilates')}>Pilates →</button>
-    <button className="primary" type="button" onClick={()=>setDialog({type:'finance'})}><Plus size={16}/> Despesa / receita</button>
-    <button type="button" onClick={()=>setDialog({type:'withdrawal'})}><Plus size={16}/> Levantamento</button>
-   </div>}
-  </header>
-  <nav className="studioTabs" role="tablist" aria-label="Secções da Gestão do Estúdio">
-   {tabLabels.map(([key,label])=><button key={key} type="button" role="tab" aria-selected={tab===key} className={tab===key?'active':''} onClick={()=>setTab(key)}>{label}</button>)}
-  </nav>
-  <div className="studioToolbar">
-   <div className="studioViewSwitch" role="group" aria-label="Período de análise">
-    <button type="button" className={view==='month'?'active':''} onClick={()=>setView('month')}>Mês</button>
-    <button type="button" className={view==='year'?'active':''} onClick={()=>setView('year')}>Ano</button>
+ return <main className="studioManagement ufFin">
+  <header className="ufFinHead">
+   <h1>Finanças</h1>
+   <div className="ufFinMenu" ref={menuRef}>
+    <button type="button" className="ufFinRound" aria-label="Mais opções" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}><MoreHorizontal size={20}/></button>
+    {menuOpen&&<div className="ufFinPop" role="menu">
+     <button type="button" role="menuitem" onClick={()=>{setMenuOpen(false);setDialog({type:'withdrawal'});}}><Wallet size={16}/>Registar levantamento</button>
+     <button type="button" role="menuitem" onClick={()=>{setMenuOpen(false);setDialog({type:'profitSettings'});}}><Users size={16}/>Divisão entre sócios</button>
+     <button type="button" role="menuitem" onClick={()=>{setMenuOpen(false);onNavigate?.('pilates');}}><Repeat size={16}/>Abrir Pilates</button>
+    </div>}
    </div>
-   {view==='month'?<div className="studioPeriod"><button type="button" aria-label="Mês anterior" onClick={()=>shiftMonth(-1)}><ChevronLeft size={18}/></button><input aria-label="Mês" type="month" value={month} onChange={event=>setMonth(event.target.value)}/><button type="button" aria-label="Mês seguinte" onClick={()=>shiftMonth(1)}><ChevronRight size={18}/></button></div>:<label className="studioYearSelect">Ano<select value={year} onChange={event=>setYear(Number(event.target.value))}>{yearList().map(value=><option key={value} value={value}>{value}</option>)}</select></label>}
-   <span className="studioPeriodLabel">{view==='month'?selectedMonthLabel:String(year)}</span>
-  </div>
+   <button type="button" className="ufFinRound yellow" aria-label="Nova despesa ou receita" onClick={()=>setDialog({type:'finance'})}><Plus size={22}/></button>
+  </header>
+  <nav className="ufFinTabs" role="tablist" aria-label="Secções das finanças">
+   {tabLabels.map(([key,label])=><button key={key} type="button" role="tab" aria-selected={tab===key} className={tab===key?'on':''} onClick={()=>openTab(key)}>{label}</button>)}
+  </nav>
+  {tab==='reports'&&<div className="ufFinSeg" role="group" aria-label="Período"><button type="button" className={view==='month'?'on':''} onClick={()=>setView('month')}>Mês</button><button type="button" className={view==='year'?'on':''} onClick={()=>setView('year')}>Ano</button></div>}
+  {view==='month'||tab!=='reports'
+   ?<div className="ufFinMonth"><button type="button" aria-label="Mês anterior" onClick={()=>shiftMonth(-1)}><ChevronLeft size={18}/></button><label><span>{selectedMonthLabel}</span><input aria-label="Escolher mês" type="month" value={month} onChange={event=>event.target.value&&setMonth(event.target.value)}/></label><button type="button" aria-label="Mês seguinte" onClick={()=>shiftMonth(1)}><ChevronRight size={18}/></button></div>
+   :<div className="ufFinMonth"><button type="button" aria-label="Ano anterior" onClick={()=>setYear(y=>y-1)}><ChevronLeft size={18}/></button><label><span>{year}</span></label><button type="button" aria-label="Ano seguinte" onClick={()=>setYear(y=>y+1)}><ChevronRight size={18}/></button></div>}
   {notice&&<Notice>{notice}</Notice>}
   {error&&<Notice type="error">{error} <button type="button" onClick={()=>setRevision(n=>n+1)}>Tentar novamente</button></Notice>}
   {!ready?null:<>
-   {tab==='overview'&&<StudioOverview
-    view={view} month={month} year={year} currentUser={currentUser} isOwner={isOwner}
-    personalTotal={personalForDisplay} personalLabel={personalLabel} personalDetailLabel={personalDetailLabel}
-    personalReceived={personalReceived} withdrawalDetail={withdrawalDetail} currentPartner={currentPartner}
-    summary={summary} studioResult={studioResult} partnerSettings={profitSettings}
-    partnerAShare={partnerAShare} partnerBShare={partnerBShare}
-    partnerAWithdrawn={partnerAWithdrawn} partnerBWithdrawn={partnerBWithdrawn}
-    ownStudioShare={ownStudioShare} ownStudioWithdrawal={ownStudioWithdrawal}
+   {tab==='month'&&<StudioMonthPanel
+    summary={summary} result={studioResult} charges={charges} records={records} settings={profitSettings}
+    partnerAPercent={partnerAPercent} partnerBPercent={partnerBPercent} partnerAShare={partnerAShare} partnerBShare={partnerBShare}
+    partnerAWithdrawn={partnerAWithdrawn} partnerBWithdrawn={partnerBWithdrawn} withdrawals={monthlyWithdrawals}
+    personalTotal={personalForDisplay} personalLabel={personalLabel} personalReceived={personalReceived} withdrawalDetail={withdrawalDetail}
     pendingIncomeCount={pendingIncomeCount} pendingExpenseCount={pendingExpenseCount}
-    records={records} charges={charges} members={members} history={history}
-    trendRange={trendRange} setTrendRange={setTrendRange}
-    onOpenTab={setTab}
+    onOpen={filter=>openTab('movements',filter)} onEditWithdrawal={withdrawal=>setDialog({type:'withdrawal',withdrawal})}
    />}
-   {tab==='ledger'&&view==='month'&&<StudioLedgerPanel
-    month={month} summary={summary} result={studioResult} charges={charges} records={records}
-    settings={profitSettings} partnerAShare={partnerAShare} partnerBShare={partnerBShare}
+   {tab==='movements'&&<StudioMovementsList
+    filter={moveFilter} setFilter={setMoveFilter} charges={charges} records={records} recurringItems={recurringItems} settings={profitSettings} busyId={busyId}
     onOpenPilates={()=>onNavigate?.('pilates')} onEditRecord={record=>setDialog({type:'finance',record})}
-   />}
-   {tab==='movements'&&view==='month'&&<StudioMovementsPanel
-    month={month} records={records} recurringItems={recurringItems} profitSettings={profitSettings} busyId={busyId}
-    onEditRecord={record=>setDialog({type:'finance',record})}
-    onAddRecord={()=>setDialog({type:'finance'})}
-    onAddRecurring={()=>setDialog({type:'finance',recurring:true})}
-    onEditRecurring={template=>setDialog({type:'finance',template})}
+    onAddRecurring={()=>setDialog({type:'finance',recurring:true})} onEditRecurring={template=>setDialog({type:'finance',template})}
     onSetPaid={setRecordPaid} onToggleRecurring={toggleRecurring}
-   />}
-   {tab==='partners'&&view==='month'&&<StudioPartnersPanel
-    month={month} summary={summary} result={studioResult} settings={profitSettings}
-    partnerAPercent={partnerAPercent} partnerBPercent={partnerBPercent}
-    partnerAShare={partnerAShare} partnerBShare={partnerBShare}
-    partnerAWithdrawn={partnerAWithdrawn} partnerBWithdrawn={partnerBWithdrawn}
-    monthlyWithdrawals={monthlyWithdrawals} onEditSettings={()=>setDialog({type:'profitSettings'})}
-    onAddWithdrawal={()=>setDialog({type:'withdrawal'})}
-    onEditWithdrawal={withdrawal=>setDialog({type:'withdrawal',withdrawal})}
    />}
    {tab==='reports'&&<StudioReportsPanel
     currentUser={currentUser} view={view} month={month} year={year} payload={payload} summary={summary}
     history={history} trendRange={trendRange} setTrendRange={setTrendRange} records={records}
    />}
-   {view==='year'&&tab!=='overview'&&tab!=='reports'&&<Card className="studioPeriodRequired">
-    <h2>Consulta mensal necessária</h2>
-    <p>O encontro de contas, os movimentos e os sócios são apresentados por mês. A visão anual continua disponível em Visão Geral e Relatórios.</p>
-    <button type="button" onClick={()=>setView('month')}>Abrir o mês selecionado</button>
-   </Card>}
   </>}
   {dialog?.type==='member'&&<MemberDialog member={dialog.member} month={month} onClose={()=>setDialog(null)} onSave={async values=>{await saveStudioMember(profileId,values);saved(dialog.member?'Inscrição atualizada.':'Aluno de Pilates adicionado.');}}/>}
   {dialog?.type==='finance'&&<FinanceDialog month={month} profitSettings={profitSettings} record={dialog.record} template={dialog.template} recurring={dialog.recurring} onClose={()=>setDialog(null)} onSave={async values=>{if(values.isRecurring)await saveStudioRecurringItem(profileId,values);else await saveStudioFinancialRecord(profileId,values);saved(values.isRecurring?(dialog.template?'Regra mensal atualizada.':'Registo mensal criado.'):(dialog.record?'Movimento atualizado.':'Movimento adicionado.'));}}/>}
   {dialog?.type==='profitSettings'&&<ProfitSettingsDialog settings={profitSettings} month={month} onClose={()=>setDialog(null)} onSave={async values=>{await saveStudioProfitSettings(profileId,values);saved('Divisão do resultado atualizada.');}}/>}
   {dialog?.type==='withdrawal'&&<WithdrawalDialog settings={profitSettings} month={month} withdrawal={dialog.withdrawal} onClose={()=>setDialog(null)} onSave={async values=>{await saveStudioWithdrawal(profileId,values);saved(dialog.withdrawal?'Levantamento atualizado.':'Levantamento registado.');}}/>}
  </main>;
+}
+
+// Separador Mês (opção B): resultado, divisão pelos sócios, entradas/saídas/pendentes e rendimento pessoal.
+function StudioMonthPanel({summary,result,charges,records,settings,partnerAPercent,partnerBPercent,partnerAShare,partnerBShare,partnerAWithdrawn,partnerBWithdrawn,withdrawals,personalTotal,personalLabel,personalReceived,withdrawalDetail,pendingIncomeCount,pendingExpenseCount,onOpen,onEditWithdrawal}){
+ const live=charges.filter(row=>row.status!=='cancelled');
+ const paidCharges=live.filter(row=>row.status==='paid');
+ const activeRecords=records.filter(row=>row.status!=='cancelled');
+ const incomeTotal=(summary?.pilatesReceived||0)+(summary?.otherIncomeReceived||0);
+ const expenseTotal=(summary?.expensesPaid||0)+(summary?.pendingExpenses||0);
+ const pendingIncome=sumCents(live.filter(row=>row.status==='pending'))+sumCents(activeRecords.filter(row=>row.direction==='income'&&row.status==='pending'));
+ const topExpense=activeRecords.filter(row=>row.direction==='expense').sort((a,b)=>Number(b.amount_cents)-Number(a.amount_cents))[0];
+ const tone=value=>value<0?'neg':value>0?'pos':'';
+ return <>
+  <section className={'ufFinResult '+tone(result)}>
+   <small>Resultado do estúdio</small>
+   <strong>{money(result)}</strong>
+   <div className="ufFinSplit">{[[settings.partner_a_name,partnerAPercent,partnerAShare,partnerAWithdrawn],[settings.partner_b_name,partnerBPercent,partnerBShare,partnerBWithdrawn]].map(([name,pct,share,taken])=><div key={name}><small>{name} · {pct}%</small><b className={tone(share)}>{money(share)}</b>{taken?<em>Levantado {money(taken)}</em>:null}</div>)}</div>
+  </section>
+  <div className="ufFinList">
+   <button type="button" className="ufFinRow" onClick={()=>onOpen('income')}><i className="in">+</i><span><b>Entradas</b><small>Mensalidades Pilates · {paidCharges.length} de {live.length} pagas</small></span><strong>{money(incomeTotal)}</strong><ChevronRight size={18}/></button>
+   <button type="button" className="ufFinRow" onClick={()=>onOpen('expense')}><i className="out">−</i><span><b>Saídas</b><small>{topExpense?topExpense.description:'Sem despesas neste mês'}</small></span><strong>{money(expenseTotal)}</strong><ChevronRight size={18}/></button>
+   <button type="button" className="ufFinRow" onClick={()=>onOpen('pending')}><i className="wa">!</i><span><b>Pendentes</b><small>{pendingIncomeCount} por receber · {pendingExpenseCount} por pagar</small></span><strong className="wa">{money(pendingIncome)}</strong><ChevronRight size={18}/></button>
+  </div>
+  <section className="ufFinPersonal"><small>{personalLabel}</small><strong>{money(personalTotal)}</strong>{withdrawalDetail?<em>Treino pessoal {money(personalReceived)} · levantamentos {money(withdrawalDetail)}</em>:null}</section>
+  {withdrawals.length>0&&<><div className="ufFinSec"><b>Levantamentos do mês</b></div><div className="ufFinList">{withdrawals.map(row=><button type="button" key={row.id} className="ufFinRow" onClick={()=>onEditWithdrawal(row)}><i className="wa"><Wallet size={15}/></i><span><b>{row.partner_key==='partner_a'?settings.partner_a_name:settings.partner_b_name}</b><small>{new Date(row.withdrawn_on+'T12:00:00').toLocaleDateString('pt-PT')}{row.description?' · '+row.description:''}</small></span><strong>{money(row.amount_cents)}</strong><ChevronRight size={18}/></button>)}</div></>}
+ </>;
+}
+
+// Separador Movimentos: lista única do mês com filtro e os registos mensais automáticos.
+function StudioMovementsList({filter,setFilter,charges,records,recurringItems,settings,busyId,onOpenPilates,onEditRecord,onAddRecurring,onEditRecurring,onSetPaid,onToggleRecurring}){
+ const live=charges.filter(row=>row.status!=='cancelled');
+ const paidCharges=live.filter(row=>row.status==='paid');
+ const pilatesPending=sumCents(live.filter(row=>row.status==='pending'));
+ const pilatesRow={id:'pilates',pilates:true,direction:'income',description:'Mensalidades de Pilates',amount_cents:sumCents(paidCharges),status:pilatesPending?'pending':'paid'};
+ const all=[...(live.length?[pilatesRow]:[]),...records.filter(row=>row.status!=='cancelled')];
+ const rows=all.filter(row=>filter==='all'||(filter==='income'&&row.direction==='income')||(filter==='expense'&&row.direction==='expense')||(filter==='pending'&&row.status==='pending'));
+ const chips=[['all','Todos'],['income','Entradas'],['expense','Saídas'],['pending','Pendentes']];
+ return <>
+  <div className="ufFinChips">{chips.map(([key,label])=><button key={key} type="button" className={filter===key?'on':''} onClick={()=>setFilter(key)}>{label}</button>)}</div>
+  {rows.length?<div className="ufFinList">{rows.map(row=>{
+   const pending=row.status==='pending';
+   const meta=row.pilates?`${paidCharges.length} de ${live.length} pagas${pilatesPending?' · faltam '+money(pilatesPending):''}`:`${categoryName(row.category)} · ${new Date(row.due_on+'T12:00:00').toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit'})} · ${pending?(row.direction==='income'?'por receber':'por pagar'):(row.direction==='income'?'recebido':'pago')}${row.direction==='expense'&&!row.pilates?' · '+expensePayerLabel(row,settings):''}`;
+   return <div key={row.id} className="ufFinRow">
+    <button type="button" className="ufFinRowMain" onClick={()=>row.pilates?onOpenPilates():onEditRecord(row)}><i className={row.direction==='income'?'in':'out'}>{row.direction==='income'?'+':'−'}</i><span><b>{row.description}</b><small>{meta}</small></span><strong className={pending?'wa':''}>{row.direction==='expense'?'−':'+'}{money(row.amount_cents)}</strong></button>
+    {!row.pilates&&pending&&<button type="button" className="ufFinPay" disabled={busyId===row.id} aria-label={'Marcar como pago: '+row.description} onClick={()=>onSetPaid(row,true)}><Check size={17}/></button>}
+   </div>;})}</div>:<p className="ufFinEmpty">Sem movimentos para este filtro.</p>}
+  <div className="ufFinSec"><b>Registos mensais automáticos</b><button type="button" onClick={onAddRecurring}><Plus size={15}/>Criar</button></div>
+  {recurringItems.length?<div className="ufFinList">{recurringItems.map(item=><div key={item.id} className="ufFinRow">
+   <button type="button" className="ufFinRowMain" onClick={()=>onEditRecurring(item)}><i className={item.direction==='income'?'in':'out'}><Repeat size={14}/></i><span><b>{item.description}</b><small>{categoryName(item.category)} · {money(item.amount_cents)}/mês{item.active?'':' · pausado'}</small></span></button>
+   <button type="button" className="ufFinPay ghost" disabled={busyId===item.id} aria-label={item.active?'Pausar':'Reativar'} onClick={()=>onToggleRecurring(item)}>{item.active?<Pause size={16}/>:<Play size={16}/>}</button>
+  </div>)}</div>:<p className="ufFinEmpty">Ainda não há receitas ou despesas mensais automáticas.</p>}
+ </>;
 }
 
 function StudioLedgerPanel({month,summary,result,charges,records,settings,partnerAShare,partnerBShare,onOpenPilates,onEditRecord}){
