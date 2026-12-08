@@ -214,3 +214,11 @@ input[type="date"]{color-scheme:dark}input[type="date"]::-webkit-calendar-picker
 .assessmentReadOnlyBanner div{display:grid;gap:2px}.assessmentReadOnlyBanner b{color:#fff;font-size:12px}.assessmentReadOnlyBannerList{margin:0 0 18px}
 .assessmentStudentLock{display:flex!important;align-items:center;gap:5px;color:var(--y)!important;font-size:10px!important;font-weight:800;margin-top:7px!important}
 @media(max-width:800px){.assessmentReadOnlyBanner{font-size:10px}}
+
+/* Backoffice: visualização de alunos (só em Definições) */
+.ufScopeCard{margin-bottom:14px}
+.ufScopeHead{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.ufScopeHead small{display:block;font:800 10px Montserrat,sans-serif;letter-spacing:.12em;color:#facc15}
+.ufScopeHead h2{margin:4px 0 6px}
+.ufScopeHead p{margin:0;font-size:13px;line-height:1.45;color:#a1a1aa}
+.ufScopeHead .toggle{flex:none}

@@ -18,7 +18,6 @@ import ParqOnboarding from './components/ParqOnboarding';
 import TrainingPlansModule from './components/TrainingPlansModule';
 import ExerciseLibraryModule from './components/ExerciseLibraryModule';
 import NutritionModule from './components/NutritionModule';
-import {NoticeManager,StudentNoticeBoard,StudentNoticePopup} from './components/NoticeCenter';
 import {whatsappUrl} from './lib/students';
 import {paymentRpc} from './lib/payments';
 import {readViewCache,writeViewCache} from './lib/viewCache';
@@ -30,6 +29,7 @@ import {LineChart,Line,XAxis,YAxis,Tooltip,ResponsiveContainer,CartesianGrid} fr
 const PaymentsModule=lazy(()=>import('./components/PaymentsModule'));
 const AgendaModule=lazy(()=>import('./components/AgendaModule'));
 const StudioManagement=lazy(()=>import('./components/StudioManagement'));
+const EmailCommunicationsModule=lazy(()=>import('./components/EmailCommunicationsModule'));
 import {StudentHome} from './components/StudentHomeStrip';
 import TrainingActivityCalendar from './components/TrainingActivityCalendar';
 const PilatesModule=lazy(()=>import('./components/PilatesModule'));
@@ -140,7 +140,7 @@ function routeFromPath(pathname,role){
  if(assessmentStudentMatch) return {page:'assessments',context:{studentId:decodeURIComponent(assessmentStudentMatch[1])}};
  const backofficeMatch=rawPath.match(/^\/backoffice\/(definicoes|professores|avisos)/i);
  if(backofficeMatch){
-  const tabBySlug={definicoes:'settings',professores:'trainers',avisos:'notices'};
+  const tabBySlug={definicoes:'settings',professores:'trainers',comunicacoes:'emails'};
   return {page:'settings',context:{tab:tabBySlug[backofficeMatch[1].toLowerCase()]||'settings'}};
  }
  if(path.startsWith('/estudio/leads')) return {page:'leads',context:{}};
@@ -167,7 +167,7 @@ function pathForPage(key,role,context={}){
  if(key==='assessments'&&context?.studentId&&context?.assessmentId) return `/avaliacoes/aluno/${encodeURIComponent(context.studentId)}/avaliacao/${encodeURIComponent(context.assessmentId)}`;
  if(key==='assessments'&&context?.studentId) return `/avaliacoes/aluno/${encodeURIComponent(context.studentId)}`;
  if(key==='settings'&&context?.tab){
-  const slugByTab={settings:'definicoes',trainers:'professores',notices:'avisos'};
+  const slugByTab={settings:'definicoes',trainers:'professores',emails:'comunicacoes'};
   return `/backoffice/${slugByTab[context.tab]||'definicoes'}`;
  }
  const item=pagePaths[key]||pagePaths.dashboard;
@@ -211,7 +211,6 @@ function Shell(){
   <main className="main">{currentUser.viewAs&&<ViewAsBanner name={currentUser.name} onExit={stopViewAs}/>}<header className="topbar"><div className="mobileLogo"><Logo/></div><div className="userTools"><UserMenu user={currentUser} onNavigate={navigate} onSignOut={signOut}/></div></header>
   <div className="content"><PageRouter page={page} context={pageContext} onNavigate={navigate}/></div>
   <footer className="appCopyrightFooter">© {new Date().getFullYear()} Ultimate Fit. Todos os direitos reservados.</footer>
-  {currentUser.role==='aluno'&&<StudentNoticePopup/>}
   <nav className="bottomNav">{nav.slice(0,5).map(([key,label,Icon])=><button key={key} className={(page===key||(page==='assessments'&&key==='students'))?'active':''} onClick={()=>navigate(key)}><Icon size={20}/><small>{label}</small></button>)}</nav>
   </main>
  </div>
@@ -244,7 +243,6 @@ function Dashboard({onNavigate}){
  return <Suspense fallback={<PageFallback/>}><TeacherDashboard onNavigate={onNavigate}/></Suspense>;
 }
 function StudentDashboard({student,onNavigate}){const {data}=useApp();if(!student)return <StudentSelfHome student={student} onNavigate={onNavigate}/>;return <StudentHome student={student} plans={data.plans||[]} assessments={data.assessments.filter(a=>a.studentId===student.id)} completions={(data.workoutCompletions||[]).filter(item=>item.studentId===student.id)} onNavigate={onNavigate}>
- <StudentNoticeBoard/>
  <section className="shBlock"><div className="shHead"><h2>Consistência</h2></div><TrainingActivityCalendar compact completions={(data.workoutCompletions||[]).filter(item=>item.studentId===student.id)}/></section>
 </StudentHome>;}
 
@@ -371,7 +369,6 @@ function Nutrition({context={}}){const {data,currentUser}=useApp();const ownStud
 function Goals(){const {data,currentUser}=useApp();const student=data.students.find(s=>s.userId===currentUser.id);const items=currentUser.role==='aluno'?data.goals.filter(g=>g.studentId===student?.id):data.goals;return <><Heading title="Objetivos" sub="Metas mensuráveis e acompanhamento do progresso."/><div className="grid three section">{items.map(g=><Card className="pad" key={g.id}><Target className="yellow"/><h2>{g.title}</h2><p>Meta: <b>{g.target}</b></p><div className="progress"><span style={{width:`${g.progress}%`}}/></div><small>{g.progress}% concluído · até {g.deadline}</small></Card>)}</div></>}
 
 function Exercises(){const {data}=useApp();const [q,setQ]=useState('');const [group,setGroup]=useState('Todos');const groups=['Todos',...new Set(data.exercises.map(e=>e.group))];const list=data.exercises.filter(e=>(group==='Todos'||e.group===group)&&e.name.toLowerCase().includes(q.toLowerCase()));return <><Heading title="Biblioteca de exercícios" sub={`${data.exercises.length} exercícios iniciais, preparados para GIFs/vídeos próprios.`}/><div className="filters"><div className="search"><Search size={18}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Pesquisar exercício..."/></div><select value={group} onChange={e=>setGroup(e.target.value)}>{groups.map(g=><option key={g}>{g}</option>)}</select></div><div className="grid three">{list.map(e=><Card className="exerciseCard" key={e.id}><div className="exerciseMedia">GIF / VÍDEO</div><div className="pad"><Badge tone="yellow">{e.group}</Badge><h3>{e.name}</h3><small>{e.equipment} · {e.type} · {e.level}</small><p>{e.description}</p></div></Card>)}</div></>}
-function Messages(){const {data,currentUser}=useApp();const student=data.students.find(s=>s.userId===currentUser.id);const items=currentUser.role==='aluno'?data.messages.filter(m=>m.studentId===student?.id):data.messages;return <><Heading title="Avisos" sub="Comunicação assíncrona entre professor e aluno."/><div className="section">{items.map(m=><Card className="pad message" key={m.id}><MessageSquare className="yellow"/><div><h3>{m.title}</h3><p>{m.body}</p><small>{m.date}</small></div></Card>)}</div></>}
 function Reports(){const {data}=useApp();return <><Heading title="Relatórios PDF" sub="Geração automática a partir das avaliações físicas."/><Card className="pad section"><h2>Relatório de avaliação</h2><p>Seleciona um aluno e duas avaliações para criar um documento com dados, diferenças, gráficos, observações e identidade ULTIMATE FIT.</p><div className="formGrid"><Select label="Aluno" options={data.students.map(s=>s.name)}/><Select label="Avaliação inicial" options={data.assessments.map(a=>a.date)}/><Select label="Avaliação atual" options={data.assessments.map(a=>a.date)}/><button className="primary full"><FileText size={17}/>Gerar relatório demonstrativo</button></div></Card></>}
 function SettingsPage({context={},onNavigate}){
  const [section,setSection]=useState(context?.tab||'settings');
@@ -382,15 +379,16 @@ function SettingsPage({context={},onNavigate}){
  useEffect(()=>{let live=true;fetchRuntimeSettings().then(value=>live&&setRuntime(value)).catch(err=>live&&setRuntimeError(err.message)).finally(()=>live&&setRuntimeLoading(false));return()=>{live=false}},[]);
  async function persistRuntime(){setRuntimeSaving(true);setRuntimeMessage('');setRuntimeError('');try{const saved=await saveRuntimeSettings(runtime);setRuntime(saved);setRuntimeMessage(saved.maintenanceMode?'Modo manutenção ativado. Alunos e professores verão o ecrã de manutenção.':'Modo manutenção desativado. A app voltou ao funcionamento normal.')}catch(err){setRuntimeError(err.message||'Não foi possível guardar a definição.')}finally{setRuntimeSaving(false)}}
  return <div className="backofficePage"><Heading title="Backoffice" sub="Gestão administrativa e definições globais da aplicação."/>
-  <div className="backofficeTabs"><button className={section==='settings'?'active':''} onClick={()=>changeSection('settings')}><Settings size={16}/>Definições</button><button className={section==='trainers'?'active':''} onClick={()=>changeSection('trainers')}><UserCog size={16}/>Professores</button><button className={section==='notices'?'active':''} onClick={()=>changeSection('notices')}><MessageSquare size={16}/>Avisos</button></div>
-  {section==='trainers'?<div className="backofficeEmbedded"><Trainers/></div>:section==='notices'?<div className="backofficeEmbedded"><NoticeManager/></div>:<div className="grid two section">
+  <div className="backofficeTabs"><button className={section==='settings'?'active':''} onClick={()=>changeSection('settings')}><Settings size={16}/>Definições</button><button className={section==='trainers'?'active':''} onClick={()=>changeSection('trainers')}><UserCog size={16}/>Professores</button><button className={section==='emails'?'active':''} onClick={()=>changeSection('emails')}><Mail size={16}/>Comunicações</button></div>
+  {section==='trainers'?<div className="backofficeEmbedded"><Trainers/></div>:section==='emails'?<div className="backofficeEmbedded"><Suspense fallback={<PageFallback/>}><EmailCommunicationsModule/></Suspense></div>:<><StudentScopeCard/><div className="grid two section">
    <Card className="pad maintenanceSettings"><div className="maintenanceSettingsHead"><div><h2>Modo manutenção</h2><p>Usa esta opção durante atualizações ou intervenções técnicas. A administração mantém acesso para concluir a manutenção.</p></div><button disabled={runtimeLoading} className={runtime.maintenanceMode?'toggle on':'toggle'} onClick={()=>setRuntime(v=>({...v,maintenanceMode:!v.maintenanceMode}))}><span/></button></div><label>Mensagem apresentada na app<textarea rows="4" value={runtime.maintenanceMessage||''} onChange={e=>setRuntime(v=>({...v,maintenanceMessage:e.target.value}))} placeholder="Ex.: Estamos a atualizar a ULTIMATE FIT APP. Voltamos às 22h."/></label>{runtimeError&&<div className="errorBanner">{runtimeError}</div>}{runtimeMessage&&<div className="successBanner"><CheckCircle2 size={17}/>{runtimeMessage}</div>}<button className="primary" disabled={runtimeLoading||runtimeSaving} onClick={persistRuntime}>{runtimeSaving?'A guardar…':'Guardar modo manutenção'}</button></Card>
    <StudioJoinCard/>
    <Card className="pad"><h2>Perfis da aplicação</h2><p><b>Administrador:</b> gestão global da aplicação.</p><p><b>Professor:</b> gestão dos alunos atribuídos e das áreas autorizadas.</p><p><b>Aluno:</b> acesso apenas aos próprios dados, planos, avaliações e comunicações.</p></Card>
    <Card className="pad"><h2>Convites</h2><p>Fluxo: criação do utilizador → email para definir palavra-passe → entrada segura na ULTIMATE FIT APP.</p></Card>
-  </div>}
+  </div></>}
  </div>
 }
+function StudentScopeCard(){const {currentUser,staffStudentScope,setStaffStudentScope,allStudentsCount,assignedStudentsCount}=useApp();if(currentUser.role!=='admin')return null;const all=staffStudentScope==='all';return <Card className="pad ufScopeCard"><div className="ufScopeHead"><div><small>VISUALIZAÇÃO DE ALUNOS</small><h2>Ver todos os alunos do estúdio</h2><p>{all?`Ativo · as áreas de gestão mostram todos os ${allStudentsCount} alunos do estúdio.`:`Desativado · as áreas de gestão mostram apenas os ${assignedStudentsCount} alunos atribuídos a ti.`}</p></div><button type="button" aria-pressed={all} aria-label="Ver todos os alunos do estúdio" className={all?'toggle on':'toggle'} onClick={()=>setStaffStudentScope(all?'assigned':'all')}><span/></button></div></Card>;}
 function Profile({onNavigate}){const {currentUser,data,refreshStudents}=useApp();if(currentUser.role==='aluno'){const student=data.students.find(item=>item.userId===currentUser.id);return <StudentSelfHome student={student} assessments={data.assessments.filter(item=>item.studentId===student?.id)} onNavigate={onNavigate} onRefresh={refreshStudents}/>;}return <ProfessionalProfile/>;}
 
 function Modal({title,close,children}){return <div className="overlay"><div className="modal"><div className="title"><h2>{title}</h2><button className="iconButton" onClick={close}><X/></button></div>{children}</div></div>}

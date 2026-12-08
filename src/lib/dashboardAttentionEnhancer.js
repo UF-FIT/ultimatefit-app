@@ -144,7 +144,6 @@ async function run(){
   const key=`${path}:${profile.id}`;if(key===lastKey&&document.querySelector(path.startsWith('/avaliacoes/pendentes')?'#uf-assessment-pending-root':path.startsWith('/backoffice')?'#uf-backoffice-scope-root':'#uf-dashboard-attention-root')){revealDashboard();return;}lastKey=key;
   if(isDashboardPath(path))await renderDashboard(profile);
   else if(path.startsWith('/avaliacoes/pendentes'))await renderPending(profile);
-  else if(path.startsWith('/backoffice'))await renderBackoffice(profile);
  }catch(error){console.warn('Dashboard attention enhancer:',error);revealDashboard();}finally{running=false;}
 }
 export function startDashboardAttentionEnhancer(){
