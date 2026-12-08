@@ -1,10 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import DetailBar from './DetailBar';
 import PageLoader from './PageLoader';
 import {
   Activity, Archive, BookOpen, CheckCircle2, Dumbbell, Edit3, Eye, Footprints,
   HeartPulse, Layers3, Move, PersonStanding, Plus, RefreshCw, Save, Search,
-  Settings2, Sparkles, Upload, Video, X
+  Settings2, Sparkles, Upload, Video, X, ChevronRight, MoreHorizontal, Play
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import ExerciseMedia, { hasExerciseMedia } from './ExerciseMedia';
@@ -23,6 +23,7 @@ import {
   saveAutomaticStretchingCatalog,
 } from '../lib/automaticStretchingSettings';
 import '../styles/exercise-library-v2.css';
+import '../styles/exercise-library-groups.css';
 
 const categories = ['Força','Hipertrofia','Funcional','Cross Training','Mobilidade','Alongamento','Cardio','Pliometria','Estabilidade','Condicionamento','Prevenção'];
 const difficulties = ['Iniciante','Intermédio','Avançado'];
@@ -218,33 +219,14 @@ function SeriesTypeManager({ types, onBack }) {
   </div>;
 }
 
-function StandardExerciseCard({ exercise, canManage, onPreview, onEdit, onToggle }) {
-  return <article className="card exerciseCard realExerciseCard">
-    <div className="exerciseMedia"><ExerciseMedia exercise={exercise} compact/></div>
-    <div className="pad">
-      <div className="exerciseCardBadges">
-        <span className="badge yellow">{displayGroupName(exercise.group)}</span>
-        {exercise.category&&<span className="badge gray">{exercise.category}</span>}
-        {hasExerciseMedia(exercise)&&<span className="badge green">Media</span>}
-        {!exercise.active&&<span className="badge gray">Arquivado</span>}
-      </div>
-      <h3>{exercise.name}</h3>
-      <small>{exercise.equipment||'Sem equipamento definido'}{exercise.difficulty?` · ${exercise.difficulty}`:''}</small>
-      <p>{exercise.description||'Exercício disponível para prescrição nos planos de treino.'}</p>
-      <div className="exerciseCardActions">
-        {hasExerciseMedia(exercise)&&<button className="secondary" onClick={()=>onPreview(exercise)}><Eye size={15}/>Ver</button>}
-        {canManage&&<><button className="secondary" onClick={()=>onEdit(exercise)}><Edit3 size={15}/>Editar</button><button className="secondary" onClick={()=>onToggle(exercise)}>{exercise.active?<Archive size={15}/>:<RefreshCw size={15}/>} {exercise.active?'Arquivar':'Reativar'}</button></>}
-      </div>
-    </div>
-  </article>;
-}
-
 export default function ExerciseLibraryModule(){
   const {data,currentUser,refreshTraining,trainingLoading,trainingError}=useApp();
   const [canManage,setCanManage]=useState(currentUser.role==='admin');
   const [section,setSection]=useState('exercises');
   const [q,setQ]=useState('');
-  const [group,setGroup]=useState('all');
+  const [group,setGroup]=useState('');
+  const [menuOpen,setMenuOpen]=useState(false);
+  const menuRef=useRef(null);
   const [status,setStatus]=useState('active');
   const [editing,setEditing]=useState(null);
   const [editingAuto,setEditingAuto]=useState(null);
@@ -284,7 +266,7 @@ export default function ExerciseLibraryModule(){
     const query=q.trim().toLowerCase();
     if(status==='active'&&!exercise.active)return false;
     if(status==='inactive'&&exercise.active)return false;
-    if(group!=='all'){
+    if(group&&group!=='all'){
       const isMergedSelection=canonicalMobility&&group===canonicalMobility.id;
       if(isMergedSelection){
         if(!mergeGroupIds.has(exercise.groupId)&&!isStretchingMobilityGroupName(exercise.group))return false;
@@ -301,6 +283,13 @@ export default function ExerciseLibraryModule(){
     return !query||`${stretch.title} ${stretch.subtitle} ${stretch.description}`.toLowerCase().includes(query);
   }),[autoCatalog,q]);
 
+  useEffect(()=>{
+    if(!menuOpen)return undefined;
+    const close=event=>{if(!menuRef.current?.contains(event.target))setMenuOpen(false);};
+    document.addEventListener('pointerdown',close);
+    return()=>document.removeEventListener('pointerdown',close);
+  },[menuOpen]);
+
   if(view==='groups')return <MuscleGroupManager groups={data.muscleGroups||[]} exercises={data.exercises} onBack={()=>setView('library')}/>;
   if(view==='series')return <SeriesTypeManager types={data.blockTypes||[]} onBack={()=>setView('library')}/>;
   if(editing)return <ExerciseForm initial={editing} groups={data.muscleGroups||[]} onCancel={()=>setEditing(null)} onSaved={()=>{setEditing(null);setNotice('Exercício guardado.')}}/>;
@@ -312,48 +301,70 @@ export default function ExerciseLibraryModule(){
   }
 
   function chooseSection(next){
-    setSection(next);setQ('');setGroup('all');setStatus('active');setPreview(null);
+    setSection(next);setQ('');setGroup('');setStatus('active');setPreview(null);setMenuOpen(false);
   }
 
-  const selectedGroup=group==='all'?null:visualGroups.find(item=>item.id===group);
+  const selectedGroup=!group||group==='all'?null:visualGroups.find(item=>item.id===group);
   const preferredNewGroup=selectedGroup?groups.find(item=>item.id===selectedGroup.id):null;
 
-  return <div className="exerciseLibraryPage">
-    <div className="heading libraryHeading">
-      <div><h1>Biblioteca</h1><p>Biblioteca de exercícios e recuperação automática num único local.</p></div>
-      {canManage&&<div className="libraryHeadingActions"><button className="secondary" onClick={()=>setView('groups')}><Settings2 size={16}/>Grupos musculares</button><button className="secondary" onClick={()=>setView('series')}><Layers3 size={16}/>Séries especiais</button>{section!=='automatic'&&<button className="primary" onClick={()=>setEditing(emptyExercise(groups,preferredNewGroup))}><Plus size={17}/>Novo exercício</button>}</div>}
+  const activeTotal=baseExercises.filter(ex=>ex.active).length;
+  const searching=q.trim().length>0;
+  const showGroups=section==='exercises'&&!group&&!searching;
+  const groupTitle=group==='all'?'Todos os exercícios':selectedGroup?displayGroupName(selectedGroup.name):'';
+  const banners=<>{(trainingError||error)&&<div className="errorBanner">{trainingError||error}</div>}{notice&&<div className="successBanner"><CheckCircle2 size={17}/>{notice}</div>}</>;
+  const row=exercise=><button type="button" key={exercise.id} className="ufLibRow" onClick={()=>setPreview(exercise)}>
+    <span className="ufLibThumb"><ExerciseMedia exercise={exercise} compact/>{hasExerciseMedia(exercise)&&<i aria-hidden="true"><Play size={9}/></i>}</span>
+    <span className="ufLibText"><b>{exercise.name}</b><small>{[searching||group==='all'?displayGroupName(exercise.group):null,exercise.equipment,exercise.difficulty].filter(Boolean).join(' · ')||'Sem equipamento definido'}</small></span>
+    {!exercise.active&&<em className="ufLibArch">Arquivado</em>}
+    <ChevronRight size={18} className="ufLibChev"/>
+  </button>;
+  const exerciseList=trainingLoading?<PageLoader/>:list.length?<>
+    <div className="ufLibList">{list.slice(0,visibleCount).map(row)}</div>
+    {visibleCount<list.length&&<button type="button" className="ufLibMore" onClick={()=>setVisibleCount(v=>v+PAGE_SIZE)}>Mostrar mais · {list.length-visibleCount} restantes</button>}
+  </>:<p className="ufLibEmpty">Não existem exercícios para esta pesquisa.</p>;
+
+  return <div className="exerciseLibraryPage ufLib">
+    {section==='automatic'
+      ?<DetailBar title="Alongamentos automáticos" backLabel="Voltar à biblioteca" onBack={()=>chooseSection('exercises')}/>
+      :group&&<DetailBar title={groupTitle} backLabel="Voltar aos grupos" onBack={()=>{setGroup('');setQ('');setStatus('active');}}/>}
+    <div className="ufLibHead">
+      <h1>{section==='automatic'?'Alongamentos automáticos':group?groupTitle:'Biblioteca'}</h1>
+      {section==='exercises'&&!group&&<div className="ufLibMenu" ref={menuRef}>
+        <button type="button" className="ufLibRound" aria-label="Mais opções" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}><MoreHorizontal size={20}/></button>
+        {menuOpen&&<div className="ufLibPop" role="menu">
+          {canManage&&<button type="button" role="menuitem" onClick={()=>{setMenuOpen(false);setView('groups');}}><Settings2 size={16}/>Grupos musculares</button>}
+          {canManage&&<button type="button" role="menuitem" onClick={()=>{setMenuOpen(false);setView('series');}}><Layers3 size={16}/>Séries especiais</button>}
+          <button type="button" role="menuitem" onClick={()=>chooseSection('automatic')}><Sparkles size={16}/>Alongamentos automáticos</button>
+        </div>}
+      </div>}
+      {canManage&&section==='exercises'&&<button type="button" className="ufLibRound yellow" aria-label="Novo exercício" onClick={()=>setEditing(emptyExercise(groups,preferredNewGroup))}><Plus size={22}/></button>}
     </div>
+    {banners}
 
-    <nav className="librarySectionTabs" aria-label="Áreas da biblioteca">
-      <button className={section==='exercises'?'active':''} onClick={()=>chooseSection('exercises')}><Dumbbell size={18}/><span><b>Exercícios</b><small>Força, cardio, Stretching & Mobility e restantes grupos</small></span></button>
-      <button className={section==='automatic'?'active':''} onClick={()=>chooseSection('automatic')}><Sparkles size={18}/><span><b>Alongamentos automáticos</b><small>Gerados no final do treino</small></span></button>
-    </nav>
-
-    {(trainingError||error)&&<div className="errorBanner">{trainingError||error}</div>}
-    {notice&&<div className="successBanner"><CheckCircle2 size={17}/>{notice}</div>}
+    <div className="ufLibSearch"><Search size={17}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder={section==='automatic'?'Pesquisar alongamento…':group&&group!=='all'?`Pesquisar em ${groupTitle}`:`Pesquisar ${activeTotal} exercícios`}/>{q&&<button type="button" aria-label="Limpar pesquisa" onClick={()=>setQ('')}><X size={16}/></button>}</div>
 
     {section==='automatic'?<>
-      <section className="card pad automaticStretchIntro">
-        <div className="automaticStretchIntroIcon"><Sparkles/></div>
-        <div><span className="eyebrow">RECUPERAÇÃO AUTOMÁTICA</span><h2>Alongamentos usados automaticamente pela app</h2><p>Estes movimentos são escolhidos de acordo com os grupos musculares trabalhados em cada sessão. Não aparecem na seleção normal de exercícios, evitando confusão durante a prescrição.</p><small>Editar um alongamento aqui altera a versão apresentada nos planos futuros e nos planos já existentes quando forem consultados.</small></div>
-      </section>
-      <div className="filters exerciseLibraryFilters"><div className="search"><Search size={18}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Pesquisar alongamento automático…"/></div></div>
-      <div className="grid three exerciseLibraryGrid automaticExerciseGrid">
-        {autoList.map(stretch=>{
-          const mediaExercise=automaticStretchToExercise(stretch);
-          return <article className="card exerciseCard realExerciseCard automaticExerciseCard" key={stretch.key}>
-            <div className="exerciseMedia"><ExerciseMedia exercise={mediaExercise} compact/></div>
-            <div className="pad"><div className="exerciseCardBadges"><span className="badge yellow">Automático</span><span className="badge gray">20–30 s · 1–2 séries</span>{hasExerciseMedia(mediaExercise)&&<span className="badge green">Media</span>}</div><h3>{stretch.title}</h3><small>{stretch.subtitle}</small><p>{stretch.description}</p><div className="exerciseCardActions"><button className="secondary" onClick={()=>setPreview(mediaExercise)}><Eye size={15}/>Ver</button>{currentUser.role==='admin'&&<button className="secondary" onClick={()=>setEditingAuto({...stretch})}><Edit3 size={15}/>Editar</button>}</div></div>
-          </article>;
-        })}
-      </div>
-      {!autoList.length&&<div className="notice">Nenhum alongamento automático corresponde à pesquisa.</div>}
-    </>:<>
-      <section className="card pad muscleGroupSection"><div className="librarySectionTitle"><div><span className="eyebrow">GRUPOS MUSCULARES</span><h2>{selectedGroup?displayGroupName(selectedGroup.name):'Todos os grupos'}</h2></div><small>Stretching & Mobility reúne agora os antigos conteúdos de Mobilidade e Alongamentos manuais.</small></div><div className="muscleGroupVisualGrid"><button className={`muscleGroupVisualCard ${group==='all'?'active':''}`} onClick={()=>setGroup('all')}><div className="muscleGroupIcon"><BookOpen/></div><b>Todos</b><span>{baseExercises.filter(ex=>ex.active).length}</span></button>{visualGroups.map(item=><button className={`muscleGroupVisualCard ${group===item.id?'active':''}`} key={item.id} onClick={()=>setGroup(item.id)}><div className="muscleGroupIcon"><GroupIcon iconKey={item.iconKey}/></div><b>{displayGroupName(item.name)}</b><span>{counts[item.id]||0}</span></button>)}</div></section>
-      <div className="filters exerciseLibraryFilters"><div className="search"><Search size={18}/><input value={q} onChange={event=>setQ(event.target.value)} placeholder={selectedGroup&&isStretchingMobilityGroupName(selectedGroup.name)?'Pesquisar stretching ou mobilidade…':'Pesquisar exercício, equipamento ou nome alternativo…'}/></div><select value={status} onChange={event=>setStatus(event.target.value)}><option value="active">Ativos</option><option value="inactive">Arquivados</option><option value="all">Todos</option></select></div>
-      {trainingLoading?<PageLoader/>:<><div className="grid three exerciseLibraryGrid">{list.slice(0,visibleCount).map(exercise=><StandardExerciseCard key={exercise.id} exercise={exercise} canManage={canManage} onPreview={setPreview} onEdit={item=>setEditing({...item})} onToggle={toggle}/>)}</div>{visibleCount<list.length&&<div className="libraryLoadMore"><button className="secondary" onClick={()=>setVisibleCount(v=>v+PAGE_SIZE)}>Mostrar mais · {Math.min(PAGE_SIZE,list.length-visibleCount)} de {list.length-visibleCount} restantes</button></div>}{list.length===0&&<div className="notice">Não existem exercícios para estes filtros.</div>}</>}
+      <p className="ufLibHint">Escolhidos pela app no fim de cada treino, conforme os grupos trabalhados. Não aparecem na seleção normal de exercícios.</p>
+      {autoList.length?<div className="ufLibList">{autoList.map(stretch=>{const mediaExercise=automaticStretchToExercise(stretch);return <button type="button" key={stretch.key} className="ufLibRow" onClick={()=>setPreview({...mediaExercise,_auto:stretch})}>
+        <span className="ufLibThumb"><ExerciseMedia exercise={mediaExercise} compact/></span>
+        <span className="ufLibText"><b>{stretch.title}</b><small>{stretch.subtitle}</small></span><ChevronRight size={18} className="ufLibChev"/>
+      </button>;})}</div>:<p className="ufLibEmpty">Nenhum alongamento corresponde à pesquisa.</p>}
+    </>:showGroups?<div className="ufLibList">
+      <button type="button" className="ufLibGroup" onClick={()=>setGroup('all')}><span className="ufLibGroupIcon"><BookOpen size={18}/></span><b>Todos</b><small>{activeTotal}</small><ChevronRight size={18} className="ufLibChev"/></button>
+      {visualGroups.map(item=><button type="button" key={item.id} className="ufLibGroup" onClick={()=>setGroup(item.id)}><span className="ufLibGroupIcon"><GroupIcon iconKey={item.iconKey} size={18}/></span><b>{displayGroupName(item.name)}</b><small>{counts[item.id]||0}</small><ChevronRight size={18} className="ufLibChev"/></button>)}
+    </div>:<>
+      {group&&<div className="ufLibSeg" role="tablist">{[['active','Ativos'],['inactive','Arquivados']].map(([key,label])=><button key={key} type="button" role="tab" aria-selected={status===key} className={status===key?'on':''} onClick={()=>setStatus(key)}>{label}</button>)}</div>}
+      {exerciseList}
     </>}
 
-    {preview&&<div className="overlay" onClick={()=>setPreview(null)}><div className="modal exerciseDemoModal" onClick={event=>event.stopPropagation()}><div className="title"><div><span className="eyebrow">DEMONSTRAÇÃO</span><h2>{preview.name}</h2></div><button className="iconButton" onClick={()=>setPreview(null)}><X/></button></div><div className="exerciseDemoMedia"><ExerciseMedia exercise={preview}/></div><div className="exerciseCardBadges"><span className="badge yellow">{displayGroupName(preview.group)}</span>{preview.equipment&&<span className="badge gray">{preview.equipment}</span>}</div>{preview.description&&<p>{preview.description}</p>}{preview.instructions&&<div className="notice">{preview.instructions}</div>}</div></div>}
+    {preview&&<div className="overlay" onClick={()=>setPreview(null)}><div className="modal exerciseDemoModal ufLibSheet" onClick={event=>event.stopPropagation()}>
+      <div className="title"><div><span className="eyebrow">{preview._auto?'ALONGAMENTO AUTOMÁTICO':displayGroupName(preview.group)}</span><h2>{preview.name}</h2></div><button className="iconButton" aria-label="Fechar" onClick={()=>setPreview(null)}><X/></button></div>
+      {hasExerciseMedia(preview)&&<div className="exerciseDemoMedia"><ExerciseMedia exercise={preview}/></div>}
+      <div className="exerciseCardBadges">{preview.category&&<span className="badge gray">{preview.category}</span>}{preview.equipment&&<span className="badge gray">{preview.equipment}</span>}{preview.difficulty&&<span className="badge gray">{preview.difficulty}</span>}{preview.active===false&&<span className="badge gray">Arquivado</span>}</div>
+      {preview.description&&<p>{preview.description}</p>}
+      {preview.instructions&&<div className="notice">{preview.instructions}</div>}
+      {preview._auto?(currentUser.role==='admin'&&<div className="ufLibSheetActions"><button type="button" className="secondary" onClick={()=>{const stretch=preview._auto;setPreview(null);setEditingAuto({...stretch});}}><Edit3 size={16}/>Editar</button></div>)
+        :canManage&&<div className="ufLibSheetActions"><button type="button" className="secondary" onClick={()=>{const item=preview;setPreview(null);setEditing({...item});}}><Edit3 size={16}/>Editar</button><button type="button" className="secondary" onClick={()=>{const item=preview;setPreview(null);toggle(item);}}>{preview.active?<Archive size={16}/>:<RefreshCw size={16}/>}{preview.active?'Arquivar':'Reativar'}</button></div>}
+    </div></div>}
   </div>;
 }
