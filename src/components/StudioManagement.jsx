@@ -83,7 +83,7 @@ export default function StudioManagement({onNavigate}){
   catch(err){setError(err.message||'Não foi possível atualizar o registo mensal.');}
   finally{setBusyId('');}
  }
- if(!canManageStudio)return <main className="studioManagement"><h1>Gestão do Estúdio</h1><Notice type="error">Esta secção está disponível apenas para administradores do estúdio.</Notice></main>;
+ if(!canManageStudio)return <main className="studioManagement"><h1>Gestão</h1><Notice type="error">Esta secção está disponível apenas para administradores do estúdio.</Notice></main>;
 
  const isOwner=currentUser.systemRole==='owner';
  const annual=payload?.totals||{};
