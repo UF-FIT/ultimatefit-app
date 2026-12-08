@@ -76,7 +76,7 @@ function prefetchStaffPages(){
 }
 
 const adminNav=[['dashboard','Dashboard',Home],['profile','O meu perfil',User],['students','Alunos',Users],['plans','Planos de treino',Dumbbell],['nutrition','Nutrição',Apple],['challenges','Desafios',Flag],['exercises','Biblioteca',BookOpen],['settings','Backoffice',Settings]];
-const ownerNav=[...adminNav.slice(0,3),['pilates','Pilates',Activity],['studio','Gestão do Estúdio',Building2],['leads','Leads',Target],...adminNav.slice(3)];
+const ownerNav=[...adminNav.slice(0,3),['pilates','Pilates',Activity],['studio','Gestão Estúdio',Building2],['leads','Leads',Target],...adminNav.slice(3)];
 const trainerNav=adminNav.filter(x=>x[0]!=='settings');
 const studentNav=[['dashboard','Hoje',Home],['plans','Treino',Dumbbell],['nutrition','Nutrição',Apple],['assessments','Avaliações',ClipboardList],['challenges','Desafios',Flag],['profile','Perfil',User]];
 // Secções do menu lateral para a equipa (o aluno mantém a lista simples).
