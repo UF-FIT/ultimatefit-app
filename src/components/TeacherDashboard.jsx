@@ -82,7 +82,7 @@ export default function TeacherDashboard({onNavigate}){
   <div className="tdxKpis">
    <button type="button" onClick={()=>open('agenda')}><b>{metric(model.enabled?summary.today.length:'—')}</b><span>Hoje</span><em className={pending.length?'isWarn':''}>{!model.enabled?'Em testes':pending.length?pending.length+' por registar':next?'Próxima '+time(next):'Agenda do dia'}</em></button>
    <button type="button" className="tdxWeekKpi" onClick={()=>open('agenda')}><span>Semana</span><div><p><b>{metric(model.enabled?summary.week:'—')}</b><em>sessões</em></p><p><b>{metric(model.enabled?hoursLabel(summary.weekMinutes):'—')}</b><em>de trabalho</em></p></div></button>
-   <button type="button" onClick={()=>open('payments')}><b>{metric(model.enabled?money(summary.received).replace(',00',''):'—')}</b><span>Recebido</span><em className={summary.outstanding?'isWarn':''}>{model.enabled?(summary.outstanding?money(summary.outstanding).replace(',00','')+' a receber':'tudo recebido'):'Em testes'}</em></button>
+   <button type="button" onClick={()=>open('payments')}><b>{metric(model.enabled&&summary.paidPercent!=null?summary.paidPercent+'%':'—')}</b><span>Pagamentos</span><em className={summary.monthTotal&&summary.monthPaid<summary.monthTotal?'isWarn':''}>{!model.enabled?'Em testes':summary.monthTotal?(summary.monthPaid===summary.monthTotal?'todos pagos':`${summary.monthPaid} de ${summary.monthTotal} pagos`):'sem pagamentos este mês'}</em></button>
    <button type="button" onClick={()=>open('students')}><b>{active.length}</b><span>Alunos</span><em>ativos</em></button>
   </div>
   <div className="tdxGrid"><div className="tdxCol">
