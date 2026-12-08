@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import PageLoader,{useReady} from './PageLoader';
 import {createPortal} from 'react-dom';
 import {useApp} from '../contexts/AppContext';
@@ -224,6 +224,26 @@ export default function AgendaModule(){
  const hourCount=Math.max(1,endHour-startHour);
  const hourHeight=44;
  const hours=Array.from({length:hourCount},(_,i)=>startHour+i);
+ // Aluno: a agenda abre no primeiro treino marcado da semana (a partir de hoje, se a semana for a atual).
+ const autoWeekRef=useRef(''),calendarRef=useRef(null);
+ const loadedWeek=snapshot.sessions.length?monday(localDateTime(snapshot.sessions[0].starts_at).slice(0,10)):'';
+ useEffect(()=>{
+  if(manager||loading||!ready||autoWeekRef.current===week)return;
+  const dates=[...new Set(weekEvents.map(s=>s.sessionDate))].filter(d=>d>=week&&d<=addDays(week,6)).sort();
+  if(loadedWeek&&loadedWeek!==week)return;
+  autoWeekRef.current=week;
+  if(!dates.length)return;
+  const target=dates.find(d=>d>=todayValue)||dates[0];
+  if(target!==day)setDay(target);
+ },[manager,loading,ready,week,loadedWeek,weekEvents.length]);
+ useLayoutEffect(()=>{
+  if(manager||view!=='week'||!ready)return;
+  const box=calendarRef.current;if(!box)return;
+  const col=box.querySelector('.ufAgendaWeekDay.isSelected');
+  if(col){const left=col.offsetLeft-(box.clientWidth-col.offsetWidth)/2;box.scrollLeft=Math.max(0,left);}
+  const first=weekEvents.filter(s=>s.sessionDate===day).sort((a,b)=>a.startMinutes-b.startMinutes)[0];
+  if(first&&box.scrollHeight>box.clientHeight+4){box.scrollTop=Math.max(0,((first.startMinutes-startHour*60)/60)*hourHeight-hourHeight);}
+ },[manager,view,ready,day,week,weekEvents.length]);
  const packOptions=snapshot.packs.filter(p=>payments.find(pay=>pay.id===p.payment_id)?.status!=='cancelled');
  const eventNames=session=>session.members.map(a=>students.find(st=>st.id===a.student_id)?.name||'Aluno').join(' + ');
  const eventKind=session=>session.kind==='group'&&session.members.length===2?'Treino duo':sessionKinds[session.kind];
@@ -239,7 +259,7 @@ export default function AgendaModule(){
      <div className="ufAgendaDateNav"><button aria-label="Anterior" onClick={()=>setDay(addDays(day,view==='week'?-7:-1))}>‹</button><button onClick={()=>setDay(todayValue)}>Hoje</button><button aria-label="Seguinte" onClick={()=>setDay(addDays(day,view==='week'?7:1))}>›</button><span className="ufAgendaRange">{view==='week'?new Date(week+'T12:00:00Z').toLocaleDateString('pt-PT',{day:'numeric',month:'long',timeZone:'UTC'})+' – '+new Date(addDays(week,6)+'T12:00:00Z').toLocaleDateString('pt-PT',{day:'numeric',month:'long',timeZone:'UTC'}):new Date(day+'T12:00:00Z').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</span></div>
      <div className="ufAgendaToolbarActions"><div className="ufAgendaViewSwitch" role="group" aria-label="Vista da agenda"><button aria-pressed={view==='week'} onClick={()=>setView('week')}>Semana</button><button aria-pressed={view==='day'} onClick={()=>setView('day')}>Dia</button></div>{manager&&<button onClick={()=>setDialog({type:'copy'})}>Copiar semana</button>}</div>
     </div>
-    {view==='week'?<div className="ufAgendaCalendar" aria-label="Agenda semanal">
+    {view==='week'?<div className="ufAgendaCalendar" ref={calendarRef} aria-label="Agenda semanal">
      <div className="ufAgendaWeekHeader"><span className="ufAgendaWeekCorner" aria-hidden="true"/>{weekDays.map((date,i)=><button type="button" key={date} className={'ufAgendaWeekDay'+(date===day?' isSelected':'')+(date===todayValue?' isToday':'')} aria-label={fullDays[i]+' '+shortDate(date)} onClick={()=>{setDay(date);setView('day');}}><small>{fullDays[i]}</small><strong>{Number(date.slice(8,10))}</strong></button>)}</div>
      <div className="ufAgendaTimeline" style={{'--agenda-hour-height':hourHeight+'px','--agenda-hour-count':hourCount}}>
       <div className="ufAgendaTimeLabels" aria-hidden="true">{hours.map((hour,i)=><span key={hour} style={{top:(i*hourHeight)+'px'}}>{String(hour).padStart(2,'0')}:00</span>)}</div>
