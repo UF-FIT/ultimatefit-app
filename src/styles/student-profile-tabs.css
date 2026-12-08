@@ -1,0 +1,34 @@
+/* Ficha do aluno (visão do professor) · opção B: separadores */
+.ufSp{max-width:760px}
+.ufSpHead{display:flex;align-items:center;gap:14px;margin:4px 0 14px}
+html body .ufSpHead .studentPhoto{width:60px !important;height:60px !important;min-width:60px !important;border-radius:50% !important;overflow:hidden;display:grid;place-items:center;background:#1b1b1d;color:#facc15;font-weight:800}
+.ufSpHead .studentPhoto img{width:100%;height:100%;object-fit:cover}
+.ufSpHead h1{margin:0;font:800 clamp(21px,6vw,26px)/1.15 Montserrat,sans-serif;text-transform:none;letter-spacing:0}
+.ufSpHead p{margin:4px 0 0;font-size:13px;color:#8b8b93}
+.ufSpHead em{font-style:normal;color:#a1a1aa}.ufSpHead em.on{color:#4ade80}
+.ufSpActs{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.ufSpActs button{min-height:46px;border-radius:999px !important;justify-content:center;gap:7px;font-size:13.5px;white-space:nowrap;margin:0 !important}
+.ufSpTabs{display:flex;gap:20px;border-bottom:1px solid #1f1f22;margin-bottom:14px;overflow-x:auto;scrollbar-width:none}
+.ufSpTabs::-webkit-scrollbar{display:none}
+.ufSpTabs button{appearance:none;background:none;border:0;border-bottom:2px solid transparent;color:#77777e;font:700 14px Montserrat,sans-serif;padding:10px 0;margin:0 0 -1px;cursor:pointer;white-space:nowrap;border-radius:0}
+.ufSpTabs button.on{color:#fff;border-bottom-color:#facc15}
+.ufSpPane{display:grid;gap:12px}
+html body .ufSpPane>*{margin:0 !important}
+.ufSpTodo{background:rgba(250,204,21,.07);border:1px solid rgba(250,204,21,.32);border-radius:18px;padding:12px 14px;display:grid;gap:2px}
+.ufSpTodo>b{font-size:14px;margin-bottom:4px}
+.ufSpTodo button{appearance:none;background:none;border:0;color:#e4e4e7;font:600 13px Montserrat,sans-serif;display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-top:1px solid rgba(250,204,21,.14);cursor:pointer;text-align:left}
+.ufSpTodo button svg{color:#facc15}
+.ufSpTodo.ok{background:rgba(74,222,128,.06);border-color:rgba(74,222,128,.3)}
+.ufSpTodo.ok b{color:#4ade80;margin:0}.ufSpTodo.ok small{font-size:12px;color:#8b8b93}
+.ufSpKpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ufSpKpis div{background:#111113;border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:12px 14px}
+.ufSpKpis small{display:block;font-size:11.5px;color:#8b8b93}
+.ufSpKpis b{display:block;font-size:20px;font-weight:800;margin-top:3px}
+.ufSpList{background:#111113;border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:2px 14px;display:grid}
+.ufSpRow{appearance:none;background:none;border:0;border-top:1px solid #1e1e21;color:#fff;font:inherit;display:flex;align-items:center;gap:12px;padding:12px 0;width:100%;text-align:left;cursor:pointer;border-radius:0}
+.ufSpRow:first-child{border-top:0}
+.ufSpRow>i{flex:none;width:34px;height:34px;border-radius:11px;background:#1a1a1c;color:#facc15;display:grid;place-items:center}
+.ufSpRow>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ufSpRow b{font-size:14px}.ufSpRow small{font-size:12px;color:#8b8b93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ufSpChev{flex:none;color:#55555c}
+.ufSpCta{flex:none;font-size:12.5px;font-weight:800;color:#facc15}
