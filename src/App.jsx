@@ -3,7 +3,8 @@ import {useLocation,useNavigate} from 'react-router-dom';
 import {AppProvider,useApp} from './contexts/AppContext';
 import AppLoadingScreen from './components/AppLoadingScreen';
 import PageLoader from './components/PageLoader';
-import { StudioJoinCard } from './components/JoinCodePanel';
+import BackofficeHome from './components/BackofficeHome';
+import DetailBar from './components/DetailBar';
 import JoinScreen,{JoinPendingScreen,StudioJoinScreen,isStudioJoinPath,joinCodeFromPath} from './components/JoinScreen';
 import {AuthProvider,useAuth} from './contexts/AuthContext';
 import LoginScreen from './components/LoginScreen';
@@ -138,9 +139,9 @@ function routeFromPath(pathname,role){
  if(assessmentDetailMatch) return {page:'assessments',context:{studentId:decodeURIComponent(assessmentDetailMatch[1]),assessmentId:decodeURIComponent(assessmentDetailMatch[2])}};
  const assessmentStudentMatch=rawPath.match(/^\/avaliacoes\/aluno\/([^/?#]+)/i);
  if(assessmentStudentMatch) return {page:'assessments',context:{studentId:decodeURIComponent(assessmentStudentMatch[1])}};
- const backofficeMatch=rawPath.match(/^\/backoffice\/(definicoes|professores|avisos)/i);
+ const backofficeMatch=rawPath.match(/^\/backoffice\/(definicoes|professores|comunicacoes|manutencao)/i);
  if(backofficeMatch){
-  const tabBySlug={definicoes:'settings',professores:'trainers',comunicacoes:'emails'};
+  const tabBySlug={definicoes:'settings',professores:'trainers',comunicacoes:'emails',manutencao:'maintenance'};
   return {page:'settings',context:{tab:tabBySlug[backofficeMatch[1].toLowerCase()]||'settings'}};
  }
  if(path.startsWith('/estudio/leads')) return {page:'leads',context:{}};
@@ -167,7 +168,7 @@ function pathForPage(key,role,context={}){
  if(key==='assessments'&&context?.studentId&&context?.assessmentId) return `/avaliacoes/aluno/${encodeURIComponent(context.studentId)}/avaliacao/${encodeURIComponent(context.assessmentId)}`;
  if(key==='assessments'&&context?.studentId) return `/avaliacoes/aluno/${encodeURIComponent(context.studentId)}`;
  if(key==='settings'&&context?.tab){
-  const slugByTab={settings:'definicoes',trainers:'professores',emails:'comunicacoes'};
+  const slugByTab={settings:'definicoes',trainers:'professores',emails:'comunicacoes',maintenance:'manutencao'};
   return `/backoffice/${slugByTab[context.tab]||'definicoes'}`;
  }
  const item=pagePaths[key]||pagePaths.dashboard;
@@ -320,8 +321,7 @@ function Trainers(){
  const statusTone=member=>member.invitation?.status==='pending'?'yellow':member.is_active?'green':'gray';
 
  return <>
-  <Heading title="Professores" sub="Contas reais, convites, hierarquia, permissões e estado de acesso." action={<button className="primary" onClick={()=>setOpen(true)}><Plus size={17}/>{isOwner?'Adicionar membro':'Adicionar professor'}</button>}/>
-  <Card className="pad teamRules"><ShieldCheck size={30}/><div><h3>Sistema de hierarquia protegida</h3></div></Card>
+  <button className="primary ufBoAdd" onClick={()=>setOpen(true)}><Plus size={17}/>{isOwner?'Adicionar membro':'Adicionar professor'}</button>
   {notice&&<div className="successBanner"><CheckCircle2 size={18}/>{notice}</div>}
   {error&&<div className="errorBanner"><AlertTriangle size={18}/>{error}</div>}
   {loading?<PageLoader/>:<div className="grid three section">{members.map(member=><Card className="pad teamCard" key={member.id}>
@@ -378,17 +378,19 @@ function SettingsPage({context={},onNavigate}){
  const [runtimeLoading,setRuntimeLoading]=useState(true),[runtimeSaving,setRuntimeSaving]=useState(false),[runtimeMessage,setRuntimeMessage]=useState(''),[runtimeError,setRuntimeError]=useState('');
  useEffect(()=>{let live=true;fetchRuntimeSettings().then(value=>live&&setRuntime(value)).catch(err=>live&&setRuntimeError(err.message)).finally(()=>live&&setRuntimeLoading(false));return()=>{live=false}},[]);
  async function persistRuntime(){setRuntimeSaving(true);setRuntimeMessage('');setRuntimeError('');try{const saved=await saveRuntimeSettings(runtime);setRuntime(saved);setRuntimeMessage(saved.maintenanceMode?'Modo manutenção ativado. Alunos e professores verão o ecrã de manutenção.':'Modo manutenção desativado. A app voltou ao funcionamento normal.')}catch(err){setRuntimeError(err.message||'Não foi possível guardar a definição.')}finally{setRuntimeSaving(false)}}
- return <div className="backofficePage"><Heading title="Backoffice" sub="Gestão administrativa e definições globais da aplicação."/>
-  <div className="backofficeTabs"><button className={section==='settings'?'active':''} onClick={()=>changeSection('settings')}><Settings size={16}/>Definições</button><button className={section==='trainers'?'active':''} onClick={()=>changeSection('trainers')}><UserCog size={16}/>Professores</button><button className={section==='emails'?'active':''} onClick={()=>changeSection('emails')}><Mail size={16}/>Comunicações</button></div>
-  {section==='trainers'?<div className="backofficeEmbedded"><Trainers/></div>:section==='emails'?<div className="backofficeEmbedded"><Suspense fallback={<PageFallback/>}><EmailCommunicationsModule/></Suspense></div>:<><StudentScopeCard/><div className="grid two section">
-   <Card className="pad maintenanceSettings"><div className="maintenanceSettingsHead"><div><h2>Modo manutenção</h2><p>Usa esta opção durante atualizações ou intervenções técnicas. A administração mantém acesso para concluir a manutenção.</p></div><button disabled={runtimeLoading} className={runtime.maintenanceMode?'toggle on':'toggle'} onClick={()=>setRuntime(v=>({...v,maintenanceMode:!v.maintenanceMode}))}><span/></button></div><label>Mensagem apresentada na app<textarea rows="4" value={runtime.maintenanceMessage||''} onChange={e=>setRuntime(v=>({...v,maintenanceMessage:e.target.value}))} placeholder="Ex.: Estamos a atualizar a ULTIMATE FIT APP. Voltamos às 22h."/></label>{runtimeError&&<div className="errorBanner">{runtimeError}</div>}{runtimeMessage&&<div className="successBanner"><CheckCircle2 size={17}/>{runtimeMessage}</div>}<button className="primary" disabled={runtimeLoading||runtimeSaving} onClick={persistRuntime}>{runtimeSaving?'A guardar…':'Guardar modo manutenção'}</button></Card>
-   <StudioJoinCard/>
-   <Card className="pad"><h2>Perfis da aplicação</h2><p><b>Administrador:</b> gestão global da aplicação.</p><p><b>Professor:</b> gestão dos alunos atribuídos e das áreas autorizadas.</p><p><b>Aluno:</b> acesso apenas aos próprios dados, planos, avaliações e comunicações.</p></Card>
-   <Card className="pad"><h2>Convites</h2><p>Fluxo: criação do utilizador → email para definir palavra-passe → entrada segura na ULTIMATE FIT APP.</p></Card>
-  </div></>}
+ const {currentUser,staffStudentScope,setStaffStudentScope,allStudentsCount,assignedStudentsCount}=useApp();
+ async function setMaintenance(value){const next={...runtime,maintenanceMode:value};setRuntime(next);setRuntimeSaving(true);setRuntimeError('');try{setRuntime(await saveRuntimeSettings(next))}catch(err){setRuntime(v=>({...v,maintenanceMode:!value}));setRuntimeError(err.message||'Não foi possível guardar a definição.')}finally{setRuntimeSaving(false)}}
+ const back=()=>changeSection('settings');
+ if(section==='trainers') return <div className="backofficePage ufBoDetail"><DetailBar title="Professores" onBack={back}/><Trainers/></div>;
+ if(section==='emails') return <div className="backofficePage ufBoDetail"><DetailBar title="Comunicações" onBack={back}/><Suspense fallback={<PageFallback/>}><EmailCommunicationsModule/></Suspense></div>;
+ if(section==='maintenance') return <div className="backofficePage ufBoDetail"><DetailBar title="Manutenção" onBack={back}/>
+  <Card className="pad maintenanceSettings"><div className="maintenanceSettingsHead"><div><h2>Modo manutenção</h2><p>Alunos e professores veem um ecrã de manutenção. A administração mantém acesso.</p></div><button disabled={runtimeLoading} className={runtime.maintenanceMode?'toggle on':'toggle'} aria-pressed={!!runtime.maintenanceMode} onClick={()=>setRuntime(v=>({...v,maintenanceMode:!v.maintenanceMode}))}><span/></button></div><label>Mensagem apresentada na app<textarea rows="3" value={runtime.maintenanceMessage||''} onChange={e=>setRuntime(v=>({...v,maintenanceMessage:e.target.value}))} placeholder="Ex.: Estamos a atualizar a ULTIMATE FIT APP. Voltamos às 22h."/></label>{runtimeError&&<div className="errorBanner">{runtimeError}</div>}{runtimeMessage&&<div className="successBanner"><CheckCircle2 size={17}/>{runtimeMessage}</div>}<button className="primary" disabled={runtimeLoading||runtimeSaving} onClick={persistRuntime}>{runtimeSaving?'A guardar…':'Guardar'}</button></Card>
+ </div>;
+ return <div className="backofficePage"><Heading title="Backoffice"/>
+  {runtimeError&&<div className="errorBanner">{runtimeError}</div>}
+  <BackofficeHome isAdmin={currentUser.role==='admin'} scopeAll={staffStudentScope==='all'} assignedCount={assignedStudentsCount} allCount={allStudentsCount} onScope={setStaffStudentScope} runtime={runtime} runtimeLoading={runtimeLoading} runtimeSaving={runtimeSaving} onMaintenance={setMaintenance} onOpen={changeSection}/>
  </div>
 }
-function StudentScopeCard(){const {currentUser,staffStudentScope,setStaffStudentScope,allStudentsCount,assignedStudentsCount}=useApp();if(currentUser.role!=='admin')return null;const all=staffStudentScope==='all';return <Card className="pad ufScopeCard"><div className="ufScopeHead"><div><small>VISUALIZAÇÃO DE ALUNOS</small><h2>Ver todos os alunos do estúdio</h2><p>{all?`Ativo · as áreas de gestão mostram todos os ${allStudentsCount} alunos do estúdio.`:`Desativado · as áreas de gestão mostram apenas os ${assignedStudentsCount} alunos atribuídos a ti.`}</p></div><button type="button" aria-pressed={all} aria-label="Ver todos os alunos do estúdio" className={all?'toggle on':'toggle'} onClick={()=>setStaffStudentScope(all?'assigned':'all')}><span/></button></div></Card>;}
 function Profile({onNavigate}){const {currentUser,data,refreshStudents}=useApp();if(currentUser.role==='aluno'){const student=data.students.find(item=>item.userId===currentUser.id);return <StudentSelfHome student={student} assessments={data.assessments.filter(item=>item.studentId===student?.id)} onNavigate={onNavigate} onRefresh={refreshStudents}/>;}return <ProfessionalProfile/>;}
 
 function Modal({title,close,children}){return <div className="overlay"><div className="modal"><div className="title"><h2>{title}</h2><button className="iconButton" onClick={close}><X/></button></div>{children}</div></div>}
