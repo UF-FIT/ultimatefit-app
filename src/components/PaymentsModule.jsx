@@ -343,13 +343,14 @@ function StudentPayments({payments}){
  const kind=p=>p.kind==='other'?'Pagamento':(paymentKinds[p.kind]||'Pagamento');
  const pendingNow=current.filter(p=>p.status==='pending');
  const overdueNow=pendingNow.some(p=>paymentState(p)==='overdue');
- const tone=!current.length?'none':pendingNow.length?(overdueNow?'bad':'due'):'ok';
- const title=!current.length?'Sem pagamentos':pendingNow.length?(overdueNow?'Em atraso':'Por pagar'):'Pago';
+ // Sem pagamento este mês: o estado vem dos meses anteriores (em atraso ou tudo regularizado).
+ const tone=!current.length?(late.length?'bad':'ok'):pendingNow.length?(overdueNow?'bad':'due'):'ok';
+ const title=!current.length?(late.length?'Em atraso':'Tudo regularizado'):pendingNow.length?(overdueNow?'Em atraso':'Por pagar'):'Pago';
  return <div className="ufMyPayBody">
   <section className={'ufMyPayCard '+tone}>
    <small>{monthName(now+'-01').toUpperCase()}</small>
    <b>{title}{tone==='ok'&&<Check size={24}/>}</b>
-   {!current.length?<p>Não há pagamentos registados este mês.</p>:current.map(p=><p key={p.id}>{kind(p)} · {money(p.amount_cents)} · {p.status==='paid'?'pago a '+shortDay(p.paid_on):(paymentState(p)==='overdue'?'venceu a ':'até ')+shortDay(p.due_on)}</p>)}
+   {!current.length?<p>{late.length?'Tens pagamentos anteriores por regularizar.':'Não tens pagamentos pendentes.'}</p>:current.map(p=><p key={p.id}>{kind(p)} · {money(p.amount_cents)} · {p.status==='paid'?'pago a '+shortDay(p.paid_on):(paymentState(p)==='overdue'?'venceu a ':'até ')+shortDay(p.due_on)}</p>)}
   </section>
   {late.map(p=><div className="ufMyPayRow late" key={p.id}><span><b>{capital(monthName(p.period))} em atraso</b><small>{kind(p)} · {money(p.amount_cents)}</small></span><em>Por pagar</em></div>)}
   {next&&<div className="ufMyPayRow"><span><b>Próximo pagamento</b><small>{kind(next)} de {monthName(next.period)} · {money(next.amount_cents)}</small></span><em className="soft">{shortDay(next.due_on)}</em></div>}
