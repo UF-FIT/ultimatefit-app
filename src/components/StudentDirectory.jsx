@@ -506,7 +506,7 @@ function StudentProfile({ student, currentUser, trainers, assessments, onBack, o
 
     {tab==='avaliacoes'&&<div className="ufSpPane">
       <div className="ufSpList">
-        <SpRow icon={Activity} title="Avaliações físicas" sub={latestAssessment?`Última: ${formatDate(latestAssessment.date)} · ${publishedAssessments.length} no total`:'Nenhuma ainda'} onClick={()=>onNavigate?.('assessments',{studentId:student.id})} right={latestAssessment?null:<span className="ufSpCta">Avaliar</span>}/>
+        <SpRow icon={Activity} title="Avaliações físicas" sub={latestAssessment?`Última: ${formatDate(latestAssessment.date)} · ${publishedAssessments.length} no total`:wantsAssessment?'Nenhuma ainda':(student.assessmentPreference==='not_applicable'?'Não aplicável a este aluno':'O aluno não pretende realizar')} onClick={()=>onNavigate?.('assessments',{studentId:student.id})} right={latestAssessment||!wantsAssessment?null:<span className="ufSpCta">Avaliar</span>}/>
       </div>
       {latestAssessment&&<AssessmentSnapshot assessments={assessments} onOpen={() => onNavigate?.('assessments',{studentId:student.id})}/>}
       {publishedAssessments.length>1&&<ProfileSummaryChart assessments={assessments}/>}
