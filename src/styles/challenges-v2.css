@@ -177,3 +177,18 @@ html body .ufChDInput{font:800 34px Montserrat,sans-serif !important;text-align:
 /* Acertos: título igual às outras páginas do aluno; sublinhado reto nos separadores */
 html body .ufChHead h1{font-family:Montserrat,sans-serif !important;font-weight:800 !important;font-size:clamp(26px,7vw,32px) !important;letter-spacing:0 !important;text-transform:none !important}
 html body .ufChDTabs button{border-radius:0 !important;box-shadow:none !important}
+
+/* Correção: largura (o campo numérico alargava a página) e lista como no esboço */
+.ufChD{grid-template-columns:minmax(0,1fr);width:100%;min-width:0;overflow-x:hidden}
+html body .ufChD>*{min-width:0;max-width:100%;box-sizing:border-box}
+html body .ufChDInput{width:100% !important;min-width:0 !important;max-width:100%;box-sizing:border-box;font-size:30px !important;padding:12px !important}
+.ufChDCard,.ufChDSum{min-width:0;overflow:hidden}
+.ufChDTop b{font-size:30px}.ufChDTop em{font-size:20px}
+.ufChDSum p{line-height:1.5}
+.ufChDQuick{justify-content:flex-start}
+.ufChDDaysWrap{min-width:0}
+.ufChDDays button{height:38px}
+html body .ufChScore>b{font-family:Montserrat,sans-serif;font-weight:800;font-size:30px}
+html body .ufChScore>b small{font-size:15px;font-weight:700}
+.ufChNone{margin:2px 0 0;text-align:center;font-size:12.5px;color:#77777e}
+html body .ufCh .ufChMine{margin-top:4px}
