@@ -235,7 +235,7 @@ html:has(.studioModalBackdrop, .invModalBackdrop, .modalBackdrop, [aria-modal="t
 .studioModalBackdrop, .invModalBackdrop { overscroll-behavior: contain; }
 .studioModal, .invModal { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 
-/* ---------- Janelas do estúdio (Pilates, Gestão, Leads) ---------- */
+/* ---------- Janelas do estúdio (Pilates, Gestão) ---------- */
 .studioModal { border-color: #262626 !important; }
 .studioModal > header h2 { font-family: Montserrat, sans-serif !important; font-size: 19px !important; font-weight: 800; letter-spacing: 0; text-transform: none; }
 .studioModal > header .studioIconButton { width: 38px !important; height: 38px !important; border-radius: 50% !important; background: #1a1a1a !important; border: 0 !important; flex: 0 0 auto; }
