@@ -151,3 +151,16 @@ html body .ufAgDetail .ufAgendaPerson{padding:8px 0 !important;border:0 !importa
 .ufAgPack small{display:block;font-size:11.5px;color:#8b8b93}.ufAgPack b{font-size:14px}.ufAgPack em{font-style:normal;color:#6b6b72;font-size:18px}
 .ufAgCopy{appearance:none;background:none;border:0;color:#8b8b93;font:600 12.5px Montserrat,sans-serif;margin:14px auto 0;display:block;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 @media (max-width:380px){.ufAgSeg button{padding:6px 8px}.ufAgMonth{font-size:15px}}
+/* força os tamanhos (os estilos gerais de botão da secção alargam-nos) */
+html body .ufAgenda .ufAgHead{display:flex !important;flex-direction:row !important;justify-content:space-between !important;align-items:center !important;gap:10px}
+html body .ufAgenda .ufAgHead>button{width:auto !important;min-height:38px !important;padding:8px 16px !important;font-size:13px !important;border-radius:999px !important;margin:0 !important}
+html body .ufAgenda .ufAgTabs button,html body .ufAgenda .ufAgSeg button{min-height:0 !important;height:auto !important;border:0 !important;box-shadow:none !important;margin:0 !important;width:auto !important}
+html body .ufAgenda .ufAgTabs button{padding:7px 16px !important;font-size:12.5px !important}
+html body .ufAgenda .ufAgSeg button{padding:6px 11px !important;font-size:12px !important}
+html body .ufAgenda .ufAgToday{min-height:0 !important;height:30px !important;padding:0 11px !important;font-size:12px !important;margin:0 !important;width:auto !important}
+html body .ufAgenda .ufAgArrows button{width:30px !important;height:30px !important;min-height:0 !important;min-width:0 !important;padding:0 !important;margin:0 !important;font-size:15px !important;border-radius:50% !important}
+html body .ufAgenda .ufAgCopy{border:0 !important;background:none !important;min-height:0 !important;padding:4px !important;width:auto !important;color:#8b8b93 !important;font-size:12.5px !important}
+html body .ufAgenda .ufAgRowMain,html body .ufAgenda .ufAgPack{min-height:0 !important;margin:0 !important;border-radius:0 !important}
+html body .ufAgenda .ufAgPack{border-radius:18px !important;margin-top:12px !important}
+html body .ufAgenda .ufAgDays button{min-height:56px !important}
+html body .ufAgenda .ufAgDays button span{line-height:1}
