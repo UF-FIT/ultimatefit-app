@@ -11,9 +11,12 @@ const listeners=new Set();
 export function getViewAs(){return state;}
 export function onViewAsChange(fn){listeners.add(fn);return()=>listeners.delete(fn);}
 export function readStoredViewAs(){try{const raw=sessionStorage.getItem(STORAGE_KEY);return raw?JSON.parse(raw):null;}catch{return null;}}
-export function setViewAs(next){
+// silent: só grava (usado antes de recarregar a página). Avisar o React aqui fazia-o redesenhar
+// o ecrã alterado por scripts antigos e dava o erro "The object can not be found here".
+export function setViewAs(next,{silent=false}={}){
  state=next||null;
  try{if(state)sessionStorage.setItem(STORAGE_KEY,JSON.stringify(state));else sessionStorage.removeItem(STORAGE_KEY);}catch{/* ignorar */}
+ if(silent)return;
  listeners.forEach(fn=>fn(state));
 }
 
