@@ -137,3 +137,39 @@
 .ufChPop button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;font:600 14px Montserrat,sans-serif;color:#eee}
 .ufChPop button:hover,.ufChPop button:active{background:#222}
 .ufChPop svg{color:#facc15}
+
+/* Desafio do aluno — opção B (separadores) */
+.ufChFoot .ufChCta{color:#facc15;font-weight:800}
+.ufChD{max-width:640px;display:grid;gap:12px}
+html body .ufChD>*{margin:0 !important}
+.ufChDSum{background:#111113;border:1px solid rgba(255,255,255,.07);border-radius:22px;padding:16px 18px}
+.ufChDTop{display:flex;justify-content:space-between;align-items:baseline}
+.ufChDTop b{font:800 34px Montserrat,sans-serif}.ufChDTop b small{font-size:15px;color:#77777e;font-weight:700}
+.ufChDTop em{font-style:normal;font:800 22px Montserrat,sans-serif;color:#facc15}
+.ufChDSum .ufChBar{margin:10px 0}
+.ufChDSum p{margin:0;font-size:12.5px;color:#8b8b93;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.ufChDSum p span{display:inline-flex;align-items:center;gap:4px;color:#facc15;font-weight:700}
+.ufChDTabs{display:flex;gap:22px;border-bottom:1px solid #1f1f22}
+.ufChDTabs button{appearance:none;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:#77777e;font:700 14px Montserrat,sans-serif;padding:10px 0;margin-bottom:-1px;cursor:pointer}
+.ufChDTabs button.on{color:#fff;border-bottom-color:#facc15}
+.ufChDCard{background:#111113;border:1px solid rgba(255,255,255,.07);border-radius:22px;padding:16px 18px;display:grid;gap:10px}
+.ufChDCard>b{font-size:15px}
+.ufChDLink{appearance:none;background:none;border:0;padding:0;color:#facc15;font:700 12.5px Montserrat,sans-serif;justify-self:start;cursor:pointer}
+html body .ufChDInput{font:800 34px Montserrat,sans-serif !important;text-align:center;padding:14px !important;border-radius:16px !important;background:#0a0a0b !important}
+.ufChDUnit{text-align:center;color:#77777e;font-size:12px;margin-top:-6px}
+.ufChDQuick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.ufChDQuick button{appearance:none;border:1px solid #2a2a2e;background:#18181b;color:#e4e4e7;border-radius:999px;padding:8px 14px;font:700 13px Montserrat,sans-serif;cursor:pointer}
+.ufChDCard .primary{width:100%;min-height:50px;border-radius:999px;justify-content:center}
+.ufChDRank{gap:0;padding:6px 18px}
+.ufChDRow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #1e1e21;font-size:14px}
+.ufChDRow:first-child{border-top:0}
+.ufChDRow .n{width:22px;font-weight:800;color:#facc15}.ufChDRow b{flex:1;font-weight:700}.ufChDRow .v{font-weight:800}
+.ufChDRow.me{background:rgba(250,204,21,.08);border-radius:12px;padding:12px 10px;margin:0 -10px;border-top-color:transparent}
+.ufChDRow.me+.ufChDRow{border-top-color:transparent}
+.ufChDEmpty,.ufChDHint{margin:0;font-size:12.5px;color:#8b8b93;text-align:center}
+.ufChDDays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.ufChDDays button{appearance:none;border:1px solid transparent;background:#1a1a1c;color:#a1a1aa;border-radius:10px;height:46px;display:grid;place-items:center;align-content:center;gap:1px;padding:0;cursor:pointer;font:inherit}
+.ufChDDays small{font-size:10px}.ufChDDays b{font-size:10.5px;font-weight:800}
+.ufChDDays button.ok{background:#facc15;color:#0a0a0a}
+.ufChDDays button.today{border-color:#facc15}
+.ufChDDays button:disabled{opacity:.35;cursor:default}
