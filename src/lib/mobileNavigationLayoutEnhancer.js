@@ -132,7 +132,7 @@ function rebuildMobileNavigation() {
 
   // O botão do avatar abre agora o menu da conta (React); já não é redirecionado para o perfil.
 
-  const assessmentMenuOnly = !isProfessional && document.querySelector('.appShell')?.dataset.assessmentPreference === 'declined';
+  const assessmentMenuOnly = !isProfessional && ['declined', 'not_applicable'].includes(document.querySelector('.appShell')?.dataset.assessmentPreference);
   const primaryAvailable = assessmentMenuOnly ? available.filter(button => normalizeLabel(button.textContent) !== 'avaliações') : available;
 
   if (!isProfessional) {
@@ -147,12 +147,13 @@ function rebuildMobileNavigation() {
     available.forEach((button) => { if (!known.has(button) && !extrasOrdered.includes(button)) extrasOrdered.push(button); });
     // Até 5 secções: todas na barra. Mais de 5: 4 na barra + "Menu" ao centro com as restantes.
     const extrasVisible = extrasOrdered;
-    const all = [...mainPool, ...extrasVisible, ...forcedOverflow];
+    // Avaliações escondidas quando o aluno não pretende fazer avaliação física.
+    const all = [...mainPool, ...extrasVisible];
     const fitsAll = all.length <= 5;
     let slotsPlan;
     let overflow = [];
     if (fitsAll) {
-      slotsPlan = [...mainPool.slice(0, 2), ...extrasVisible, ...forcedOverflow, ...mainPool.slice(2)];
+      slotsPlan = [...mainPool.slice(0, 2), ...extrasVisible, ...mainPool.slice(2)];
     } else {
       const visible = [...mainPool, ...extrasVisible].slice(0, 4);
       overflow = all.filter((button) => !visible.includes(button));
