@@ -82,7 +82,7 @@
   .mobileNavOverflowPanel::after {
     content: '';
     position: absolute;
-    left: 50%;
+    left: var(--uf-caret-x, 50%);
     bottom: -8px;
     width: 15px;
     height: 15px;

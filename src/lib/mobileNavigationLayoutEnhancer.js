@@ -49,6 +49,15 @@ function createOverflowPanel(sourceButtons, closePanel) {
   return panel;
 }
 
+// Aponta a seta do painel para o botão "Menu", esteja ele onde estiver na barra.
+function placeCaret(panel, menuButton) {
+  const panelRect = panel.getBoundingClientRect();
+  const buttonRect = menuButton.getBoundingClientRect();
+  if (!panelRect.width) return;
+  const x = buttonRect.left + buttonRect.width / 2 - panelRect.left;
+  panel.style.setProperty('--uf-caret-x', `${Math.max(18, Math.min(panelRect.width - 18, x))}px`);
+}
+
 function syncActiveState(bottomNav, sourceButtons) {
   const activeLabel = normalizeLabel(sourceButtons.find((button) => button.classList.contains('active'))?.textContent || '');
   bottomNav.querySelectorAll(':scope > .mobilePrimaryNavButton').forEach((button) => {
@@ -136,24 +145,35 @@ function rebuildMobileNavigation() {
     const known = new Set([dashboardButton, ...mainPool, ...forcedOverflow]);
     const extrasOrdered = ['agenda', 'pagamentos', 'atividades'].map(find).filter(Boolean);
     available.forEach((button) => { if (!known.has(button) && !extrasOrdered.includes(button)) extrasOrdered.push(button); });
-    const main = mainPool.slice(0, 4);
-    const extras = [...mainPool.slice(4), ...extrasOrdered, ...forcedOverflow];
-    // Se tudo cabe na barra (até 5 botões), mostra tudo e dispensa o "Menu".
-    const fitsAll = main.length + extras.length <= 5;
-    const needsMenu = !fitsAll && extras.length > 1;
-    const centre = !fitsAll && extras.length === 1 ? extras[0] : null;
-    const primary = main;
-    const overflow = needsMenu ? extras : [];
+    // Até 5 secções: todas na barra. Mais de 5: 4 na barra + "Menu" ao centro com as restantes.
+    const extrasVisible = extrasOrdered;
+    const all = [...mainPool, ...extrasVisible, ...forcedOverflow];
+    const fitsAll = all.length <= 5;
+    let slotsPlan;
+    let overflow = [];
+    if (fitsAll) {
+      slotsPlan = [...mainPool.slice(0, 2), ...extrasVisible, ...forcedOverflow, ...mainPool.slice(2)];
+    } else {
+      const visible = [...mainPool, ...extrasVisible].slice(0, 4);
+      overflow = all.filter((button) => !visible.includes(button));
+      const head = visible.slice(0, 2);
+      const tail = visible.slice(2);
+      // Extras (Agenda, Pagamentos) antes das secções principais restantes, para Desafios ficar no fim.
+      tail.sort((x, y) => Number(mainPool.includes(x)) - Number(mainPool.includes(y)));
+      slotsPlan = [...head, 'menu', ...tail];
+    }
+    const needsMenu = overflow.length > 0;
+    const primary = slotsPlan.filter((slot) => slot !== 'menu');
+    const centre = null;
+    const extras = extrasVisible;
     const layoutKey = `student${fitsAll ? '-all' : ''}::${extras.map((button) => normalizeLabel(button.textContent)).join('|')}::${primary.map((button) => normalizeLabel(button.textContent)).join('|')}::${centre ? normalizeLabel(centre.textContent) : ''}::${overflow.map((button) => normalizeLabel(button.textContent)).join('|')}`;
     if (bottomNav.dataset.mobileNavLayout !== layoutKey) {
       document.querySelector('.mobileNavOverflowPanel')?.remove();
       let panel = null;
       const closePanel = () => { if (!panel) return; panel.classList.remove('open'); bottomNav.querySelector('.mobileMoreMenuButton')?.setAttribute('aria-expanded', 'false'); };
-      const togglePanel = (menuButton) => { if (!panel) return; const willOpen = !panel.classList.contains('open'); panel.classList.toggle('open', willOpen); menuButton.setAttribute('aria-expanded', willOpen ? 'true' : 'false'); };
+      const togglePanel = (menuButton) => { if (!panel) return; const willOpen = !panel.classList.contains('open'); placeCaret(panel, menuButton); panel.classList.toggle('open', willOpen); menuButton.setAttribute('aria-expanded', willOpen ? 'true' : 'false'); };
       const fragment = document.createDocumentFragment();
-      const slots = fitsAll ? [...primary.slice(0, 2), ...extras, ...primary.slice(2)] : [...primary];
-      const middle = needsMenu ? 'menu' : centre;
-      if (middle) slots.splice(Math.min(2, slots.length), 0, middle);
+      const slots = slotsPlan;
       slots.forEach((slot) => fragment.appendChild(slot === 'menu' ? createMenuButton(togglePanel) : cloneNavButton(slot)));
       bottomNav.replaceChildren(fragment);
       bottomNav.style.gridTemplateColumns = `repeat(${slots.length}, minmax(0, 1fr))`;
@@ -202,6 +222,7 @@ function rebuildMobileNavigation() {
   const togglePanel = (menuButton) => {
     if (!panel) return;
     const willOpen = !panel.classList.contains('open');
+    placeCaret(panel, menuButton);
     panel.classList.toggle('open', willOpen);
     menuButton.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
   };
