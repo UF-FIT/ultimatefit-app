@@ -183,13 +183,12 @@ function StudentChallengeList({ challenges, student, counts, onOpen, onReload })
   const available = challenges.filter(c => c.status === 'active' && !mine(c) && c.end_date >= today);
   const finished = challenges.filter(c => c.status === 'completed' && mine(c));
   return <div className="ufCh">
-    <header className="ufChHead"><div><h1>Desafios</h1><p>Aceita, regista todos os dias e sobe no ranking.</p></div></header>
+    <header className="ufChHead"><div><h1>Desafios</h1>{!running.length && <p>Aceita, regista todos os dias e sobe no ranking.</p>}</div></header>
     {!running.length && <ChallengeStrip/>}
-    {running.length > 0 && <section><h2 className="ufChSection">{running.length === 1 ? 'O meu desafio' : 'Os meus desafios'}</h2><div className="ufChList">{running.map(c => <MyChallengeCard key={c.id} challenge={c} participant={mine(c)} studentId={student.id} count={counts[c.id] || 0} onOpen={onOpen}/>)}</div></section>}
-    <section><h2 className="ufChSection">Disponíveis para aceitar</h2>
-      {available.length ? <div className="ufChList">{available.map(c => <AvailableCard key={c.id} challenge={c} count={counts[c.id] || 0} onOpen={onOpen} onJoined={onReload}/>)}</div>
-        : <div className="ufChEmpty"><b>{running.length ? 'Já aceitaste todos os desafios ativos' : 'Sem desafios disponíveis'}</b><span>Quando o estúdio lançar um novo desafio, aparece aqui para aceitares.</span></div>}
-    </section>
+    {running.length > 0 && <div className="ufChList">{running.map(c => <MyChallengeCard key={c.id} challenge={c} participant={mine(c)} studentId={student.id} count={counts[c.id] || 0} onOpen={onOpen}/>)}</div>}
+    {available.length > 0 ? <section><h2 className="ufChSection">Disponíveis para aceitar</h2><div className="ufChList">{available.map(c => <AvailableCard key={c.id} challenge={c} count={counts[c.id] || 0} onOpen={onOpen} onJoined={onReload}/>)}</div></section>
+      : running.length ? <p className="ufChNone">Sem outros desafios por aceitar.</p>
+      : <div className="ufChEmpty"><b>Sem desafios disponíveis</b><span>Quando o estúdio lançar um novo desafio, aparece aqui para aceitares.</span></div>}
     {finished.length > 0 && <section><h2 className="ufChSection">Terminados</h2><div className="ufChRows">{finished.map(c => <FinishedRow key={c.id} challenge={c} participant={mine(c)} studentId={student.id} onOpen={onOpen}/>)}</div></section>}
   </div>;
 }
@@ -310,22 +309,23 @@ function StudentChallenge({ challenge, participant, onBack }) {
     {tab === 'registar' && <form className="ufChDCard" onSubmit={save}>
       <b>{selectedDate === today ? 'Quantos fizeste hoje?' : `Dia ${dayIndex + 1} · ${shortDate(selectedDate)}`}</b>
       {selectedDate !== today && dates.includes(today) && <button type="button" className="ufChDLink" onClick={() => setSelectedDate(today)}>Voltar a hoje</button>}
-      <input className="ufChDInput" type="number" inputMode="numeric" min="0" step="1" placeholder="0" aria-label={`Valor (${challenge.unit})`} value={value} onChange={e => setValue(e.target.value)} disabled={!editable}/>
+      <input className="ufChDInput" type="number" inputMode="numeric" min="0" step="1" placeholder="—" aria-label={`Valor (${challenge.unit})`} value={value} onChange={e => setValue(e.target.value)} disabled={!editable}/>
       <small className="ufChDUnit">{challenge.unit}</small>
       {editable && <div className="ufChDQuick">{quick.map(n => <button key={n} type="button" onClick={() => add(n)}>+{num(n)}</button>)}</div>}
       <button className="primary" disabled={!editable || busy || value === ''}>{busy ? 'A guardar…' : recordMap.has(selectedDate) ? 'Atualizar' : 'Guardar'}</button>
       {message && <p className="ufChMessage" role="status">{message}</p>}
     </form>}
 
+    {(tab === 'registar' || tab === 'dias') && <section className={tab === 'dias' ? 'ufChDCard' : 'ufChDDaysWrap'}>
+      <div className="ufChDDays">{dates.map((date, index) => { const row = recordMap.get(date); const future = date > today; return <button key={date} type="button" disabled={future} className={(row && Number(row.value) > 0 ? 'ok' : '') + (date === selectedDate ? ' today' : '')} onClick={() => { setSelectedDate(date); setTab('registar'); }} aria-label={`Dia ${index + 1}${row ? ': ' + row.value : ''}`}><small>{index + 1}</small>{tab === 'dias' && row && Number(row.value) > 0 ? <b>{num(row.value)}</b> : null}</button>; })}</div>
+      {tab === 'dias' && <p className="ufChDHint">Toca num dia para corrigir o registo.</p>}
+    </section>}
+
     {tab === 'ranking' && <section className="ufChDCard ufChDRank">
       {leaderboard.length ? leaderboard.map((row, index) => <div key={row.student_id} className={'ufChDRow' + (index === rankIndex ? ' me' : '')}><span className="n">{index + 1}</span><b>{index === rankIndex ? 'Tu' : row.student_name}</b><span className="v">{num(row.total_value)}</span></div>)
         : <p className="ufChDEmpty">Ainda não há registos no ranking.</p>}
     </section>}
 
-    {tab === 'dias' && <section className="ufChDCard">
-      <div className="ufChDDays">{dates.map((date, index) => { const row = recordMap.get(date); const future = date > today; return <button key={date} type="button" disabled={future} className={(row && Number(row.value) > 0 ? 'ok' : '') + (date === today ? ' today' : '')} onClick={() => { setSelectedDate(date); setTab('registar'); }} aria-label={`Dia ${index + 1}${row ? ': ' + row.value : ''}`}><small>{index + 1}</small>{row && Number(row.value) > 0 ? <b>{num(row.value)}</b> : null}</button>; })}</div>
-      <p className="ufChDHint">Toca num dia para corrigir o registo.</p>
-    </section>}
   </div>;
 }
 
