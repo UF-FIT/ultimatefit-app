@@ -1,0 +1,106 @@
+# ESTADO DA APP — ULTIMATE FIT
+
+> Ficheiro de contexto para cada conversa nova com o Claude. **Ler no início, atualizar sempre que algo é publicado.**
+> Última atualização: 9 dez 2026 (PR #87)
+
+## 1. Essencial
+
+| | |
+|---|---|
+| App | https://app.ultimatefit.pt (também responde em desafios.ultimatefit.pt e atividades.ultimatefit.pt) |
+| Repositório | UF-FIT/ultimatefit-app (branch `main` = produção) |
+| Supabase | projeto `puxxsvyquenxlvvvirka` (RLS + RPCs SECURITY DEFINER + edge functions) |
+| Vercel | equipa `ultimate-fits-projects`, projeto `ultimatefit-app` (preview por branch, **mesma BD de produção**) |
+| Stack | React + Vite (SPA), Supabase, Resend (emails), Zapier (automações) |
+| Dono | Rui Marques (admin). Co-proprietário: Manuel Gonzalez |
+
+**Regras:** não mexer no site institucional ultimatefit.pt · manter plano gratuito e app leve · automações no Zapier · português de Portugal · na dúvida, perguntar antes.
+
+## 2. Fluxo de trabalho
+
+1. Vídeo/print do Rui → feedback honesto.
+2. Design → 3 propostas (JPG lado a lado) → Rui escolhe.
+3. Implementar num branch → enviar link de partilha da Vercel (`get_access_to_vercel_url`).
+4. Só fazer merge quando o Rui disser **"publica"** (PR squash via `gh api`).
+5. Confirmar que o deployment de produção tem o alias `app.ultimatefit.pt`.
+6. Atualizar este ficheiro.
+
+Notas técnicas:
+- Testes: `npm test` (34 testes). Verificação rápida de sintaxe: esbuild no ficheiro alterado.
+- Há "enhancers" antigos que mexem no DOM (`src/lib/*Enhancer*`). Ex.: `mobileNavigationLayoutEnhancer.js` monta a barra de baixo a partir dos botões da sidebar. Evitar que o React redesenhe zonas alteradas por eles (causa erros "The object can not be found here").
+- Os estilos globais de botões inflacionam botões novos → usar `html body .classe ...!important` quando necessário.
+- Separadores sublinhados têm um estilo único em `src/styles/underline-tabs.css` (modelo: Alunos · Ativos/Pedidos/Inativos). Cápsulas amarelas = filtros (estilo próprio).
+
+## 3. Perfis
+
+- **Admin / Gestão** (Rui, Manuel): tudo, incluindo Gestão (finanças), Backoffice, Leads.
+- **Professor**: os seus alunos, agenda, planos, avaliações, pagamentos.
+- **Aluno**: Hoje, Treino, Avaliações*, Nutrição*, Desafios, Agenda*, Pagamentos* (*conforme permissões por aluno).
+- **"Ver como aluno"**: a equipa vê a app como o aluno, só consulta (grava em sessionStorage e recarrega).
+
+Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
+
+## 4. O que existe (resumo por área)
+
+**Professor / equipa**
+- Dashboard: cartões do dia, % de pagamentos do mês, alertas.
+- Alunos: lista (Ativos / Pedidos / Inativos), código/QR de adesão ao estúdio. Ficha do aluno com separadores **Resumo · Treino · Avaliações · Ficha**, "Dar treino" (modo treinador) e "Ver como aluno".
+- Permissões por aluno: Agenda, Pagamentos, Nutrição (desligada por defeito), preferência de avaliação (Prevista / Não pretende realizar / Não aplicável).
+- Agenda: cabeçalho compacto (Packs, +), vista Dia em lista, vista Semana em grelha (com hoje ao centro); packs de sessões; copiar semana.
+- Tipos de sessão: **Personal Training**, **PT Duo** (exatamente 2), **Group Training** (3+), Avaliação, Treino online.
+- Planos de treino (editor por passos), Biblioteca de exercícios (por grupo muscular).
+- Avaliações físicas + PAR-Q obrigatório e versionado.
+- Pagamentos: mensalidades (com suspensão), packs, PT Duo; resumo do mês com barra de progresso.
+- Desafios: criação, ranking, registos diários.
+- Pilates, Nutrição.
+- Gestão (finanças): separadores Mês / Movimentos / Relatórios.
+- Backoffice em mosaicos: Alunos visíveis, Manutenção, Professores (lista compacta), Comunicações (campanhas de email).
+- Leads (só admins) — ver também Zapier / folha "Manifestações de interesse".
+
+**Aluno**
+- Barra de baixo: até 5 secções ficam todas visíveis; mais de 5 → 4 + "Menu" ao centro com as restantes. Avaliações saem da barra se a preferência for "não pretende"/"não aplicável".
+- Hoje: próxima sessão, treino do dia ("Começar"), desafio, cartão de Consistência (X/7 + calendário do mês com 🔥).
+- Treino: semana seg–dom com 🔥, plano, execução do treino. **Meu progresso**: escuro, resumo do mês, separadores Corpo (boneco frente/costas com mapa de calor) / Músculos / Exercícios.
+- Agenda: vista Semana em lista por defeito, saldo do pack.
+- Pagamentos: estado do mês ("Pago", "Por pagar", "Em atraso" ou "Tudo regularizado"), atrasos, próximo pagamento, anteriores.
+- Desafios: entrar no desafio → Registar / Ranking / Dias.
+
+## 5. Decisões já tomadas (não reverter sem perguntar)
+
+- "Aula de grupo" com 2 pessoas passou a **PT Duo**; Group Training é só para 3+.
+- "Treino Personalizado" chama-se **Personal Training**.
+- Secção "Avisos" (app_notices) foi eliminada da interface.
+- Nutrição desligada por defeito para todos os alunos.
+- Alunos com preferência "não pretende realizar" não veem nada de avaliações; o professor não vê o cartão "Avaliações físicas" (exceto se já houver avaliações).
+
+## 6. Pendente / em pausa
+
+**Em pausa (só retomar quando o Rui pedir)**
+- **MB WAY**: branch `mbway` (não publicado). Edge function `mbway` e migração `20261208233000_mbway_payments.sql` já aplicadas na BD. Cada professor recebe à parte.
+- **Faturas para alunos**.
+
+**Do lado do Rui (por fazer)**
+- Aprovar a eliminação da tabela `app_notices` (dizer "apaga a tabela").
+- Apagar o bucket de storage `community-media`.
+- Remover o domínio `atividades.ultimatefit.pt` da Vercel.
+
+**Ideias sugeridas, não pedidas**
+- Ranking dos desafios por consistência, ou esconder os números dos outros alunos.
+
+## 7. Histórico recente (PRs)
+
+| PR | Alteração |
+|---|---|
+| #87 | Ver como aluno: sem ecrã de erro ao entrar/sair |
+| #86 | Barra do aluno: 5 lugares, Menu alinhado, sem Avaliações quando não pretende |
+| #85 | Separadores sublinhados com um só estilo |
+| #83–84 | Perfil do aluno: sem "Avaliar"/cartão quando não pretende avaliação |
+| #82 | Meu progresso: redesign (opção A + boneco novo) |
+| #81 | Pagamentos do aluno: "Tudo regularizado" |
+| #80 | Barra do aluno: todas as secções quando cabem |
+| #79 | Agenda: cabeçalho compacto, lista, Semana do aluno |
+| #78 | Designações Personal Training / PT Duo / Group Training |
+| #77 | Hoje do aluno (opção B) |
+| #76 | Menu do aluno ao centro + Nutrição por aluno |
+| #71–75 | Ficha do aluno com separadores; Desafios do aluno |
+| #67–70 | Backoffice em mosaicos; Dashboard com % pagamentos; resumo de pagamentos |
