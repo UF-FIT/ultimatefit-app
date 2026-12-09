@@ -31,7 +31,16 @@ export async function myJoinRequest() {
   const rows = await rpc('my_join_request');
   return rows?.[0] || null;
 }
-export const pendingJoinRequests = () => rpc('pending_join_requests').then(rows => rows || []);
+// Cada professor (administradores incluídos) só vê os pedidos dirigidos a si.
+export async function pendingJoinRequests() {
+  const rows = (await rpc('pending_join_requests')) || [];
+  if (!rows.length) return rows;
+  const { data: userData } = await supabase.auth.getUser();
+  const userId = userData?.user?.id;
+  if (!userId) return [];
+  const { data: trainer } = await supabase.from('trainer_profiles').select('id').eq('profile_id', userId).maybeSingle();
+  return trainer?.id ? rows.filter(row => row.trainer_id === trainer.id) : [];
+}
 export const submitJoinRequest = fields => invoke({ action: 'submit', ...fields });
 export const decideJoinRequest = (requestId, approve) => invoke({ action: approve ? 'approve' : 'reject', requestId });
 

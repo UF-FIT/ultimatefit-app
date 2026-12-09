@@ -1,5 +1,4 @@
 import React, {createContext, useContext, useEffect, useMemo, useState} from 'react';
-import {createPortal} from 'react-dom';
 import {useLocation} from 'react-router-dom';
 import {load, save} from '../lib/storage';
 import {useAuth} from './AuthContext';
@@ -37,27 +36,10 @@ function buildInitial(){
  };
 }
 
-function scopeStorageKey(profileId){return `ultimatefit-student-scope:${profileId}`;}
-
-function DashboardScopeToggle({enabled,onChange,assignedCount,allCount}){
- return <div style={{margin:'0 0 22px'}}>
-  <div className="card pad" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:20,borderColor:enabled?'rgba(250,204,21,.35)':undefined}}>
-   <div>
-    <div style={{fontSize:12,fontWeight:800,letterSpacing:'.08em',color:'#facc15',marginBottom:6}}>VISUALIZAÇÃO DE ALUNOS</div>
-    <h3 style={{margin:'0 0 5px'}}>Ver todos os alunos do estúdio</h3>
-    <p style={{margin:0,opacity:.7,fontSize:13}}>{enabled?`Ativo · a mostrar todos os ${allCount} alunos registados no estúdio.`:`Desativado · a mostrar apenas os ${assignedCount} alunos atribuídos a ti.`}</p>
-   </div>
-   <button type="button" className={enabled?'toggle on':'toggle'} onClick={()=>onChange(enabled?'assigned':'all')} aria-pressed={enabled} title={enabled?'Mostrar apenas os meus alunos':'Mostrar todos os alunos do estúdio'}><span/></button>
-  </div>
- </div>;
-}
-
 export function AppProvider({children}){
  const {profile}=useAuth();
  const location=useLocation();
  const [data,setData]=useState(buildInitial);
- const [staffStudentScope,setStaffStudentScopeState]=useState('assigned');
- const [dashboardToggleTarget,setDashboardToggleTarget]=useState(null);
  const [studentsLoading,setStudentsLoading]=useState(true);
  const [studentsError,setStudentsError]=useState('');
  const [assessmentsLoading,setAssessmentsLoading]=useState(true);
@@ -72,16 +54,6 @@ export function AppProvider({children}){
   const {students,assessments,exercises,muscleGroups,blockTypes,plans,workoutCompletions,nutrition,nutritionConsultationRequests,goals,messages,notices,...safeToStore}=data;
   save('ultimatefit-mvp',safeToStore);
  },[data]);
-
- useEffect(()=>{
-  if(!profile?.id){setStaffStudentScopeState('assigned');return;}
-  try{
-   const stored=localStorage.getItem(scopeStorageKey(profile.id));
-   setStaffStudentScopeState(stored==='all'?'all':'assigned');
-  }catch{
-   setStaffStudentScopeState('assigned');
-  }
- },[profile?.id]);
 
  async function refreshStudents(){
   if(!profile){setData(d=>({...d,students:[]}));setStudentsLoading(false);return []}
@@ -144,14 +116,14 @@ export function AppProvider({children}){
  const assignedStudents=useMemo(()=>{
   if(!currentUser) return [];
   if(currentUser.role==='aluno') return allStudents.filter(student=>student.userId===currentUser.id);
-  return allStudents.filter(student=>student.trainerIds?.includes(currentUser.id));
+  // Cada professor (administradores incluídos) vê só os seus alunos.
+  // Os administradores veem também os alunos sem professor, para não ficarem perdidos.
+  return allStudents.filter(student=>student.trainerIds?.includes(currentUser.id)||(currentUser.role==='admin'&&!student.trainerIds?.length));
  },[allStudents,currentUser?.id,currentUser?.role]);
  const visibleStudents=useMemo(()=>{
   if(!currentUser) return allStudents;
-  if(currentUser.role==='aluno') return assignedStudents;
-  if(currentUser.role==='admin'&&staffStudentScope==='all') return allStudents;
   return assignedStudents;
- },[allStudents,assignedStudents,currentUser?.role,staffStudentScope]);
+ },[allStudents,assignedStudents,currentUser]);
  const visibleStudentIds=useMemo(()=>new Set(visibleStudents.map(student=>student.id)),[visibleStudents]);
  const scopedData=useMemo(()=>{
   if(viewAsStudent){
@@ -163,36 +135,13 @@ export function AppProvider({children}){
   return {...data,students:visibleStudents,assessments:filterByStudent(data.assessments),plans:filterByStudent(data.plans),workoutCompletions:filterByStudent(data.workoutCompletions),nutrition:filterByStudent(data.nutrition),nutritionConsultationRequests:filterByStudent(data.nutritionConsultationRequests),goals:filterByStudent(data.goals),messages:filterByStudent(data.messages)};
  },[data,currentUser?.id,currentUser?.role,visibleStudents,visibleStudentIds]);
 
- function setStaffStudentScope(scope){
-  if(currentUser?.role!=='admin') return;
-  const next=scope==='all'?'all':'assigned';setStaffStudentScopeState(next);
-  try{localStorage.setItem(scopeStorageKey(currentUser.id),next);}catch{}
- }
-
  const initialDataLoading=studentsLoading||assessmentsLoading||trainingLoading||communityLoading||nutritionLoading;
 
- useEffect(()=>{
-  setDashboardToggleTarget(null);
-  if(initialDataLoading||currentUser?.role!=='admin'||!['/','/dashboard'].includes(location.pathname.replace(/\/$/,'' )||'/')) return;
-  let container;
-  const timer=setTimeout(()=>{
-   const content=document.querySelector('.content');
-   const heading=content?.querySelector('.heading');
-   if(!content||!heading) return;
-   container=document.createElement('div');
-   container.dataset.dashboardStudentScope='true';
-   heading.insertAdjacentElement('afterend',container);
-   setDashboardToggleTarget(container);
-  },0);
-  return ()=>{clearTimeout(timer);setDashboardToggleTarget(null);if(container?.parentNode)container.parentNode.removeChild(container)};
- },[location.pathname,currentUser?.id,currentUser?.role,initialDataLoading]);
-
  const update=(key,fn)=>setData(d=>({...d,[key]:typeof fn==='function'?fn(d[key]):fn}));
- const api=useMemo(()=>({data:scopedData,setData,update,currentUser,viewAs:viewAsStudent?viewAs:null,startViewAs,stopViewAs,staffStudentScope,setStaffStudentScope,allStudentsCount:allStudents.length,assignedStudentsCount:assignedStudents.length,refreshStudents,studentsLoading,studentsError,refreshAssessments,assessmentsLoading,assessmentsError,refreshTraining,trainingLoading,trainingError,refreshCommunity,communityLoading,communityError,refreshNutrition,nutritionLoading,nutritionError}),[scopedData,currentUser,staffStudentScope,allStudents.length,assignedStudents.length,studentsLoading,studentsError,assessmentsLoading,assessmentsError,trainingLoading,trainingError,communityLoading,communityError,nutritionLoading,nutritionError]);
+ const api=useMemo(()=>({data:scopedData,setData,update,currentUser,viewAs:viewAsStudent?viewAs:null,startViewAs,stopViewAs,refreshStudents,studentsLoading,studentsError,refreshAssessments,assessmentsLoading,assessmentsError,refreshTraining,trainingLoading,trainingError,refreshCommunity,communityLoading,communityError,refreshNutrition,nutritionLoading,nutritionError}),[scopedData,currentUser,studentsLoading,studentsError,assessmentsLoading,assessmentsError,trainingLoading,trainingError,communityLoading,communityError,nutritionLoading,nutritionError]);
 
  return <AppContext.Provider value={api}>
   {!initialDataLoading&&children}
-  {dashboardToggleTarget&&currentUser?.role==='admin'&&createPortal(<DashboardScopeToggle enabled={staffStudentScope==='all'} onChange={setStaffStudentScope} assignedCount={assignedStudents.length} allCount={allStudents.length}/>,dashboardToggleTarget)}
  </AppContext.Provider>
 }
 export const useApp=()=>useContext(AppContext);
