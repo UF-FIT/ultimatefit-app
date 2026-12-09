@@ -1,6 +1,7 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import PageLoader,{useReady} from './PageLoader';
 import {createPortal} from 'react-dom';
+import {CalendarDays,Package,Plus} from 'lucide-react';
 import {useApp} from '../contexts/AppContext';
 import {cents,fetchPayments,money,paymentRpc,today} from '../lib/payments';
 import {addDays,agendaRpc,attendanceLabels,attendanceView,pastDateWarning,savedSessionMessage,localDateTime,monday,sessionKinds,shortDate} from '../lib/agenda';
@@ -193,8 +194,8 @@ function PackPartnerForm({pack,students,onClose,onSaved}){
 export default function AgendaModule(){
  const {data,currentUser}=useApp();
  const [day,setDay]=useState(today());
- const [view,setView]=useState(()=>typeof window!=='undefined'&&window.matchMedia('(max-width: 760px)').matches?'day':'week');
- const [access,setAccess]=useState(null),[snapshot,setSnapshot]=useState({sessions:[],attendance:[],packs:[]}),[payments,setPayments]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[dialog,setDialog]=useState(null),[tab,setTab]=useState('agenda'),[revision,setRevision]=useState(0),[toast,setToast]=useState(null);
+ const [view,setView]=useState(()=>currentUser?.role==='aluno'?'week':typeof window!=='undefined'&&window.matchMedia('(max-width: 760px)').matches?'day':'week');
+ const [access,setAccess]=useState(null),[snapshot,setSnapshot]=useState({sessions:[],attendance:[],packs:[]}),[payments,setPayments]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[dialog,setDialog]=useState(null),[tab,setTab]=useState('agenda'),[openId,setOpenId]=useState(null),[revision,setRevision]=useState(0),[toast,setToast]=useState(null);
  const ready=useReady(loading);
  const quietRef=useRef(false),toastTimer=useRef(null);
  const week=monday(day),manager=access==='manage';
@@ -237,29 +238,36 @@ export default function AgendaModule(){
   if(target!==day)setDay(target);
  },[manager,loading,ready,week,loadedWeek,weekEvents.length]);
  useLayoutEffect(()=>{
-  if(manager||view!=='week'||!ready)return;
+  if(view!=='week'||!ready)return;
   const box=calendarRef.current;if(!box)return;
   const col=box.querySelector('.ufAgendaWeekDay.isSelected');
   if(col){const left=col.offsetLeft-(box.clientWidth-col.offsetWidth)/2;box.scrollLeft=Math.max(0,left);}
   const first=weekEvents.filter(s=>s.sessionDate===day).sort((a,b)=>a.startMinutes-b.startMinutes)[0];
   if(first&&box.scrollHeight>box.clientHeight+4){box.scrollTop=Math.max(0,((first.startMinutes-startHour*60)/60)*hourHeight-hourHeight);}
- },[manager,view,ready,day,week,weekEvents.length]);
+ },[view,ready,day,week,weekEvents.length]);
  const packOptions=snapshot.packs.filter(p=>payments.find(pay=>pay.id===p.payment_id)?.status!=='cancelled');
  const eventNames=session=>session.members.map(a=>students.find(st=>st.id===a.student_id)?.name||'Aluno').join(' + ');
  const eventKind=session=>sessionKinds[session.kind]||'Sessão';
  if(access==='none')return <section className="ufPayments"><h1>Agenda</h1><p>Esta funcionalidade ainda não está disponível para esta conta.</p></section>;
  if(!ready) return <PageLoader/>;
  return <section className="ufPayments ufAgenda">
-  <div className="ufPaymentHeading"><div><h1>{manager?'Agenda':'A minha agenda'}</h1><p>Sessões PT e saldo dos packs.</p></div>{manager&&<button className="primary" disabled={loading} onClick={()=>setDialog({type:'session'})}>+ Nova sessão</button>}</div>
-  <div className="ufPaymentFilters"><button aria-pressed={tab==='agenda'} onClick={()=>setTab('agenda')}>Agenda</button><button aria-pressed={tab==='packs'} onClick={()=>setTab('packs')}>Packs de sessões</button></div>
+  <div className="ufAgHead2">
+   <h1>{tab==='packs'?'Packs':manager?'Agenda':'A minha agenda'}</h1>
+   <div className="ufAgIcons">
+    {(manager||tab==='packs')&&<button type="button" className={'ufAgIcon'+(tab==='packs'?' on':'')} aria-label={tab==='packs'?'Voltar às sessões':'Packs de sessões'} title={tab==='packs'?'Sessões':'Packs de sessões'} onClick={()=>setTab(tab==='packs'?'agenda':'packs')}>{tab==='packs'?<CalendarDays size={21}/>:<Package size={21}/>}</button>}
+    {manager&&<button type="button" className="ufAgAdd" disabled={loading} aria-label={tab==='packs'?'Novo pack':'Nova sessão'} title={tab==='packs'?'Novo pack':'Nova sessão'} onClick={()=>setDialog({type:tab==='packs'?'pack':'session'})}><Plus size={24}/></button>}
+   </div>
+  </div>
   {notice&&<p role="status" className="ufPaymentNotice">{notice}</p>}{error&&<div role="alert" className="ufPaymentError">{error}<button onClick={()=>setRevision(n=>n+1)}>Tentar novamente</button></div>}
   {!ready?null:!error&&<>
    {tab==='agenda'?<>
-    <div className="ufAgendaToolbar">
-     <div className="ufAgendaDateNav"><button aria-label="Anterior" onClick={()=>setDay(addDays(day,view==='week'?-7:-1))}>‹</button><button onClick={()=>setDay(todayValue)}>Hoje</button><button aria-label="Seguinte" onClick={()=>setDay(addDays(day,view==='week'?7:1))}>›</button><span className="ufAgendaRange">{view==='week'?new Date(week+'T12:00:00Z').toLocaleDateString('pt-PT',{day:'numeric',month:'long',timeZone:'UTC'})+' – '+new Date(addDays(week,6)+'T12:00:00Z').toLocaleDateString('pt-PT',{day:'numeric',month:'long',timeZone:'UTC'}):new Date(day+'T12:00:00Z').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</span></div>
-     <div className="ufAgendaToolbarActions"><div className="ufAgendaViewSwitch" role="group" aria-label="Vista da agenda"><button aria-pressed={view==='week'} onClick={()=>setView('week')}>Semana</button><button aria-pressed={view==='day'} onClick={()=>setView('day')}>Dia</button></div>{manager&&<button onClick={()=>setDialog({type:'copy'})}>Copiar semana</button>}</div>
+    <div className="ufAgBar">
+     <b className="ufAgMonth">{new Date(day+'T12:00:00Z').toLocaleDateString('pt-PT',{month:'long',timeZone:'UTC'}).replace(/^./,c=>c.toUpperCase())}</b>
+     {(view==='week'?week!==monday(todayValue):day!==todayValue)&&<button type="button" className="ufAgToday" onClick={()=>setDay(todayValue)}>Hoje</button>}
+     <span className="ufAgArrows"><button type="button" aria-label="Anterior" onClick={()=>setDay(addDays(day,view==='week'?-7:-1))}>‹</button><button type="button" aria-label="Seguinte" onClick={()=>setDay(addDays(day,view==='week'?7:1))}>›</button></span>
+     <span className="ufAgSeg" role="group" aria-label="Vista da agenda"><button type="button" aria-pressed={view==='week'} onClick={()=>{if(monday(day)===monday(todayValue))setDay(todayValue);setView('week');}}>Semana</button><button type="button" aria-pressed={view==='day'} onClick={()=>setView('day')}>Dia</button></span>
     </div>
-    {view==='week'?<div className="ufAgendaCalendar" ref={calendarRef} aria-label="Agenda semanal">
+    {view==='week'&&manager?<div className="ufAgendaCalendar" ref={calendarRef} aria-label="Agenda semanal">
      <div className="ufAgendaWeekHeader"><span className="ufAgendaWeekCorner" aria-hidden="true"/>{weekDays.map((date,i)=><button type="button" key={date} className={'ufAgendaWeekDay'+(date===day?' isSelected':'')+(date===todayValue?' isToday':'')} aria-label={fullDays[i]+' '+shortDate(date)} onClick={()=>{setDay(date);setView('day');}}><small>{fullDays[i]}</small><strong>{Number(date.slice(8,10))}</strong></button>)}</div>
      <div className="ufAgendaTimeline" style={{'--agenda-hour-height':hourHeight+'px','--agenda-hour-count':hourCount}}>
       <div className="ufAgendaTimeLabels" aria-hidden="true">{hours.map((hour,i)=><span key={hour} style={{top:(i*hourHeight)+'px'}}>{String(hour).padStart(2,'0')}:00</span>)}</div>
@@ -269,12 +277,32 @@ export default function AgendaModule(){
       </div>)}
      </div>
     </div>:<>
-     <div className="ufAgendaDays">{weekDays.map((date,i)=>{const has=weekEvents.some(s=>s.sessionDate===date);return <button key={date} aria-pressed={day===date} aria-label={fullDays[i]+' '+shortDate(date)} onClick={()=>setDay(date)}><small>{shortDays[i]}</small><strong>{Number(date.slice(8,10))}</strong><span aria-hidden="true">{has?'•':' '}</span></button>;})}</div>
-     <h2 className="ufAgendaDayTitle">{new Date(day+'T12:00:00Z').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})}{day===todayValue?' · Hoje':''}</h2>
-     <div className="ufAgendaSessions">{daySessions.length?daySessions.map(s=>{const members=s.members;return <article key={s.id}><header><div><strong>{s.local.slice(11)} — {localDateTime(new Date(new Date(s.starts_at).getTime()+s.duration*60000)).slice(11)}</strong><p>{eventKind(s)} · {s.duration} min</p>{s.location&&<small>{s.location}</small>}</div>{manager&&<div className="ufAgendaSessionActions"><button disabled={members.some(a=>a.status!=='booked')} title="Para editar, as presenças têm de estar Por registar" onClick={()=>setDialog({type:'session',session:s})}>Editar</button><button type="button" className="ufAgendaDeleteSession" aria-label={`Eliminar sessão das ${s.local.slice(11,16)} com ${eventNames(s)}`} onClick={()=>setDialog({type:'delete-session',session:s,members})}>Eliminar</button></div>}</header>{members.map(a=>{const pack=snapshot.packs.find(p=>p.id===a.pack_id);return <div key={a.student_id} className="ufAgendaPerson"><div><b>{students.find(st=>st.id===a.student_id)?.name||'Aluno'}</b><small>{attendanceLabels[a.status]}{pack?(' · '+(a.deduct?'1 sessão utilizada':'Nenhuma sessão utilizada')+' · '+pack.title):' · Sem pack'}</small></div>{manager&&<AttendanceActions row={a} name={students.find(st=>st.id===a.student_id)?.name||'Aluno'} onMore={()=>setDialog({type:'attendance',row:a})} onSaved={markedPresent}/>}</div>;})}</article>;}):<p className="ufPaymentEmpty">Sem sessões neste dia.</p>}</div>
+    <div className="ufAgendaDays ufAgDays">{weekDays.map((date,i)=>{const has=weekEvents.some(s=>s.sessionDate===date);return <button key={date} aria-pressed={view==='day'?day===date:date===todayValue} className={date===todayValue?'isToday':''} aria-label={fullDays[i]+' '+shortDate(date)} onClick={()=>{setDay(date);setView('day');}}><small>{shortDays[i].replace('.','').charAt(0).toUpperCase()}</small><strong>{Number(date.slice(8,10))}</strong><span aria-hidden="true">{has?'•':' '}</span></button>;})}</div>
+    <div className="ufAgList">
+     {(view==='week'?weekDays:[day]).map(date=>{const list=weekEvents.filter(x=>x.sessionDate===date).sort((x,y)=>x.startMinutes-y.startMinutes||x.id.localeCompare(y.id));if(view==='week'&&!list.length)return null;const label=new Date(date+'T12:00:00Z').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',timeZone:'UTC'}).replace('-feira','');return <section key={date} className="ufAgDay"><h3>{date===todayValue?'Hoje · ':''}{label}{manager&&list.length?` · ${list.length} ${list.length===1?'sessão':'sessões'}`:''}</h3>
+      {list.length?list.map(s=>{const members=s.members;const open=openId===s.id;const active=members.filter(m=>m.status!=='cancelled');const present=active.filter(m=>m.status==='present').length;const started=new Date(s.starts_at).getTime()<Date.now();
+       const mine=members[0];
+       const chip=manager?(!active.length?['Cancelada','']:present===active.length?[active.length>1?'Presentes':'Presente','ok']:present>0||active.some(m=>m.status==='absent')?[`${present}/${active.length}`,'y']:started?['Registar','']:['Marcada','soft'])
+        :(mine?.status==='present'?['Feita','ok']:mine?.status==='absent'?['Faltou','']:mine?.status==='cancelled'?['Cancelada','']:['Marcada','y']);
+       const end=localDateTime(new Date(new Date(s.starts_at).getTime()+s.duration*60000)).slice(11);
+       return <article key={s.id} className={'ufAgRow'+(open?' open':'')+(s.kind==='duo'||s.kind==='group'?' isGroup':'')}>
+        <button type="button" className="ufAgRowMain" onClick={()=>manager&&setOpenId(open?null:s.id)} aria-expanded={manager?open:undefined}>
+         <span className="ufAgTime"><b>{s.local.slice(11)}</b><small>{end}</small></span>
+         <span className="ufAgWho"><b>{manager?eventNames(s).replace(/ \+ /g,' & '):eventKind(s)}</b><small>{manager?eventKind(s):`${s.duration} min`}{s.location?' · '+s.location:''}</small></span>
+         <em className={'ufAgChip '+chip[1]}>{chip[0]}</em>
+        </button>
+        {manager&&open&&<div className="ufAgDetail">
+         {members.map(a=>{const pack=snapshot.packs.find(p=>p.id===a.pack_id);return <div key={a.student_id} className="ufAgendaPerson"><div><b>{students.find(st=>st.id===a.student_id)?.name||'Aluno'}</b><small>{attendanceLabels[a.status]}{pack?(' · '+(a.deduct?'1 sessão utilizada':'Nenhuma sessão utilizada')+' · '+pack.title):' · Sem pack'}</small></div><AttendanceActions row={a} name={students.find(st=>st.id===a.student_id)?.name||'Aluno'} onMore={()=>setDialog({type:'attendance',row:a})} onSaved={markedPresent}/></div>;})}
+         <div className="ufAgDetailActions"><button type="button" disabled={members.some(a=>a.status!=='booked')} title="Para editar, as presenças têm de estar Por registar" onClick={()=>setDialog({type:'session',session:s})}>Editar</button><button type="button" className="ufAgendaDeleteSession" aria-label={`Eliminar sessão das ${s.local.slice(11,16)} com ${eventNames(s)}`} onClick={()=>setDialog({type:'delete-session',session:s,members})}>Eliminar</button></div>
+        </div>}
+       </article>;}):<p className="ufAgEmpty">Sem sessões neste dia.</p>}
+     </section>;})}
+     {view==='week'&&!weekEvents.length&&<p className="ufAgEmpty">Sem sessões nesta semana.</p>}
+    </div>
     </>}
+    {!manager&&(()=>{const pk=snapshot.packs.filter(p=>p.total>p.used);if(!pk.length)return null;const left=pk.reduce((t,p)=>t+(p.total-p.used),0);return <button type="button" className="ufAgPack" onClick={()=>setTab('packs')}><span><small>{pk.length===1?pk[0].title:'Packs de sessões'}</small><b>{left} {left===1?'sessão restante':'sessões restantes'}</b></span><em>›</em></button>;})()}
+    {manager&&<button type="button" className="ufAgCopy" onClick={()=>setDialog({type:'copy'})}>Copiar esta semana</button>}
    </>:<>
-    <div className="ufPaymentHeading"><h2>Packs de sessões</h2>{manager&&<button className="primary" onClick={()=>setDialog({type:'pack'})}>+ Novo pack</button>}</div>
     <div className="ufAgendaPacks">{snapshot.packs.length?snapshot.packs.map(p=>{const payment=payments.find(pay=>pay.id===p.payment_id);return <article key={p.id}><h3>{p.title}</h3>{manager&&<p>{students.find(s=>s.id===p.student_id)?.name||'Aluno'}</p>}<p>{p.duration_minutes?p.duration_minutes+' min por sessão':'Duração não indicada'}</p>{p.partner_name&&<p>Partilhado com {p.partner_name}</p>}<strong>{p.total-p.used}<small> de {p.total} sessões disponíveis</small></strong><progress max={p.total} value={p.used} aria-label="Sessões utilizadas"/><p>{p.used} utilizadas{payment&&<> · {payment.status==='paid'?'Pago':payment.status==='cancelled'?'Pagamento anulado':'Pagamento pendente'}</>}</p>{manager&&<div className="ufPaymentActions"><button onClick={()=>setDialog({type:'pack-partner',pack:p})}>Gerir duo</button><button onClick={()=>setDialog({type:'pack',template:p})}>Renovar pack</button></div>}</article>;}):<p>Ainda não existem packs.{manager?' Cria um pack ou associa um pagamento de pack já registado.':''}</p>}</div>
    </>}
   </>}
