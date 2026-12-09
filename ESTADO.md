@@ -70,7 +70,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 - "Aula de grupo" com 2 pessoas passou a **PT Duo**; Group Training é só para 3+.
 - "Treino Personalizado" chama-se **Personal Training**.
 - Secção "Avisos" (app_notices) foi eliminada da interface.
-- Secção **Leads** eliminada da app (PR #92). As manifestações de interesse ficam só na folha Google "Manifestações de interesse".
+- Secção **Leads** eliminada da app (PR #92). As manifestações de interesse ficam só na folha Google "Manifestações de interesse". Tabela `studio_leads` apagada da BD (PR #94).
 - Nutrição desligada por defeito para todos os alunos.
 - Alunos com preferência "não pretende realizar" não veem nada de avaliações; o professor não vê o cartão "Avaliações físicas" (exceto se já houver avaliações).
 
@@ -82,7 +82,6 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 
 **Do lado do Rui (por fazer)**
 - Aprovar a eliminação da tabela `app_notices` (dizer "apaga a tabela").
-- Decidir se apaga a tabela `studio_leads` (68 leads importadas da folha; nada escreve nela).
 - Apagar o bucket de storage `community-media`.
 - Remover o domínio `atividades.ultimatefit.pt` da Vercel.
 
