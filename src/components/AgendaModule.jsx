@@ -267,7 +267,7 @@ export default function AgendaModule(){
      <span className="ufAgArrows"><button type="button" aria-label="Anterior" onClick={()=>setDay(addDays(day,view==='week'?-7:-1))}>‹</button><button type="button" aria-label="Seguinte" onClick={()=>setDay(addDays(day,view==='week'?7:1))}>›</button></span>
      <span className="ufAgSeg" role="group" aria-label="Vista da agenda"><button type="button" aria-pressed={view==='week'} onClick={()=>{if(monday(day)===monday(todayValue))setDay(todayValue);setView('week');}}>Semana</button><button type="button" aria-pressed={view==='day'} onClick={()=>setView('day')}>Dia</button></span>
     </div>
-    {view==='week'?<div className="ufAgendaCalendar" ref={calendarRef} aria-label="Agenda semanal">
+    {view==='week'&&manager?<div className="ufAgendaCalendar" ref={calendarRef} aria-label="Agenda semanal">
      <div className="ufAgendaWeekHeader"><span className="ufAgendaWeekCorner" aria-hidden="true"/>{weekDays.map((date,i)=><button type="button" key={date} className={'ufAgendaWeekDay'+(date===day?' isSelected':'')+(date===todayValue?' isToday':'')} aria-label={fullDays[i]+' '+shortDate(date)} onClick={()=>{setDay(date);setView('day');}}><small>{fullDays[i]}</small><strong>{Number(date.slice(8,10))}</strong></button>)}</div>
      <div className="ufAgendaTimeline" style={{'--agenda-hour-height':hourHeight+'px','--agenda-hour-count':hourCount}}>
       <div className="ufAgendaTimeLabels" aria-hidden="true">{hours.map((hour,i)=><span key={hour} style={{top:(i*hourHeight)+'px'}}>{String(hour).padStart(2,'0')}:00</span>)}</div>
