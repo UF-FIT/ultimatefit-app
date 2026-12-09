@@ -191,6 +191,79 @@ function PackPartnerForm({pack,students,onClose,onSaved}){
   <p>Se ainda não tiver perfil na app, guardamos apenas a identificação e o telefone no pack.</p>
  </FormDialog>;
 }
+// Packs (redesign opção A): lista compacta agrupada por urgência. Contagem = aulas feitas / total.
+const initials=name=>String(name||'?').trim().split(/\s+/).filter(Boolean).map((w,i,a)=>i===0||i===a.length-1?w[0]:'').join('').toUpperCase().slice(0,2)||'?';
+const firstName=name=>String(name||'').trim().split(/\s+/)[0]||'';
+const payLabel=payment=>!payment?'':payment.status==='paid'?'Pago':payment.status==='cancelled'?'Pagamento anulado':'Por pagar';
+const packMeta=p=>`${p.total} ${Number(p.total)===1?'sessão':'sessões'}${p.duration_minutes?' · '+p.duration_minutes+' min':''}`;
+function packView(p,{students,payments}){
+ const payment=payments.find(pay=>pay.id===p.payment_id);
+ const main=students.find(s=>s.id===p.student_id)?.name||'Aluno';
+ const partner=p.partner_name||students.find(s=>s.id===p.partner_student_id)?.name||'';
+ const done=Math.min(Number(p.used)||0,Number(p.total)||0),left=Math.max(0,(Number(p.total)||0)-done);
+ return {...p,payment,main,partner,done,left,cancelled:payment?.status==='cancelled',name:partner?`${firstName(main)} + ${firstName(partner)}`:main};
+}
+function nextBooked(p,snapshot){
+ const now=Date.now();
+ return snapshot.attendance.filter(a=>a.pack_id===p.id&&a.status==='booked').map(a=>snapshot.sessions.find(s=>s.id===a.session_id)).filter(s=>s&&new Date(s.starts_at).getTime()>=now).sort((a,b)=>a.starts_at.localeCompare(b.starts_at))[0];
+}
+function nextLabel(session){if(!session)return '';const local=localDateTime(session.starts_at);return new Date(local.slice(0,10)+'T12:00:00Z').toLocaleDateString('pt-PT',{weekday:'short',day:'2-digit',month:'2-digit',timeZone:'UTC'}).replace('-feira','').replace(',','')+' · '+local.slice(11,16);}
+function PackRow({p,state,onOpen}){
+ return <button type="button" className={'ufPkRow'+(state?' '+state:'')} onClick={onOpen} aria-label={`${p.name}: ${p.done} de ${p.total} aulas feitas`}>
+  <span className="ufPkAv">{p.partner?<><i>{initials(p.main)}</i><i>{initials(p.partner)}</i></>:<i>{initials(p.main)}</i>}</span>
+  <span className="ufPkMain"><b>{p.name}{p.partner&&<em>DUO</em>}</b><small>{packMeta(p)}{p.payment?' · '+payLabel(p.payment):''}</small><span className="ufPkBar"><i style={{width:(p.total?p.done/p.total*100:0)+'%'}}/></span></span>
+  {state==='end'?<span className="ufPkRenew">Renovar</span>:<span className="ufPkNum">{p.done}<small>/{p.total}</small></span>}
+ </button>;
+}
+function PackSheet({p,onClose,onRenew,onDuo}){
+ return <Dialog title={p.partner?`${p.main} + ${p.partner}`:p.main} onClose={onClose}>
+  <div className="ufPkSheet">
+   <p className="ufPkSheetTitle">{p.title}</p>
+   <div className="ufPkSheetNum"><b>{p.done}<small>/{p.total}</small></b><span>aulas feitas</span></div>
+   <span className="ufPkBar"><i style={{width:(p.total?p.done/p.total*100:0)+'%'}}/></span>
+   <dl><div><dt>Duração</dt><dd>{p.duration_minutes?p.duration_minutes+' min por sessão':'Não indicada'}</dd></div><div><dt>Por fazer</dt><dd>{p.left} {p.left===1?'aula':'aulas'}</dd></div>{p.payment&&<div><dt>Pagamento</dt><dd>{payLabel(p.payment)}</dd></div>}{p.partner&&<div><dt>Duo com</dt><dd>{p.partner}</dd></div>}</dl>
+  </div>
+  <footer><button type="button" onClick={onDuo}>{p.partner?'Gerir duo':'Tornar duo'}</button><button type="button" className="primary" onClick={onRenew}>Renovar pack</button></footer>
+ </Dialog>;
+}
+export function PacksManager({snapshot,students,payments,setDialog}){
+ const [tab,setTab]=useState('active'),[open,setOpen]=useState(null);
+ const all=snapshot.packs.map(p=>packView(p,{students,payments}));
+ const byName=(a,b)=>a.name.localeCompare(b.name,'pt-PT');
+ const newer=p=>all.some(o=>o.id!==p.id&&!o.cancelled&&(o.student_id===p.student_id)&&String(o.created_at||'')>String(p.created_at||''));
+ const finished=all.filter(p=>p.cancelled||(p.left<=0&&newer(p)));
+ const toRenew=all.filter(p=>!p.cancelled&&p.left<=0&&!newer(p)).sort(byName);
+ const ending=all.filter(p=>!p.cancelled&&p.left>0&&p.left<=2).sort((a,b)=>a.left-b.left||byName(a,b));
+ const running=all.filter(p=>!p.cancelled&&p.left>2).sort(byName);
+ const activeCount=toRenew.length+ending.length+running.length;
+ const row=(p,state)=><PackRow key={p.id} p={p} state={state} onOpen={()=>setOpen(p)}/>;
+ const group=(label,list,state,accent)=>list.length?<section className="ufPkGroup"><h3><span>{label}</span>{accent&&<em>{list.length}</em>}</h3>{list.map(p=>row(p,state))}</section>:null;
+ if(!all.length)return <p className="ufAgEmpty">Ainda não existem packs. Cria um pack no botão +.</p>;
+ return <div className="ufPk">
+  <div className="ufPkTabs" role="group" aria-label="Filtrar packs"><button type="button" aria-pressed={tab==='active'} onClick={()=>setTab('active')}>Ativos {activeCount}</button><button type="button" aria-pressed={tab==='done'} onClick={()=>setTab('done')}>Terminados {finished.length}</button></div>
+  {tab==='active'?<>{group('A terminar',ending,'w',true)}{group('Por renovar',toRenew,'end',true)}{group('Em curso',running,'',false)}{!activeCount&&<p className="ufAgEmpty">Sem packs ativos.</p>}</>
+   :<>{finished.length?<section className="ufPkGroup">{[...finished].sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))).map(p=>row(p,'old'))}</section>:<p className="ufAgEmpty">Sem packs terminados.</p>}</>}
+  {open&&<PackSheet p={open} onClose={()=>setOpen(null)} onRenew={()=>{setOpen(null);setDialog({type:'pack',template:open});}} onDuo={()=>{setOpen(null);setDialog({type:'pack-partner',pack:open});}}/>}
+ </div>;
+}
+export function PacksStudent({snapshot,students,payments}){
+ const [showOld,setShowOld]=useState(false);
+ const all=snapshot.packs.map(p=>packView(p,{students,payments})).sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
+ const current=all.filter(p=>!p.cancelled&&p.left>0);
+ const hero=current.length?current:all.slice(0,1);
+ const old=all.filter(p=>!hero.includes(p));
+ if(!all.length)return <p className="ufAgEmpty">Ainda não tens packs de sessões.</p>;
+ return <div className="ufPk">
+  {hero.map(p=>{const next=nextBooked(p,snapshot);return <article key={p.id} className="ufPkHero">
+   <small>{packMeta(p)}{p.payment?' · '+payLabel(p.payment):''}{p.partner?' · Duo':''}</small>
+   <div className="ufPkHeroNum"><b>{p.done}<small>/{p.total}</small></b><span>aulas feitas</span></div>
+   <span className="ufPkBar"><i style={{width:(p.total?p.done/p.total*100:0)+'%'}}/></span>
+   <p>{p.left>0?<>Próxima: <b>{p.done+1}.ª aula</b>{next?' · '+nextLabel(next):''}</>:<>Pack terminado. Fala com o teu treinador para renovar.</>}</p>
+  </article>;})}
+  {old.length>0&&<><button type="button" className="ufPkOldToggle" aria-expanded={showOld} onClick={()=>setShowOld(v=>!v)}><span>Packs anteriores ({old.length})</span><em>{showOld?'⌃':'›'}</em></button>
+   {showOld&&<section className="ufPkGroup">{old.map(p=><div key={p.id} className="ufPkRow old"><span className="ufPkMain"><b>{p.title}</b><small>{packMeta(p)}{p.payment?' · '+payLabel(p.payment):''}</small></span><span className="ufPkNum">{p.done}<small>/{p.total}</small></span></div>)}</section>}</>}
+ </div>;
+}
 export default function AgendaModule(){
  const {data,currentUser}=useApp();
  const [day,setDay]=useState(today());
@@ -211,7 +284,9 @@ export default function AgendaModule(){
   clearTimeout(toastTimer.current);setToast(message);toastTimer.current=setTimeout(()=>setToast(null),1800);
   quietRef.current=true;setRevision(n=>n+1);
  };
- const saved=(message,date)=>{setDialog(null);setNotice(message);if(date)setDay(date);setRevision(n=>n+1);};
+ const noticeTimer=useRef(null);
+ useEffect(()=>()=>clearTimeout(noticeTimer.current),[]);
+ const saved=(message,date)=>{setDialog(null);setNotice(message);clearTimeout(noticeTimer.current);noticeTimer.current=setTimeout(()=>setNotice(''),5000);if(date)setDay(date);setRevision(n=>n+1);};
  const weekEvents=layoutOverlapLanes(snapshot.sessions.map(session=>{
   const local=localDateTime(session.starts_at);
   const startMinutes=Number(local.slice(11,13))*60+Number(local.slice(14,16));
@@ -254,7 +329,7 @@ export default function AgendaModule(){
   <div className="ufAgHead2">
    <h1>{tab==='packs'?'Packs':manager?'Agenda':'A minha agenda'}</h1>
    <div className="ufAgIcons">
-    {(manager||tab==='packs')&&<button type="button" className={'ufAgIcon'+(tab==='packs'?' on':'')} aria-label={tab==='packs'?'Voltar às sessões':'Packs de sessões'} title={tab==='packs'?'Sessões':'Packs de sessões'} onClick={()=>setTab(tab==='packs'?'agenda':'packs')}>{tab==='packs'?<CalendarDays size={21}/>:<Package size={21}/>}</button>}
+    {(manager||tab==='packs')&&<button type="button" className={'ufAgIcon'+(tab==='packs'?' on':'')} aria-label={tab==='packs'?'Voltar às sessões':'Packs de sessões'} title={tab==='packs'?'Sessões':'Packs de sessões'} onClick={()=>{setNotice('');setTab(tab==='packs'?'agenda':'packs');}}>{tab==='packs'?<CalendarDays size={21}/>:<Package size={21}/>}</button>}
     {manager&&<button type="button" className="ufAgAdd" disabled={loading} aria-label={tab==='packs'?'Novo pack':'Nova sessão'} title={tab==='packs'?'Novo pack':'Nova sessão'} onClick={()=>setDialog({type:tab==='packs'?'pack':'session'})}><Plus size={24}/></button>}
    </div>
   </div>
@@ -300,10 +375,10 @@ export default function AgendaModule(){
      {view==='week'&&!weekEvents.length&&<p className="ufAgEmpty">Sem sessões nesta semana.</p>}
     </div>
     </>}
-    {!manager&&(()=>{const pk=snapshot.packs.filter(p=>p.total>p.used);if(!pk.length)return null;const left=pk.reduce((t,p)=>t+(p.total-p.used),0);return <button type="button" className="ufAgPack" onClick={()=>setTab('packs')}><span><small>{pk.length===1?pk[0].title:'Packs de sessões'}</small><b>{left} {left===1?'sessão restante':'sessões restantes'}</b></span><em>›</em></button>;})()}
+    {!manager&&(()=>{const pk=snapshot.packs.filter(p=>p.total>p.used);if(!pk.length)return null;const p=pk[0];return <button type="button" className="ufAgPack" onClick={()=>setTab('packs')}><span><small>{pk.length===1?'O meu pack':'Os meus packs ('+pk.length+')'}</small><b>{p.used}/{p.total} aulas feitas</b></span><em>›</em></button>;})()}
     {manager&&<button type="button" className="ufAgCopy" onClick={()=>setDialog({type:'copy'})}>Copiar esta semana</button>}
    </>:<>
-    <div className="ufAgendaPacks">{snapshot.packs.length?snapshot.packs.map(p=>{const payment=payments.find(pay=>pay.id===p.payment_id);return <article key={p.id}><h3>{p.title}</h3>{manager&&<p>{students.find(s=>s.id===p.student_id)?.name||'Aluno'}</p>}<p>{p.duration_minutes?p.duration_minutes+' min por sessão':'Duração não indicada'}</p>{p.partner_name&&<p>Partilhado com {p.partner_name}</p>}<strong>{p.total-p.used}<small> de {p.total} sessões disponíveis</small></strong><progress max={p.total} value={p.used} aria-label="Sessões utilizadas"/><p>{p.used} utilizadas{payment&&<> · {payment.status==='paid'?'Pago':payment.status==='cancelled'?'Pagamento anulado':'Pagamento pendente'}</>}</p>{manager&&<div className="ufPaymentActions"><button onClick={()=>setDialog({type:'pack-partner',pack:p})}>Gerir duo</button><button onClick={()=>setDialog({type:'pack',template:p})}>Renovar pack</button></div>}</article>;}):<p>Ainda não existem packs.{manager?' Cria um pack ou associa um pagamento de pack já registado.':''}</p>}</div>
+    {manager?<PacksManager snapshot={snapshot} students={students} payments={payments} setDialog={setDialog}/>:<PacksStudent snapshot={snapshot} students={students} payments={payments}/>}
    </>}
   </>}
   {toast&&createPortal(<div className="ufAgendaToastLayer" onClick={()=>setToast(null)}><div className="ufAgendaToast" role="status" aria-live="polite"><span className="ufAgendaToastIcon" aria-hidden="true">✓</span><strong>{toast.split('. ')[0].replace(/\.$/,'')}</strong>{toast.includes('. ')&&<small>{toast.split('. ').slice(1).join('. ')}</small>}</div></div>,document.body)}
