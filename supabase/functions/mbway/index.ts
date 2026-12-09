@@ -66,7 +66,9 @@ Deno.serve(async (req) => {
     const { data: payment } = await admin.from('student_payments')
       .select('id,owner_id,student_id,kind,amount_cents,period,status,description').eq('id', paymentId).maybeSingle()
     if (!payment) return { error: 'Pagamento não encontrado.' }
-    const { data: student } = await admin.from('student_profiles').select('id,profile_id,phone').eq('id', payment.student_id).maybeSingle()
+    const { data: sp } = await admin.from('student_profiles').select('id,profile_id').eq('id', payment.student_id).maybeSingle()
+    const { data: sprof } = sp?.profile_id ? await admin.from('profiles').select('phone').eq('id', sp.profile_id).maybeSingle() : { data: null }
+    const student = sp ? { ...sp, phone: sprof?.phone || '' } : null
     const isStudent = student?.profile_id === userId
     const isStaff = caller.id === payment.owner_id || ['owner', 'admin'].includes(caller.role)
     if (!isStudent && !isStaff) return { error: 'Sem permissão para este pagamento.' }
