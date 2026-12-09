@@ -1,7 +1,7 @@
 # ESTADO DA APP — ULTIMATE FIT
 
 > Ficheiro de contexto para cada conversa nova com o Claude. **Ler no início, atualizar sempre que algo é publicado.**
-> Última atualização: 9 dez 2026 (PR #89)
+> Última atualização: 9 dez 2026 (PR #90)
 
 ## 1. Essencial
 
@@ -46,7 +46,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 - Dashboard: cartões do dia, % de pagamentos do mês, alertas.
 - Alunos: lista (Ativos / Pedidos / Inativos), código/QR de adesão ao estúdio. Ficha do aluno com separadores **Resumo · Treino · Avaliações · Ficha**, "Dar treino" (modo treinador) e "Ver como aluno".
 - Permissões por aluno: Agenda, Pagamentos, Nutrição (desligada por defeito), preferência de avaliação (Prevista / Não pretende realizar / Não aplicável).
-- Agenda: cabeçalho compacto (Packs, +), vista Dia em lista, vista Semana em grelha (com hoje ao centro); packs de sessões; copiar semana.
+- Agenda: cabeçalho compacto (Packs, +), vista Dia em lista, vista Semana em grelha (com hoje ao centro); copiar semana. **Packs**: lista compacta por aluno, contagem feitas/total (ex. 3/8 = 3 aulas com presença), grupos A terminar (≤2) / Por renovar / Em curso + separador Terminados; toque → Renovar / Gerir duo.
 - Tipos de sessão: **Personal Training**, **PT Duo** (exatamente 2), **Group Training** (3+), Avaliação, Treino online.
 - Planos de treino (editor por passos), Biblioteca de exercícios (por grupo muscular).
 - Avaliações físicas + PAR-Q obrigatório e versionado.
@@ -61,7 +61,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 - Barra de baixo: até 5 secções ficam todas visíveis; mais de 5 → 4 + "Menu" ao centro com as restantes. Avaliações saem da barra se a preferência for "não pretende"/"não aplicável".
 - Hoje: próxima sessão, treino do dia ("Começar"), desafio, cartão de Consistência (X/7 + calendário do mês com 🔥).
 - Treino: semana seg–dom com 🔥, plano, execução do treino. **Meu progresso**: escuro, resumo do mês, separadores Corpo (boneco frente/costas com mapa de calor) / Músculos / Exercícios.
-- Agenda: vista Semana em lista por defeito, saldo do pack.
+- Agenda: vista Semana em lista por defeito, resumo do pack (3/8). Packs: "3/8 aulas feitas", próxima aula, packs anteriores recolhidos.
 - Pagamentos: estado do mês ("Pago", "Por pagar", "Em atraso" ou "Tudo regularizado"), atrasos, próximo pagamento, anteriores.
 - Desafios: entrar no desafio → Registar / Ranking / Dias.
 
@@ -91,6 +91,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 
 | PR | Alteração |
 |---|---|
+| #90 | Packs: lista compacta por aluno, contagem 3/8 (aulas feitas), grupos por urgência; vista do aluno |
 | #89 | Ver como aluno: treino em pré-visualização (sem gravar), bloqueio de escritas por defeito, erros de treino sem falsos "sem ligação" |
 | #87 | Ver como aluno: sem ecrã de erro ao entrar/sair |
 | #86 | Barra do aluno: 5 lugares, Menu alinhado, sem Avaliações quando não pretende |
