@@ -23,3 +23,26 @@
 .ufPaySummary p{margin:10px 0 0;font-size:13px;color:#a1a1aa}
 .ufPaySummary .warn{color:#f87171;font-weight:700}.ufPaySummary .ok{color:#4ade80;font-weight:700}
 .ufPaySummary p.late{margin-top:4px;font-size:12px;color:#f59e0b}
+
+/* Pagamentos — visão do aluno (opção B) */
+.ufMyPayTitle{margin:4px 0 14px;font:800 clamp(26px,7vw,32px)/1.1 Montserrat,sans-serif;text-transform:none;letter-spacing:0}
+.ufMyPayBody{display:grid;gap:10px;max-width:620px}
+.ufMyPayCard{border-radius:22px;padding:16px 18px;border:1px solid rgba(255,255,255,.08);background:#111113}
+.ufMyPayCard small{display:block;font:800 10.5px Montserrat,sans-serif;letter-spacing:.12em;color:#8b8b93}
+.ufMyPayCard b{display:flex;align-items:center;gap:8px;font-size:28px;font-weight:800;margin:6px 0 4px}
+.ufMyPayCard p{margin:2px 0 0;font-size:13px;color:#a1a1aa}
+.ufMyPayCard.ok{background:rgba(74,222,128,.06);border-color:rgba(74,222,128,.3)}.ufMyPayCard.ok small,.ufMyPayCard.ok b{color:#4ade80}
+.ufMyPayCard.due{background:rgba(250,204,21,.06);border-color:rgba(250,204,21,.32)}.ufMyPayCard.due small,.ufMyPayCard.due b{color:#facc15}
+.ufMyPayCard.bad{background:rgba(248,113,113,.07);border-color:rgba(248,113,113,.34)}.ufMyPayCard.bad small,.ufMyPayCard.bad b{color:#f87171}
+.ufMyPayRow{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#111113;border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:12px 16px}
+.ufMyPayRow span{min-width:0}.ufMyPayRow b{display:block;font-size:14px}.ufMyPayRow small{display:block;font-size:12px;color:#8b8b93;margin-top:2px}
+.ufMyPayRow em{flex:none;font-style:normal;font-size:12.5px;font-weight:800;color:#f87171;display:inline-flex;align-items:center;gap:4px}
+.ufMyPayRow em.soft{color:#a1a1aa;font-weight:600}.ufMyPayRow em.ok{color:#4ade80}
+.ufMyPayRow.flat{background:none;border:0;border-top:1px solid #1e1e21;border-radius:0;padding:11px 0}
+.ufMyPayRow.flat:first-child{border-top:0}
+.ufMyPayPast{background:#111113;border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:0 16px}
+.ufMyPayPast>button{appearance:none;background:none;border:0;color:#fff;font:inherit;width:100%;display:flex;justify-content:space-between;align-items:center;padding:14px 0;cursor:pointer}
+.ufMyPayPast>button b{font-size:14px}.ufMyPayPast>button span{color:#6b6b72;font-size:20px;transition:transform .2s}
+.ufMyPayPast.open>button span{transform:rotate(90deg)}
+.ufMyPayPast>div{border-top:1px solid #1e1e21;padding-bottom:4px}
+.ufMyPayHelp{margin:6px 0 0;text-align:center;font-size:12px;color:#77777e}
