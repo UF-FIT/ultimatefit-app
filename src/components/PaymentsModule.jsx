@@ -340,7 +340,7 @@ function StudentPayments({payments}){
  const late=live.filter(p=>p.period.slice(0,7)<now&&p.status==='pending').sort((a,b)=>a.period.localeCompare(b.period));
  const past=live.filter(p=>p.period.slice(0,7)<now&&p.status==='paid').sort((a,b)=>b.period.localeCompare(a.period)||String(b.paid_on).localeCompare(String(a.paid_on)));
  const next=live.filter(p=>p.period.slice(0,7)>now&&p.status==='pending').sort((a,b)=>a.period.localeCompare(b.period))[0];
- const kind=p=>paymentKinds[p.kind]||'Pagamento';
+ const kind=p=>p.kind==='other'?'Pagamento':(paymentKinds[p.kind]||'Pagamento');
  const pendingNow=current.filter(p=>p.status==='pending');
  const overdueNow=pendingNow.some(p=>paymentState(p)==='overdue');
  const tone=!current.length?'none':pendingNow.length?(overdueNow?'bad':'due'):'ok';
