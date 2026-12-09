@@ -138,18 +138,20 @@ function rebuildMobileNavigation() {
     available.forEach((button) => { if (!known.has(button) && !extrasOrdered.includes(button)) extrasOrdered.push(button); });
     const main = mainPool.slice(0, 4);
     const extras = [...mainPool.slice(4), ...extrasOrdered, ...forcedOverflow];
-    const needsMenu = extras.length > 1;
-    const centre = extras.length === 1 ? extras[0] : null;
+    // Se tudo cabe na barra (até 5 botões), mostra tudo e dispensa o "Menu".
+    const fitsAll = main.length + extras.length <= 5;
+    const needsMenu = !fitsAll && extras.length > 1;
+    const centre = !fitsAll && extras.length === 1 ? extras[0] : null;
     const primary = main;
     const overflow = needsMenu ? extras : [];
-    const layoutKey = `student::${primary.map((button) => normalizeLabel(button.textContent)).join('|')}::${centre ? normalizeLabel(centre.textContent) : ''}::${overflow.map((button) => normalizeLabel(button.textContent)).join('|')}`;
+    const layoutKey = `student${fitsAll ? '-all' : ''}::${extras.map((button) => normalizeLabel(button.textContent)).join('|')}::${primary.map((button) => normalizeLabel(button.textContent)).join('|')}::${centre ? normalizeLabel(centre.textContent) : ''}::${overflow.map((button) => normalizeLabel(button.textContent)).join('|')}`;
     if (bottomNav.dataset.mobileNavLayout !== layoutKey) {
       document.querySelector('.mobileNavOverflowPanel')?.remove();
       let panel = null;
       const closePanel = () => { if (!panel) return; panel.classList.remove('open'); bottomNav.querySelector('.mobileMoreMenuButton')?.setAttribute('aria-expanded', 'false'); };
       const togglePanel = (menuButton) => { if (!panel) return; const willOpen = !panel.classList.contains('open'); panel.classList.toggle('open', willOpen); menuButton.setAttribute('aria-expanded', willOpen ? 'true' : 'false'); };
       const fragment = document.createDocumentFragment();
-      const slots = [...primary];
+      const slots = fitsAll ? [...primary.slice(0, 2), ...extras, ...primary.slice(2)] : [...primary];
       const middle = needsMenu ? 'menu' : centre;
       if (middle) slots.splice(Math.min(2, slots.length), 0, middle);
       slots.forEach((slot) => fragment.appendChild(slot === 'menu' ? createMenuButton(togglePanel) : cloneNavButton(slot)));
