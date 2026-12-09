@@ -164,3 +164,11 @@ html body .ufAgenda .ufAgRowMain,html body .ufAgenda .ufAgPack{min-height:0 !imp
 html body .ufAgenda .ufAgPack{border-radius:18px !important;margin-top:12px !important}
 html body .ufAgenda .ufAgDays button{min-height:56px !important}
 html body .ufAgenda .ufAgDays button span{line-height:1}
+/* Cabeçalho compacto da Agenda (ícones como em Alunos) */
+.ufAgHead2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+html body .ufAgHead2 h1{margin:0 !important;font-size:clamp(26px,7vw,32px) !important}
+.ufAgIcons{display:flex;align-items:center;gap:8px}
+html body .ufAgenda .ufAgIcon{appearance:none;width:44px !important;height:44px !important;min-height:0 !important;padding:0 !important;margin:0 !important;border-radius:50% !important;border:1px solid #2a2a2e !important;background:#151517 !important;color:#e4e4e7 !important;display:grid !important;place-items:center}
+html body .ufAgenda .ufAgIcon.on{color:#facc15 !important;border-color:rgba(250,204,21,.45) !important}
+html body .ufAgenda .ufAgAdd{appearance:none;width:48px !important;height:48px !important;min-height:0 !important;padding:0 !important;margin:0 !important;border-radius:16px !important;border:0 !important;background:#facc15 !important;color:#0a0a0a !important;display:grid !important;place-items:center}
+html body .ufAgenda .ufAgBar{margin-bottom:12px}

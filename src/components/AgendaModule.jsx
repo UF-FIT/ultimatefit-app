@@ -1,6 +1,7 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import PageLoader,{useReady} from './PageLoader';
 import {createPortal} from 'react-dom';
+import {CalendarDays,Package,Plus} from 'lucide-react';
 import {useApp} from '../contexts/AppContext';
 import {cents,fetchPayments,money,paymentRpc,today} from '../lib/payments';
 import {addDays,agendaRpc,attendanceLabels,attendanceView,pastDateWarning,savedSessionMessage,localDateTime,monday,sessionKinds,shortDate} from '../lib/agenda';
@@ -250,8 +251,13 @@ export default function AgendaModule(){
  if(access==='none')return <section className="ufPayments"><h1>Agenda</h1><p>Esta funcionalidade ainda não está disponível para esta conta.</p></section>;
  if(!ready) return <PageLoader/>;
  return <section className="ufPayments ufAgenda">
-  <div className="ufPaymentHeading ufAgHead"><div><h1>{manager?'Agenda':'A minha agenda'}</h1></div>{manager&&<button className="primary" disabled={loading} onClick={()=>setDialog({type:'session'})}>+ Nova</button>}</div>
-  {(manager||tab==='packs')&&<div className="ufAgTabs"><button aria-pressed={tab==='agenda'} onClick={()=>setTab('agenda')}>Sessões</button><button aria-pressed={tab==='packs'} onClick={()=>setTab('packs')}>Packs</button></div>}
+  <div className="ufAgHead2">
+   <h1>{tab==='packs'?'Packs':manager?'Agenda':'A minha agenda'}</h1>
+   <div className="ufAgIcons">
+    {(manager||tab==='packs')&&<button type="button" className={'ufAgIcon'+(tab==='packs'?' on':'')} aria-label={tab==='packs'?'Voltar às sessões':'Packs de sessões'} title={tab==='packs'?'Sessões':'Packs de sessões'} onClick={()=>setTab(tab==='packs'?'agenda':'packs')}>{tab==='packs'?<CalendarDays size={21}/>:<Package size={21}/>}</button>}
+    {manager&&<button type="button" className="ufAgAdd" disabled={loading} aria-label={tab==='packs'?'Novo pack':'Nova sessão'} title={tab==='packs'?'Novo pack':'Nova sessão'} onClick={()=>setDialog({type:tab==='packs'?'pack':'session'})}><Plus size={24}/></button>}
+   </div>
+  </div>
   {notice&&<p role="status" className="ufPaymentNotice">{notice}</p>}{error&&<div role="alert" className="ufPaymentError">{error}<button onClick={()=>setRevision(n=>n+1)}>Tentar novamente</button></div>}
   {!ready?null:!error&&<>
    {tab==='agenda'?<>
@@ -297,7 +303,6 @@ export default function AgendaModule(){
     {!manager&&(()=>{const pk=snapshot.packs.filter(p=>p.total>p.used);if(!pk.length)return null;const left=pk.reduce((t,p)=>t+(p.total-p.used),0);return <button type="button" className="ufAgPack" onClick={()=>setTab('packs')}><span><small>{pk.length===1?pk[0].title:'Packs de sessões'}</small><b>{left} {left===1?'sessão restante':'sessões restantes'}</b></span><em>›</em></button>;})()}
     {manager&&<button type="button" className="ufAgCopy" onClick={()=>setDialog({type:'copy'})}>Copiar esta semana</button>}
    </>:<>
-    <div className="ufPaymentHeading"><h2>Packs de sessões</h2>{manager&&<button className="primary" onClick={()=>setDialog({type:'pack'})}>+ Novo pack</button>}</div>
     <div className="ufAgendaPacks">{snapshot.packs.length?snapshot.packs.map(p=>{const payment=payments.find(pay=>pay.id===p.payment_id);return <article key={p.id}><h3>{p.title}</h3>{manager&&<p>{students.find(s=>s.id===p.student_id)?.name||'Aluno'}</p>}<p>{p.duration_minutes?p.duration_minutes+' min por sessão':'Duração não indicada'}</p>{p.partner_name&&<p>Partilhado com {p.partner_name}</p>}<strong>{p.total-p.used}<small> de {p.total} sessões disponíveis</small></strong><progress max={p.total} value={p.used} aria-label="Sessões utilizadas"/><p>{p.used} utilizadas{payment&&<> · {payment.status==='paid'?'Pago':payment.status==='cancelled'?'Pagamento anulado':'Pagamento pendente'}</>}</p>{manager&&<div className="ufPaymentActions"><button onClick={()=>setDialog({type:'pack-partner',pack:p})}>Gerir duo</button><button onClick={()=>setDialog({type:'pack',template:p})}>Renovar pack</button></div>}</article>;}):<p>Ainda não existem packs.{manager?' Cria um pack ou associa um pagamento de pack já registado.':''}</p>}</div>
    </>}
   </>}
