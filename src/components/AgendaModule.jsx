@@ -194,7 +194,7 @@ function PackPartnerForm({pack,students,onClose,onSaved}){
 export default function AgendaModule(){
  const {data,currentUser}=useApp();
  const [day,setDay]=useState(today());
- const [view,setView]=useState(()=>typeof window!=='undefined'&&window.matchMedia('(max-width: 760px)').matches?'day':'week');
+ const [view,setView]=useState(()=>currentUser?.role==='aluno'?'week':typeof window!=='undefined'&&window.matchMedia('(max-width: 760px)').matches?'day':'week');
  const [access,setAccess]=useState(null),[snapshot,setSnapshot]=useState({sessions:[],attendance:[],packs:[]}),[payments,setPayments]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[dialog,setDialog]=useState(null),[tab,setTab]=useState('agenda'),[openId,setOpenId]=useState(null),[revision,setRevision]=useState(0),[toast,setToast]=useState(null);
  const ready=useReady(loading);
  const quietRef=useRef(false),toastTimer=useRef(null);
