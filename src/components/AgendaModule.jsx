@@ -261,6 +261,16 @@ export default function AgendaModule(){
      <span className="ufAgArrows"><button type="button" aria-label="Anterior" onClick={()=>setDay(addDays(day,view==='week'?-7:-1))}>‹</button><button type="button" aria-label="Seguinte" onClick={()=>setDay(addDays(day,view==='week'?7:1))}>›</button></span>
      <span className="ufAgSeg" role="group" aria-label="Vista da agenda"><button type="button" aria-pressed={view==='week'} onClick={()=>setView('week')}>Semana</button><button type="button" aria-pressed={view==='day'} onClick={()=>setView('day')}>Dia</button></span>
     </div>
+    {view==='week'?<div className="ufAgendaCalendar" ref={calendarRef} aria-label="Agenda semanal">
+     <div className="ufAgendaWeekHeader"><span className="ufAgendaWeekCorner" aria-hidden="true"/>{weekDays.map((date,i)=><button type="button" key={date} className={'ufAgendaWeekDay'+(date===day?' isSelected':'')+(date===todayValue?' isToday':'')} aria-label={fullDays[i]+' '+shortDate(date)} onClick={()=>{setDay(date);setView('day');}}><small>{fullDays[i]}</small><strong>{Number(date.slice(8,10))}</strong></button>)}</div>
+     <div className="ufAgendaTimeline" style={{'--agenda-hour-height':hourHeight+'px','--agenda-hour-count':hourCount}}>
+      <div className="ufAgendaTimeLabels" aria-hidden="true">{hours.map((hour,i)=><span key={hour} style={{top:(i*hourHeight)+'px'}}>{String(hour).padStart(2,'0')}:00</span>)}</div>
+      {weekDays.map(date=><div key={date} className={'ufAgendaTimelineDay'+(date===day?' isSelected':'')+(date===todayValue?' isToday':'')} style={{height:(hourCount*hourHeight)+'px'}} role="group" aria-label={shortDate(date)}>
+       {hours.map((hour,i)=><span key={hour} className="ufAgendaHourRule" style={{top:(i*hourHeight)+'px'}} aria-hidden="true"/>)}
+       {weekEvents.filter(session=>session.sessionDate===date).map(session=>{const top=((session.startMinutes-startHour*60)/60)*hourHeight;const height=Math.max(20,(session.duration/60)*hourHeight);const names=eventNames(session);const time=localDateTime(session.starts_at).slice(11);const shortNames=session.members.map(a=>(students.find(st=>st.id===a.student_id)?.name||'Aluno').split(' ')[0]).join(' + ');const laneWidth=100/session.laneCount;return <button key={session.id} type="button" className={'ufAgendaEvent'+(session.kind==='group'||session.kind==='duo'?' isGroup':'')+(session.kind==='online'?' isOnline':'')+(session.laneCount>1?' isOverlap':'')} style={{top:top+'px',height:height+'px',left:'calc('+session.laneIndex*laneWidth+'% + 4px)',width:'calc('+laneWidth+'% - 8px)',right:'auto'}} aria-label={time+' · '+names+' · '+eventKind(session)} title={time+' · '+names+' · '+eventKind(session)} onClick={()=>{setDay(date);setView('day');}}><strong><time>{time}</time>{session.laneCount>1?<span className="ufAgendaEventNames">{shortNames}</span>:<> {names}</>}</strong>{height>=38&&session.laneCount===1&&<small>{eventKind(session)}</small>}</button>;})}
+      </div>)}
+     </div>
+    </div>:<>
     <div className="ufAgendaDays ufAgDays">{weekDays.map((date,i)=>{const has=weekEvents.some(s=>s.sessionDate===date);return <button key={date} aria-pressed={view==='day'?day===date:date===todayValue} className={date===todayValue?'isToday':''} aria-label={fullDays[i]+' '+shortDate(date)} onClick={()=>{setDay(date);setView('day');}}><small>{shortDays[i].replace('.','').charAt(0).toUpperCase()}</small><strong>{Number(date.slice(8,10))}</strong><span aria-hidden="true">{has?'•':' '}</span></button>;})}</div>
     <div className="ufAgList">
      {(view==='week'?weekDays:[day]).map(date=>{const list=weekEvents.filter(x=>x.sessionDate===date).sort((x,y)=>x.startMinutes-y.startMinutes||x.id.localeCompare(y.id));if(view==='week'&&!list.length)return null;const label=new Date(date+'T12:00:00Z').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',timeZone:'UTC'}).replace('-feira','');return <section key={date} className="ufAgDay"><h3>{date===todayValue?'Hoje · ':''}{label}{manager&&list.length?` · ${list.length} ${list.length===1?'sessão':'sessões'}`:''}</h3>
@@ -283,6 +293,7 @@ export default function AgendaModule(){
      </section>;})}
      {view==='week'&&!weekEvents.length&&<p className="ufAgEmpty">Sem sessões nesta semana.</p>}
     </div>
+    </>}
     {!manager&&(()=>{const pk=snapshot.packs.filter(p=>p.total>p.used);if(!pk.length)return null;const left=pk.reduce((t,p)=>t+(p.total-p.used),0);return <button type="button" className="ufAgPack" onClick={()=>setTab('packs')}><span><small>{pk.length===1?pk[0].title:'Packs de sessões'}</small><b>{left} {left===1?'sessão restante':'sessões restantes'}</b></span><em>›</em></button>;})()}
     {manager&&<button type="button" className="ufAgCopy" onClick={()=>setDialog({type:'copy'})}>Copiar esta semana</button>}
    </>:<>
