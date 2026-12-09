@@ -93,8 +93,8 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 
 | PR | Alteração |
 |---|---|
-| #91 | Alunos: cada professor vê só os seus alunos e pedidos; removido "Alunos visíveis" |
 | #92 | Secção Leads removida da app (tabela `studio_leads` mantida até decisão) |
+| #91 | Alunos: cada professor vê só os seus alunos e pedidos; removido "Alunos visíveis" |
 | #90 | Packs: lista compacta por aluno, contagem 3/8 (aulas feitas), grupos por urgência; vista do aluno |
 | #89 | Ver como aluno: treino em pré-visualização (sem gravar), bloqueio de escritas por defeito, erros de treino sem falsos "sem ligação" |
 | #87 | Ver como aluno: sem ecrã de erro ao entrar/sair |
