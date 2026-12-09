@@ -2,10 +2,10 @@ import { supabase } from './supabase';
 import { optimiseStudentAvatar } from './image';
 
 export const trackingTypeOptions = [
-  { value: 'personal_training', label: 'Treino Personalizado' },
+  { value: 'personal_training', label: 'Personal Training' },
   { value: 'online_training', label: 'Treino Online' },
   { value: 'home_training', label: 'Treino ao Domicílio' },
-  { value: 'group_classes', label: 'Aulas de Grupo do Estúdio' },
+  { value: 'group_classes', label: 'Group Training' },
 ];
 
 export const studentStatusLabels = {
