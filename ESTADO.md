@@ -1,7 +1,7 @@
 # ESTADO DA APP — ULTIMATE FIT
 
 > Ficheiro de contexto para cada conversa nova com o Claude. **Ler no início, atualizar sempre que algo é publicado.**
-> Última atualização: 9 dez 2026 (PR #92)
+> Última atualização: 9 dez 2026 (PR #92, #91)
 
 ## 1. Essencial
 
@@ -33,7 +33,8 @@ Notas técnicas:
 
 ## 3. Perfis
 
-- **Admin / Gestão** (Rui, Manuel): tudo, incluindo Gestão (finanças), Backoffice.
+- **Admin / Gestão** (Rui, Manuel): Gestão (finanças), Backoffice, Comunicações com totais do estúdio. Na área Alunos veem **só os seus alunos** (mais os alunos sem professor), como qualquer professor.
+- **Regra (PR #91)**: cada professor vê só os seus alunos e só os pedidos de adesão dirigidos a si (`pending_join_requests` filtra por `current_trainer_id()`). Não há opção "ver todos".
 - **Professor**: os seus alunos, agenda, planos, avaliações, pagamentos.
 - **Aluno**: Hoje, Treino, Avaliações*, Nutrição*, Desafios, Agenda*, Pagamentos* (*conforme permissões por aluno).
 - **"Ver como aluno"**: a equipa vê a app como o aluno, só consulta (grava em sessionStorage e recarrega). O bloqueio de gravações é por defeito: só passam as RPCs de leitura listadas em `src/lib/viewAs.js` (`READ_RPCS` ou prefixos get_/can_/is_/has_/list_/my_). Uma RPC de leitura nova tem de ser lá acrescentada. "Iniciar treino" abre uma pré-visualização local que não grava nada.
@@ -54,7 +55,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 - Desafios: criação, ranking, registos diários.
 - Pilates, Nutrição.
 - Gestão (finanças): separadores Mês / Movimentos / Relatórios.
-- Backoffice em mosaicos: Alunos visíveis, Manutenção, Professores (lista compacta), Comunicações (campanhas de email).
+- Backoffice em mosaicos: Manutenção, Professores (lista compacta), Comunicações (campanhas de email).
 
 **Aluno**
 - Barra de baixo: até 5 secções ficam todas visíveis; mais de 5 → 4 + "Menu" ao centro com as restantes. Avaliações saem da barra se a preferência for "não pretende"/"não aplicável".
@@ -92,6 +93,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 
 | PR | Alteração |
 |---|---|
+| #91 | Alunos: cada professor vê só os seus alunos e pedidos; removido "Alunos visíveis" |
 | #92 | Secção Leads removida da app (tabela `studio_leads` mantida até decisão) |
 | #90 | Packs: lista compacta por aluno, contagem 3/8 (aulas feitas), grupos por urgência; vista do aluno |
 | #89 | Ver como aluno: treino em pré-visualização (sem gravar), bloqueio de escritas por defeito, erros de treino sem falsos "sem ligação" |
