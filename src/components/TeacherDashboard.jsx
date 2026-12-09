@@ -98,7 +98,7 @@ export default function TeacherDashboard({onNavigate}){
        const first=x=>(x.student?.name||'Aluno').trim().split(/\s+/)[0];
        const initial=x=>first(x).charAt(0).toUpperCase();
        const statuses=[...new Set(rows.map(x=>x.row.status))];
-       const duoSub=!live?(session.location||'Treino duo'):statuses.length===1?attendanceLabels[statuses[0]]:rows.map(x=>first(x)+' '+String(attendanceLabels[x.row.status]||'').toLowerCase()).join(' · ');
+       const duoSub=!live?(session.location||'PT Duo'):statuses.length===1?attendanceLabels[statuses[0]]:rows.map(x=>first(x)+' '+String(attendanceLabels[x.row.status]||'').toLowerCase()).join(' · ');
        const pendingRow=rows.find(x=>x.row.status==='booked');
        return <div key={session.id} className={'tdxSlot'+(duo?' isDuo':'')+(live&&rows.some(x=>x.row.status==='booked')?' isPending':'')}>
         <div className="tdxTime"><b>{time(session)}</b><small>{session.duration?session.duration+' min':''}</small></div>

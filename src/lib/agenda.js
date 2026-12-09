@@ -1,6 +1,7 @@
 import {supabase} from './supabase';
 import {filterSnapshotForViewAs} from './viewAs';
-export const sessionKinds={individual:'Sessão individual',group:'Aula de grupo',assessment:'Avaliação',online:'Sessão online'};
+export const sessionKinds={individual:'Personal Training',duo:'PT Duo',group:'Group Training',assessment:'Avaliação',online:'Treino online'};
+export const multiKinds=['duo','group'];
 export const attendanceLabels={booked:'Por registar',present:'Presente',absent:'Faltou',cancelled:'Cancelada'};
 // O que mostrar na linha de presença: só um aluno por registar tem o botão "Marcar presença".
 export function attendanceView(status){
