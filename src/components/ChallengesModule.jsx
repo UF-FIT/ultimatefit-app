@@ -133,36 +133,18 @@ function MyChallengeCard({ challenge, participant, studentId, count, onOpen }) {
   const today = todayLisbon();
   const timeline = challengeTimeline(challenge, today);
   const standing = useChallengeStanding(challenge, participant, studentId);
-  const todayRecord = standing.records.find(r => r.record_date === today);
-  const [value, setValue] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
-  useEffect(() => { setValue(todayRecord ? String(todayRecord.value) : ''); }, [todayRecord?.value]);
+  const recordedToday = standing.records.some(r => r.record_date === today);
   const progress = challengeProgress(standing.total, challenge.target_total);
-  const canRecord = timeline.phase === 'running';
-  async function save(event) {
-    event.preventDefault();
-    setBusy(true); setMessage('');
-    try { await saveChallengeRecord(participant.id, today, value || 0); await standing.reload(); setMessage('Registo de hoje guardado.'); }
-    catch (err) { setMessage(err.message || 'Não foi possível guardar.'); }
-    finally { setBusy(false); }
-  }
   return <article className="ufChMine">
     <button type="button" className="ufChCardMain" onClick={() => onOpen(challenge.id)}>
-      <div className="ufChCardTop"><span className="ufChTag isRunning">{timeline.phase === 'running' ? `Em curso · dia ${timeline.day} de ${timeline.total}` : timeline.label}</span><ChevronRight/></div>
+      <div className="ufChCardTop"><span className="ufChTag isRunning">{timeline.phase === 'running' ? `Dia ${timeline.day} de ${timeline.total}` : timeline.label}</span><ChevronRight/></div>
       <h3>{challenge.title}</h3>
       <div className="ufChScore">
         <b>{num(standing.total)}<small> / {num(challenge.target_total)}</small></b>
-        <div><b>{standing.rank ? `${standing.rank}.º` : '—'}</b><span>no ranking</span></div>
       </div>
       <div className="ufChBar" aria-hidden="true"><i style={{ width: `${progress}%` }}/></div>
-      <div className="ufChFoot"><span>{progress} %{challenge.daily_target != null ? ` · meta de hoje: ${num(challenge.daily_target)}` : ''}</span><span>{plural(count, 'participante', 'participantes')}</span></div>
+      <div className="ufChFoot"><span>{progress}%{standing.rank ? ` · ${standing.rank}.º lugar` : ''}</span><span className={timeline.phase === 'running' && !recordedToday ? 'ufChCta' : ''}>{timeline.phase !== 'running' ? plural(count, 'participante', 'participantes') : recordedToday ? 'Hoje registado ✓' : 'Registar hoje ›'}</span></div>
     </button>
-    {canRecord && <form className="ufChQuick" onSubmit={save}>
-      <input type="number" inputMode="decimal" min="0" step="0.01" aria-label={`Registo de hoje (${challenge.unit})`} placeholder={`Registo de hoje (${challenge.unit})`} value={value} onChange={e => setValue(e.target.value)}/>
-      <button className="primary" disabled={busy || value === ''}>{busy ? 'A guardar…' : todayRecord ? 'Atualizar' : 'Guardar'}</button>
-    </form>}
-    {message && <p className="ufChMessage" role="status">{message}</p>}
   </article>;
 }
 
@@ -278,12 +260,14 @@ function Leaderboard({ rows }) {
 function StudentChallenge({ challenge, participant, onBack }) {
   const [records, setRecords] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
+  const [tab, setTab] = useState('registar');
   const [selectedDate, setSelectedDate] = useState('');
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const dates = useMemo(() => buildDates(challenge.start_date, challenge.end_date), [challenge.start_date, challenge.end_date]);
-  const today = isoDate(new Date());
+  const today = todayLisbon();
+  const timeline = challengeTimeline(challenge, today);
 
   async function reload() {
     const [recordRows, rankingRows] = await Promise.all([fetchChallengeRecords(participant.id), fetchChallengeLeaderboard(challenge.id)]);
@@ -294,30 +278,54 @@ function StudentChallenge({ challenge, participant, onBack }) {
     const initial = dates.includes(today) ? today : dates.filter(d => d <= today).at(-1) || dates[0] || '';
     setSelectedDate(initial);
   }, [challenge.id]);
-  useEffect(() => { const row = records.find(item => item.record_date === selectedDate); setValue(row ? String(row.value) : ''); }, [selectedDate, records]);
+  useEffect(() => { const row = records.find(item => item.record_date === selectedDate); setValue(row ? String(row.value) : ''); setMessage(''); }, [selectedDate, records]);
 
   const total = records.reduce((sum, row) => sum + Number(row.value || 0), 0);
-  const best = records.reduce((max, row) => Math.max(max, Number(row.value || 0)), 0);
   const progress = challengeProgress(total, challenge.target_total);
   const recordMap = new Map(records.map(row => [row.record_date, row]));
+  const rankIndex = leaderboard.findIndex(row => row.student_id === participant.student_id);
+  const editable = !!selectedDate && selectedDate <= today && timeline.phase !== 'upcoming';
+  const daily = Number(challenge.daily_target || 0);
+  const quick = [...new Set([50, 100, daily].filter(n => n > 0))].sort((x, y) => x - y);
+  const dayIndex = dates.indexOf(selectedDate);
 
-  async function save() {
+  async function save(event) {
+    event?.preventDefault();
     setBusy(true); setMessage('');
-    try { await saveChallengeRecord(participant.id, selectedDate, value || 0); setMessage('Registo atualizado.'); await reload(); }
+    try { await saveChallengeRecord(participant.id, selectedDate, value || 0); await reload(); setMessage('Guardado.'); }
     catch (err) { setMessage(err.message || 'Não foi possível guardar o registo.'); }
     finally { setBusy(false); }
   }
+  const add = n => setValue(v => String(Number(v || 0) + n));
 
-  return <div className="challengeDetailPage">
+  return <div className="challengeDetailPage ufChD">
     <DetailBar title={challenge.title} backLabel="Voltar aos desafios" onBack={onBack}/>
-    <section className="challengeHero"><div><span className="eyebrow">DESAFIO ATIVO</span><h1>{challenge.title}</h1><p>{challenge.description}</p></div>{challenge.prize_text && <div className="challengePrize"><Trophy/><span>{challenge.prize_text}</span></div>}</section>
-    <div className="challengeStats"><div><Flag/><small>Total realizado</small><strong>{total.toLocaleString('pt-PT')}</strong><span>/ {Number(challenge.target_total).toLocaleString('pt-PT')} {challenge.unit}</span></div><div><CalendarDays/><small>Dias preenchidos</small><strong>{records.length}</strong><span>/ {dates.length}</span></div><div><Target/><small>Objetivo diário</small><strong>{challenge.daily_target ?? '—'}</strong><span>{challenge.unit}</span></div><div><Trophy/><small>Melhor dia</small><strong>{best || '—'}</strong><span>{challenge.unit}</span></div></div>
-    <div className="challengeProgress"><div><span>Progresso</span><b>{progress}% concluído</b></div><div className="progress"><span style={{ width: `${progress}%` }}/></div></div>
+    <section className="ufChDSum">
+      <div className="ufChDTop"><b>{num(total)}<small> / {num(challenge.target_total)}</small></b>{rankIndex >= 0 && <em>{rankIndex + 1}.º</em>}</div>
+      <div className="ufChBar" aria-hidden="true"><i style={{ width: `${progress}%` }}/></div>
+      <p>{timeline.phase === 'running' ? `Dia ${timeline.day} de ${timeline.total}` : timeline.label}{daily ? ` · meta ${num(daily)}/dia` : ''}{challenge.prize_text ? <span><Trophy size={13}/>{challenge.prize_text.replace(/^[^\p{L}\p{N}]+/u, '')}</span> : null}</p>
+    </section>
+    <nav className="ufChDTabs" role="tablist">{[['registar', 'Registar'], ['ranking', 'Ranking'], ['dias', 'Dias']].map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? 'on' : ''} onClick={() => setTab(key)}>{label}</button>)}</nav>
 
-    <section className="card pad challengeDaysPanel"><div className="panelTitle"><div><h2>Registo diário</h2><p>Seleciona um dia para consultar ou atualizar o valor.</p></div><Pencil size={22}/></div><div className="challengeDayGrid">{dates.map((date, index) => { const row = recordMap.get(date); const future = date > today; return <button key={date} disabled={future} className={`${selectedDate === date ? 'selected' : ''} ${row ? 'filled' : ''}`} onClick={() => setSelectedDate(date)}><small>DIA {index + 1}</small><b>{row ? Number(row.value).toLocaleString('pt-PT') : '—'}</b>{row ? <CheckCircle2 size={16}/> : <span className="emptyDot"/>}</button>; })}</div></section>
+    {tab === 'registar' && <form className="ufChDCard" onSubmit={save}>
+      <b>{selectedDate === today ? 'Quantos fizeste hoje?' : `Dia ${dayIndex + 1} · ${shortDate(selectedDate)}`}</b>
+      {selectedDate !== today && dates.includes(today) && <button type="button" className="ufChDLink" onClick={() => setSelectedDate(today)}>Voltar a hoje</button>}
+      <input className="ufChDInput" type="number" inputMode="numeric" min="0" step="1" placeholder="0" aria-label={`Valor (${challenge.unit})`} value={value} onChange={e => setValue(e.target.value)} disabled={!editable}/>
+      <small className="ufChDUnit">{challenge.unit}</small>
+      {editable && <div className="ufChDQuick">{quick.map(n => <button key={n} type="button" onClick={() => add(n)}>+{num(n)}</button>)}</div>}
+      <button className="primary" disabled={!editable || busy || value === ''}>{busy ? 'A guardar…' : recordMap.has(selectedDate) ? 'Atualizar' : 'Guardar'}</button>
+      {message && <p className="ufChMessage" role="status">{message}</p>}
+    </form>}
 
-    <section className="card pad challengeRecordEditor"><div><span className="eyebrow">ATUALIZAR REGISTO</span><h2>{selectedDate ? fmtDate(selectedDate) : 'Seleciona um dia'}</h2></div><label>Valor ({challenge.unit})<input type="number" min="0" step="0.01" value={value} onChange={e => setValue(e.target.value)} disabled={!selectedDate}/></label><button className="primary" onClick={save} disabled={!selectedDate || busy}>{busy ? 'A guardar…' : 'Atualizar registo'}</button>{message && <span className="challengeInlineMessage">{message}</span>}</section>
-    <Leaderboard rows={leaderboard}/>
+    {tab === 'ranking' && <section className="ufChDCard ufChDRank">
+      {leaderboard.length ? leaderboard.map((row, index) => <div key={row.student_id} className={'ufChDRow' + (index === rankIndex ? ' me' : '')}><span className="n">{index + 1}</span><b>{index === rankIndex ? 'Tu' : row.student_name}</b><span className="v">{num(row.total_value)}</span></div>)
+        : <p className="ufChDEmpty">Ainda não há registos no ranking.</p>}
+    </section>}
+
+    {tab === 'dias' && <section className="ufChDCard">
+      <div className="ufChDDays">{dates.map((date, index) => { const row = recordMap.get(date); const future = date > today; return <button key={date} type="button" disabled={future} className={(row && Number(row.value) > 0 ? 'ok' : '') + (date === today ? ' today' : '')} onClick={() => { setSelectedDate(date); setTab('registar'); }} aria-label={`Dia ${index + 1}${row ? ': ' + row.value : ''}`}><small>{index + 1}</small>{row && Number(row.value) > 0 ? <b>{num(row.value)}</b> : null}</button>; })}</div>
+      <p className="ufChDHint">Toca num dia para corrigir o registo.</p>
+    </section>}
   </div>;
 }
 
