@@ -21,7 +21,7 @@ function emojiForWeekly(count){
 }
 function monthLabel(date){return new Intl.DateTimeFormat('pt-PT',{month:'long',year:'numeric'}).format(date).replace(/^./,c=>c.toUpperCase());}
 
-export default function TrainingActivityCalendar({ completions = [], compact = false, weekFirst = false }){
+export default function TrainingActivityCalendar({ completions = [], compact = false, weekFirst = false, home = false }){
   const [monthOpen,setMonthOpen]=useState(!weekFirst);
   const now=new Date();
   const [month,setMonth]=useState(new Date(now.getFullYear(),now.getMonth(),1));
@@ -55,6 +55,15 @@ export default function TrainingActivityCalendar({ completions = [], compact = f
       <div className="ufWeekCalHead"><div><span className="eyebrow">CONSISTÊNCIA</span><h2>Esta semana · {weeklyCount}/7 <span>{emojiForWeekly(weeklyCount)}</span></h2></div><p>Mês <b>{monthlyCount}</b> · Total <b>{globalCount}</b></p></div>
       <div className="ufWeekCalDays">{week.map(day=><span key={day.iso} className={`${day.completed?'completed':''} ${day.today?'today':''}`}><small>{day.label}</small><b>{day.day}</b></span>)}</div>
       <button type="button" className="ufWeekCalMore" onClick={()=>setMonthOpen(true)}>Ver mês completo ›</button>
+    </section>;
+  }
+  if(home){
+    return <section className="card ufConsCard">
+      <div className="ufConsHead"><h2>Consistência</h2><strong>{weeklyCount}/7 <span>{emojiForWeekly(weeklyCount)}</span></strong></div>
+      <div className="ufConsPills"><span>Este mês {monthlyCount}</span><span>Total {globalCount}</span></div>
+      <div className="ufConsMonth"><button type="button" onClick={()=>move(-1)} aria-label="Mês anterior"><ChevronLeft size={16}/></button><b>{monthLabel(month)}</b><button type="button" onClick={()=>move(1)} aria-label="Mês seguinte"><ChevronRight size={16}/></button></div>
+      <div className="ufConsGrid ufConsWd">{weekdayLabels.map(label=><span key={label}>{label.charAt(0)}</span>)}</div>
+      <div className="ufConsGrid">{cells.map(cell=>cell.empty?<span className="e" key={cell.key}/>:<span className={`${cell.completed?'done':''} ${cell.today?'today':''}`} key={cell.key}>{cell.day}{cell.completed&&<i aria-label="Treino feito">🔥</i>}</span>)}</div>
     </section>;
   }
   return <section className={`card trainingActivityCalendar ${compact?'compact':''}`}>

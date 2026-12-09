@@ -245,7 +245,7 @@ function Dashboard({onNavigate}){
  return <Suspense fallback={<PageFallback/>}><TeacherDashboard onNavigate={onNavigate}/></Suspense>;
 }
 function StudentDashboard({student,onNavigate}){const {data}=useApp();if(!student)return <StudentSelfHome student={student} onNavigate={onNavigate}/>;return <StudentHome student={student} plans={data.plans||[]} assessments={data.assessments.filter(a=>a.studentId===student.id)} completions={(data.workoutCompletions||[]).filter(item=>item.studentId===student.id)} onNavigate={onNavigate}>
- <section className="shBlock"><div className="shHead"><h2>Consistência</h2></div><TrainingActivityCalendar compact completions={(data.workoutCompletions||[]).filter(item=>item.studentId===student.id)}/></section>
+ <TrainingActivityCalendar home completions={(data.workoutCompletions||[]).filter(item=>item.studentId===student.id)}/>
 </StudentHome>;}
 
 function Students({onNavigate}){return <StudentDirectory onNavigate={onNavigate}/>;}

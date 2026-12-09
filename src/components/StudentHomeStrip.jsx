@@ -187,55 +187,40 @@ export function StudentHome({student,plans=[],assessments=[],completions=[],onNa
  const barMax=cj?Math.max(...cj.days.map(d=>d.value),cj.daily||0,1):1;
  const endTime=next?lisbon(new Date(new Date(next.starts_at).getTime()+next.duration*60000).toISOString(),{hour:'2-digit',minute:'2-digit'}):'';
 
- return <div className="shHome">
-  <section className="shHero">
-   <small>{dateLine}</small>
-   <h1>{greeting()}, {firstName}</h1>
-   {trainerUrl&&<a className="shTalk" href={trainerUrl} target="_blank" rel="noopener noreferrer" aria-label="Falar com o professor"><MessageCircle size={18}/></a>}
-   {agenda?.enabled!==false&&<>
-    <p>A tua próxima sessão</p>
-    {next?<button type="button" className="shSession" onClick={()=>onNavigate?.('agenda')}>
-     <span className="shDateBlock"><small>{lisbon(next.starts_at,{weekday:'long'}).split('-')[0]}</small><b>{lisbon(next.starts_at,{day:'numeric'})}</b></span>
-     <span className="shSessionInfo">
-      <b>{lisbon(next.starts_at,{hour:'2-digit',minute:'2-digit'})} – {endTime}</b>
-      <small>{sessionKinds[next.kind]||'Sessão'}{next.location&&<> · <MapPin size={12}/> {next.location}</>}</small>
-      <em className="shChip">{lisbonDay(next.starts_at)===today?'Hoje':'Marcada'}{next.pack?' · pack '+next.pack.used+'/'+next.pack.total:''}</em>
-     </span>
-    </button>:<div className="shSessionEmpty">Sem sessões marcadas.</div>}
-   </>}
+ const weekday=lisbon(today+'T12:00:00Z',{weekday:'long'}).split('-')[0];
+ const shortDate=new Date(today+'T12:00:00Z').toLocaleDateString('pt-PT',{day:'numeric',month:'short',timeZone:'UTC'}).replace('.','');
+ const isToday=next&&lisbonDay(next.starts_at)===today;
+ const left=cj&&cj.daily?Math.max(0,cj.daily-cj.today):0;
+ const pct=cj?Math.min(100,Math.round(cj.total/Math.max(cj.target,1)*100)):0;
+
+ return <div className="shHome shB">
+  <section className="shBHero">
+   <div className="shBHi"><small>{greeting()}, {firstName} · {weekday}, {shortDate}</small>{trainerUrl&&<a className="shTalk" href={trainerUrl} target="_blank" rel="noopener noreferrer" aria-label="Falar com o professor"><MessageCircle size={17}/></a>}</div>
+   {agenda?.enabled!==false&&(next?<button type="button" className="shBSession" onClick={()=>onNavigate?.('agenda')}>
+     <span className="shBDate"><small>{isToday?'HOJE':lisbon(next.starts_at,{weekday:'short'}).replace('.','').toUpperCase()}</small><b>{lisbon(next.starts_at,{hour:'2-digit',minute:'2-digit'})}</b></span>
+     <span className="shBInfo"><b>{sessionKinds[next.kind]||'Sessão'}</b><small>{isToday?'':lisbon(next.starts_at,{day:'numeric',month:'short'}).replace('.','')+' · '}{lisbon(next.starts_at,{hour:'2-digit',minute:'2-digit'})} – {endTime}{next.location?' · '+next.location:''}{next.pack?' · pack '+next.pack.used+'/'+next.pack.total:''}</small></span>
+     <ChevronRight size={17} className="shBChev"/>
+    </button>:<p className="shBNone">Sem sessões marcadas.</p>)}
   </section>
 
   {pay?.overdue>0&&<button type="button" className="shAlert" onClick={()=>onNavigate?.('payments')}><b>{euro(pay.overdueCents)} em atraso</b><span>Ver pagamentos <ChevronRight size={15}/></span></button>}
 
-  <section className="shCardBlock">
-   <div className="shHead"><h2>Próximo treino</h2>{plan&&<button type="button" onClick={()=>onNavigate?.('plans')}>Plano completo</button>}</div>
-   {workout?<>
-    <div className="shWorkoutTitle"><b>{workout.title}</b>{plan.sessions.length>1&&<span>{plan.sessions.indexOf(workout)+1} de {plan.sessions.length}</span>}</div>
-    {items.length>0&&<ul className="shExercises">{items.slice(0,6).map(it=><li key={it.id}>{itemName(it)} <span>{itemDose(it)}</span></li>)}{items.length>6&&<li className="more">+ {items.length-6} exercícios</li>}</ul>}
-    <button type="button" className="shStart" onClick={()=>onNavigate?.('plans')}><Flame size={18}/> Começar treino</button>
-   </>:<p className="shMuted">O teu plano de treino está a ser preparado.</p>}
+  <section className="shBRow">
+   <button type="button" className="shBRowMain" onClick={()=>onNavigate?.('plans')}>
+    <b>{workout?workout.title:'Treino'}</b>
+    <small>{workout?[items.length?items.length+(items.length===1?' exercício':' exercícios'):null,plan.sessions.length>1?(plan.sessions.indexOf(workout)+1)+' de '+plan.sessions.length:null].filter(Boolean).join(' · '):'O teu plano está a ser preparado'}</small>
+   </button>
+   {workout&&<button type="button" className="shBGo" onClick={()=>onNavigate?.('plans')}>Começar</button>}
   </section>
 
-  <section className="shCardBlock">
-   <div className="shHead"><h2>Esta semana</h2></div>
-   <div className="shWeek">
-    {agenda?.enabled!==false&&<div><Ring value={agenda?.weekDone||0} max={Math.max(agenda?.weekBooked||0,agenda?.weekDone||0,1)}>{agenda?.weekDone||0}</Ring><span>{(agenda?.weekDone||0)===1?'sessão feita':'sessões feitas'}</span></div>}
-    <div><Ring value={weekCompletions} max={weekTarget} color="#4ade80">{weekCompletions}</Ring><span>{weekCompletions===1?'treino registado':'treinos registados'}</span></div>
-   </div>
-  </section>
-
-  {cj&&<section className="shs"><article className="shsChallenge">
-   <div className="shsChallengeTop">
-    <BigRing value={cj.total} max={cj.target} label={num(cj.total)} sub={'de '+num(cj.target)}/>
-    <div><small>Desafio em curso</small><b>{cj.title}</b>{cj.rank&&<span className="shsChip">{cj.rank}.º lugar</span>}</div>
-   </div>
-   <div className="shsBars" aria-label="Registos dos últimos 7 dias">{cj.days.map(d=><div key={d.date}><i className={d.value?'on':''} style={{height:Math.max(6,d.value/barMax*100)+'%'}}/><small>{d.label}</small></div>)}</div>
-   <div className="shsActions">
-    <button type="button" className="primary" onClick={()=>onNavigate?.('challenges')}><Plus size={16}/> {cj.today?'Hoje: '+num(cj.today):'Registar hoje'}</button>
-    <button type="button" className="secondary" onClick={()=>onNavigate?.('challenges')}><Trophy size={16}/> Ranking</button>
-   </div>
-  </article></section>}
+  {cj&&<button type="button" className="shBChallenge" onClick={()=>onNavigate?.('challenges',{challengeId:cj.id})}>
+   <span className="shBChTop"><b>{cj.title}</b>{cj.rank?<em>{cj.rank}.º <ChevronRight size={14}/></em>:<ChevronRight size={14}/>}</span>
+   <span className="shBBar"><i style={{width:pct+'%'}}/></span>
+   <small>{num(cj.total)} / {num(cj.target)}{cj.daily?(left?` · faltam ${num(left)} hoje`:' · meta de hoje feita ✓'):''}</small>
+  </button>}
   {challenge?.open&&<button type="button" className="shsOpen" onClick={()=>onNavigate?.('challenges')}><span><small>Novo desafio</small><b>{challenge.open.title}</b></span><em>Aceitar</em></button>}
+
+  {children}
 
   {model&&<section className="shCardBlock">
    <div className="shHead"><h2>O teu objetivo</h2><button type="button" onClick={()=>onNavigate?.('assessments')}>Ver progresso ›</button></div>
@@ -247,8 +232,6 @@ export function StudentHome({student,plans=[],assessments=[],completions=[],onNa
     {m.delta!=null&&m.delta!==0&&<em className={m.good?'good':'bad'}>{m.delta<0?'↓':'↑'} {num(Math.abs(m.delta),1)} {m.unit}</em>}
    </div>)}</div>
   </section>}
-
-  {children}
  </div>;
 }
 
