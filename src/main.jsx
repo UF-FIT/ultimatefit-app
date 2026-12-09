@@ -40,6 +40,7 @@ import './styles/brand-site-alignment.css';
 import './styles/rounded-style.css';
 import './styles/page-loading.css';
 import './styles/bottom-nav-capsule.css';
+import './styles/underline-tabs.css';
 import './lib/studentDirectoryCardEnhancer';
 import { startDashboardAttentionEnhancer } from './lib/dashboardAttentionEnhancer';
 import { startTrainingVolumeEnhancer } from './lib/trainingVolumeEnhancer';

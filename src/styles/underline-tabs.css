@@ -1,0 +1,7 @@
+/* Separadores sublinhados: um único estilo para toda a app (modelo: Alunos · Ativos / Pedidos / Inativos). */
+html body :is(.ufStudentTabs,.ufSpTabs,.ufChDTabs,.emailCommsSubtabs){display:flex !important;gap:4px !important;margin-bottom:14px;border-bottom:1px solid rgba(255,255,255,.1) !important;overflow-x:auto;scrollbar-width:none;grid-template-columns:none !important;flex-wrap:nowrap !important}
+html body :is(.ufStudentTabs,.ufSpTabs,.ufChDTabs,.emailCommsSubtabs)::-webkit-scrollbar{display:none}
+html body :is(.ufStudentTabs,.ufSpTabs,.ufChDTabs,.emailCommsSubtabs) button{position:relative !important;display:flex !important;align-items:center;gap:8px;flex:none !important;width:auto !important;height:46px !important;min-height:0 !important;margin:0 !important;padding:0 14px !important;background:none !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;outline:none;color:rgba(255,255,255,.55) !important;font:600 15px Montserrat,sans-serif !important;white-space:nowrap;cursor:pointer;transform:none !important}
+html body :is(.ufStudentTabs,.ufSpTabs,.ufChDTabs,.emailCommsSubtabs) button:is(.isOn,.on,.active){color:#fff !important;background:none !important}
+html body :is(.ufStudentTabs,.ufSpTabs,.ufChDTabs,.emailCommsSubtabs) button:is(.isOn,.on,.active)::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#facc15}
+html body .emailCommsSubtabs button svg{width:16px;height:16px}
