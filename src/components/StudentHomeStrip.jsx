@@ -209,7 +209,7 @@ export function StudentHome({student,plans=[],assessments=[],completions=[],onNa
    </>}
   </section>
 
-  {pay?.overdue>0&&(pay.first&&mbOwners.has(pay.first.owner_id)&&!getViewAs()?<div className="shAlert hasPay"><b>{euro(pay.overdueCents)} em atraso</b><MbwayPayButton payment={{...pay.first,label:pay.overdue>1?`Pagamento mais antigo · ${pay.overdue} em atraso`:'Pagamento em atraso'}} phone={student.phone} owners={mbOwners} onPaid={()=>loadPaymentStatus().then(setPay).catch(()=>{})}>Pagar</MbwayPayButton></div>:<button type="button" className="shAlert" onClick={()=>onNavigate?.('payments')}><b>{euro(pay.overdueCents)} em atraso</b><span>Ver pagamentos <ChevronRight size={15}/></span></button>)}
+  {pay?.overdue>0&&(pay.first&&(mbOwners.has(pay.first.owner_id)||getViewAs())?<div className="shAlert hasPay"><b>{euro(pay.overdueCents)} em atraso</b><MbwayPayButton payment={{...pay.first,label:pay.overdue>1?`Pagamento mais antigo · ${pay.overdue} em atraso`:'Pagamento em atraso'}} phone={student.phone} owners={mbOwners} onPaid={()=>loadPaymentStatus().then(setPay).catch(()=>{})}>Pagar</MbwayPayButton></div>:<button type="button" className="shAlert" onClick={()=>onNavigate?.('payments')}><b>{euro(pay.overdueCents)} em atraso</b><span>Ver pagamentos <ChevronRight size={15}/></span></button>)}
 
   <section className="shCardBlock">
    <div className="shHead"><h2>Próximo treino</h2>{plan&&<button type="button" onClick={()=>onNavigate?.('plans')}>Plano completo</button>}</div>

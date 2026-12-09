@@ -13,7 +13,7 @@ export function useMbwayOwners() {
   return owners || new Set();
 }
 
-function MbwaySheet({ payment, defaultPhone = '', onClose, onPaid }) {
+function MbwaySheet({ payment, defaultPhone = '', onClose, onPaid, demo = false }) {
   const [phone, setPhone] = useState(defaultPhone || '');
   const [request, setRequest] = useState(null);
   const [error, setError] = useState('');
@@ -27,6 +27,7 @@ function MbwaySheet({ payment, defaultPhone = '', onClose, onPaid }) {
     const tick = () => setLeft(Math.max(0, Math.round((Date.parse(request.expiresAt) - Date.now()) / 1000)));
     tick();
     const clock = setInterval(tick, 1000);
+    if (demo) { timer.current = setTimeout(() => setRequest(r => ({ ...r, status: 'paid' })), 6000); return () => { clearInterval(clock); clearTimeout(timer.current); }; }
     timer.current = setInterval(async () => {
       try { const next = await checkMbwayRequest(request.id); if (next.status !== 'pending') { setRequest(next); if (next.status === 'paid') onPaid?.(); } } catch { /* tenta de novo */ }
     }, 4000);
@@ -36,6 +37,13 @@ function MbwaySheet({ payment, defaultPhone = '', onClose, onPaid }) {
   async function send(event) {
     event.preventDefault();
     setBusy(true); setError('');
+    if (demo) {
+      await new Promise(r => setTimeout(r, 700));
+      const digits = phone.replace(/\D/g, '');
+      if (digits.length < 9) { setError('Número de telemóvel inválido. Usa o número associado ao MB WAY.'); setBusy(false); return; }
+      setRequest({ id: 'demo', status: 'pending', expiresAt: new Date(Date.now() + 4 * 60000).toISOString(), phone: '••••••' + digits.slice(-3) });
+      setBusy(false); return;
+    }
     try { const next = await createMbwayRequest(payment.id, phone); setRequest(next); if (next.status === 'paid') onPaid?.(); }
     catch (err) { setError(err.message); }
     finally { setBusy(false); }
@@ -46,6 +54,7 @@ function MbwaySheet({ payment, defaultPhone = '', onClose, onPaid }) {
   return createPortal(<div className="ufMbOverlay" role="presentation" onClick={e => e.target === e.currentTarget && status !== 'pending' && onClose()}>
     <section className="ufMbSheet" role="dialog" aria-modal="true" aria-label="Pagar com MB WAY">
       <header><span className="ufMbLogo">MB WAY</span>{status !== 'pending' && <button type="button" className="ufMbClose" aria-label="Fechar" onClick={onClose}><X size={18}/></button>}</header>
+      {demo && <p className="ufMbDemo">Demonstração · nada é enviado nem cobrado</p>}
       <div className="ufMbAmount"><small>{payment.label || 'Pagamento'}</small><strong>{euro(payment.amount_cents)}</strong></div>
       {!request || status === 'rejected' || status === 'expired' || status === 'error' ? <form onSubmit={send}>
         {status === 'rejected' && <p className="ufMbWarn">O pedido foi recusado na app MB WAY.</p>}
@@ -62,10 +71,11 @@ function MbwaySheet({ payment, defaultPhone = '', onClose, onPaid }) {
 
 export function MbwayPayButton({ payment, phone, owners, onPaid, className = '', children }) {
   const [open, setOpen] = useState(false);
-  if (getViewAs() || payment?.status !== 'pending' || !owners?.has(payment.owner_id)) return null;
+  const demo = !!getViewAs();
+  if (payment?.status !== 'pending' || (!demo && !owners?.has(payment.owner_id))) return null;
   return <>
     <button type="button" className={'ufMbButton ' + className} onClick={e => { e.stopPropagation(); setOpen(true); }}>{children || 'Pagar com MB WAY'}</button>
-    {open && <MbwaySheet payment={payment} defaultPhone={phone} onClose={() => setOpen(false)} onPaid={onPaid}/>}
+    {open && <MbwaySheet payment={payment} defaultPhone={phone} demo={demo} onClose={() => setOpen(false)} onPaid={demo ? undefined : onPaid}/>}
   </>;
 }
 
