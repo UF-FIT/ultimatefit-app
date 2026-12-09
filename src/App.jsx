@@ -34,7 +34,6 @@ const EmailCommunicationsModule=lazy(()=>import('./components/EmailCommunication
 import {StudentHome} from './components/StudentHomeStrip';
 import TrainingActivityCalendar from './components/TrainingActivityCalendar';
 const PilatesModule=lazy(()=>import('./components/PilatesModule'));
-const LeadsPage=lazy(()=>import('./components/LeadsPage'));
 // Menu do avatar (canto superior direito): email, perfil, notificações e terminar sessão.
 function UserMenu({user,onNavigate,onSignOut}){
  const [open,setOpen]=useState(false);
@@ -71,20 +70,20 @@ function PageFallback(){return <PageLoader/>;}
 // Depois de entrar, descarrega em segundo plano o código dos ecrãs da equipa,
 // para que abrir cada secção do menu seja imediato.
 function prefetchStaffPages(){
- const load=()=>{[()=>import('./components/TeacherDashboard'),()=>import('./components/AgendaModule'),()=>import('./components/PaymentsModule'),()=>import('./components/StudioManagement'),()=>import('./components/PilatesModule'),()=>import('./components/LeadsPage')].forEach(fn=>fn().catch(()=>{}));};
+ const load=()=>{[()=>import('./components/TeacherDashboard'),()=>import('./components/AgendaModule'),()=>import('./components/PaymentsModule'),()=>import('./components/StudioManagement'),()=>import('./components/PilatesModule')].forEach(fn=>fn().catch(()=>{}));};
  if(typeof window==='undefined')return;
  if('requestIdleCallback' in window)window.requestIdleCallback(load,{timeout:3000});else setTimeout(load,1500);
 }
 
 const adminNav=[['dashboard','Dashboard',Home],['profile','O meu perfil',User],['students','Alunos',Users],['plans','Planos de treino',Dumbbell],['nutrition','Nutrição',Apple],['challenges','Desafios',Flag],['exercises','Biblioteca',BookOpen],['settings','Backoffice',Settings]];
-const ownerNav=[...adminNav.slice(0,3),['pilates','Pilates',Activity],['studio','Gestão',Building2],['leads','Leads',Target],...adminNav.slice(3)];
+const ownerNav=[...adminNav.slice(0,3),['pilates','Pilates',Activity],['studio','Gestão',Building2],...adminNav.slice(3)];
 const trainerNav=adminNav.filter(x=>x[0]!=='settings');
 const studentNav=[['dashboard','Hoje',Home],['plans','Treino',Dumbbell],['nutrition','Nutrição',Apple],['assessments','Avaliações',ClipboardList],['challenges','Desafios',Flag],['profile','Perfil',User]];
 // Secções do menu lateral para a equipa (o aluno mantém a lista simples).
 const staffNavSections=[
  ['Geral',['dashboard','profile']],
  ['Alunos e treino',['students','agenda','plans','nutrition','challenges','exercises']],
- ['Estúdio',['pilates','studio','leads','payments','settings']],
+ ['Estúdio',['pilates','studio','payments','settings']],
 ];
 function groupNav(nav,role){
  if(role==='aluno')return [{title:'',items:nav}];
@@ -117,7 +116,6 @@ const pagePaths={
  students:{default:'/alunos'},
  studio:{default:'/estudio'},
  pilates:{default:'/pilates'},
- leads:{default:'/estudio/leads'},
  payments:{default:'/pagamentos'},
  agenda:{default:'/agenda'},
  assessments:{default:'/avaliacoes'},
@@ -144,7 +142,6 @@ function routeFromPath(pathname,role){
   const tabBySlug={definicoes:'settings',professores:'trainers',comunicacoes:'emails',manutencao:'maintenance'};
   return {page:'settings',context:{tab:tabBySlug[backofficeMatch[1].toLowerCase()]||'settings'}};
  }
- if(path.startsWith('/estudio/leads')) return {page:'leads',context:{}};
  if(path.startsWith('/estudio')) return {page:'studio',context:{}};
  if(path.startsWith('/pilates')) return {page:'pilates',context:{}};
  if(path==='/inicio'||path==='/dashboard'||path==='/') return {page:'dashboard',context:{}};
@@ -226,8 +223,8 @@ function PageRouter({page,context,onNavigate}){
  }
  if(currentUser.role==='aluno'&&['students','trainers','exercises','settings'].includes(page)) return <Dashboard onNavigate={onNavigate}/>;
  if(currentUser.role==='aluno'&&page==='nutrition'&&!ownStudent?.nutritionEnabled) return <Dashboard onNavigate={onNavigate}/>;
- if((page==='studio'||page==='pilates'||page==='leads')&&currentUser.role!=='admin'&&currentUser.systemRole!=='owner') return <Dashboard onNavigate={onNavigate}/>;
- const map={studio:<Suspense fallback={<PageFallback/>}><StudioManagement onNavigate={onNavigate}/></Suspense>,pilates:<Suspense fallback={<PageFallback/>}><PilatesModule onNavigate={onNavigate}/></Suspense>,leads:<Suspense fallback={<PageFallback/>}><LeadsPage/></Suspense>,agenda:<Suspense fallback={<PageFallback/>}><AgendaModule/></Suspense>,payments:<Suspense fallback={<PageFallback/>}><PaymentsModule/></Suspense>,dashboard:<Dashboard onNavigate={onNavigate}/>,students:<Students onNavigate={onNavigate}/>,trainers:<Trainers/>,assessments:<AssessmentsModule context={context} onNavigate={onNavigate}/>,plans:<TrainingPlansModule context={context} onNavigate={onNavigate}/>,nutrition:<NutritionModule context={context}/>,challenges:<ChallengesModule context={context} onNavigate={onNavigate}/>,exercises:<ExerciseLibraryModule/>,settings:<SettingsPage context={context} onNavigate={onNavigate}/>,profile:<Profile onNavigate={onNavigate}/>};
+ if((page==='studio'||page==='pilates')&&currentUser.role!=='admin'&&currentUser.systemRole!=='owner') return <Dashboard onNavigate={onNavigate}/>;
+ const map={studio:<Suspense fallback={<PageFallback/>}><StudioManagement onNavigate={onNavigate}/></Suspense>,pilates:<Suspense fallback={<PageFallback/>}><PilatesModule onNavigate={onNavigate}/></Suspense>,agenda:<Suspense fallback={<PageFallback/>}><AgendaModule/></Suspense>,payments:<Suspense fallback={<PageFallback/>}><PaymentsModule/></Suspense>,dashboard:<Dashboard onNavigate={onNavigate}/>,students:<Students onNavigate={onNavigate}/>,trainers:<Trainers/>,assessments:<AssessmentsModule context={context} onNavigate={onNavigate}/>,plans:<TrainingPlansModule context={context} onNavigate={onNavigate}/>,nutrition:<NutritionModule context={context}/>,challenges:<ChallengesModule context={context} onNavigate={onNavigate}/>,exercises:<ExerciseLibraryModule/>,settings:<SettingsPage context={context} onNavigate={onNavigate}/>,profile:<Profile onNavigate={onNavigate}/>};
  return map[page]||<Dashboard onNavigate={onNavigate}/>;
 }
 function DeclinedAssessment({student}){
