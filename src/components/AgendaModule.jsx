@@ -237,13 +237,13 @@ export default function AgendaModule(){
   if(target!==day)setDay(target);
  },[manager,loading,ready,week,loadedWeek,weekEvents.length]);
  useLayoutEffect(()=>{
-  if(manager||view!=='week'||!ready)return;
+  if(view!=='week'||!ready)return;
   const box=calendarRef.current;if(!box)return;
   const col=box.querySelector('.ufAgendaWeekDay.isSelected');
   if(col){const left=col.offsetLeft-(box.clientWidth-col.offsetWidth)/2;box.scrollLeft=Math.max(0,left);}
   const first=weekEvents.filter(s=>s.sessionDate===day).sort((a,b)=>a.startMinutes-b.startMinutes)[0];
   if(first&&box.scrollHeight>box.clientHeight+4){box.scrollTop=Math.max(0,((first.startMinutes-startHour*60)/60)*hourHeight-hourHeight);}
- },[manager,view,ready,day,week,weekEvents.length]);
+ },[view,ready,day,week,weekEvents.length]);
  const packOptions=snapshot.packs.filter(p=>payments.find(pay=>pay.id===p.payment_id)?.status!=='cancelled');
  const eventNames=session=>session.members.map(a=>students.find(st=>st.id===a.student_id)?.name||'Aluno').join(' + ');
  const eventKind=session=>sessionKinds[session.kind]||'Sessão';
@@ -259,7 +259,7 @@ export default function AgendaModule(){
      <b className="ufAgMonth">{new Date(day+'T12:00:00Z').toLocaleDateString('pt-PT',{month:'long',timeZone:'UTC'}).replace(/^./,c=>c.toUpperCase())}</b>
      {(view==='week'?week!==monday(todayValue):day!==todayValue)&&<button type="button" className="ufAgToday" onClick={()=>setDay(todayValue)}>Hoje</button>}
      <span className="ufAgArrows"><button type="button" aria-label="Anterior" onClick={()=>setDay(addDays(day,view==='week'?-7:-1))}>‹</button><button type="button" aria-label="Seguinte" onClick={()=>setDay(addDays(day,view==='week'?7:1))}>›</button></span>
-     <span className="ufAgSeg" role="group" aria-label="Vista da agenda"><button type="button" aria-pressed={view==='week'} onClick={()=>setView('week')}>Semana</button><button type="button" aria-pressed={view==='day'} onClick={()=>setView('day')}>Dia</button></span>
+     <span className="ufAgSeg" role="group" aria-label="Vista da agenda"><button type="button" aria-pressed={view==='week'} onClick={()=>{if(monday(day)===monday(todayValue))setDay(todayValue);setView('week');}}>Semana</button><button type="button" aria-pressed={view==='day'} onClick={()=>setView('day')}>Dia</button></span>
     </div>
     {view==='week'?<div className="ufAgendaCalendar" ref={calendarRef} aria-label="Agenda semanal">
      <div className="ufAgendaWeekHeader"><span className="ufAgendaWeekCorner" aria-hidden="true"/>{weekDays.map((date,i)=><button type="button" key={date} className={'ufAgendaWeekDay'+(date===day?' isSelected':'')+(date===todayValue?' isToday':'')} aria-label={fullDays[i]+' '+shortDate(date)} onClick={()=>{setDay(date);setView('day');}}><small>{fullDays[i]}</small><strong>{Number(date.slice(8,10))}</strong></button>)}</div>
