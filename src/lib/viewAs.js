@@ -22,9 +22,17 @@ export function setViewAs(next,{silent=false}={}){
 
 export const VIEW_AS_MESSAGE='Estás a ver como aluno: este modo é só de consulta.';
 const readOnlyError=()=>new Error(VIEW_AS_MESSAGE);
-// Funções do Supabase que gravam dados (bloqueadas no modo "ver como aluno").
-const WRITE_RPC=/(save|create|delete|remove|mark|^set_|_set_|join|update|generate|upsert|record|request|send|insert|add_|cancel|archive|restore|sync|plan_month|complete|submit|accept|publish|reset|upload|enroll|assign)/i;
-export function isWriteRpc(name){return WRITE_RPC.test(String(name||''));}
+// No modo "ver como aluno" só passam funções do Supabase de LEITURA conhecidas; tudo o resto é
+// bloqueado por defeito. (Antes era ao contrário: uma lista de palavras de escrita deixou passar
+// "start_workout_run" e o professor criou um treino verdadeiro ao carregar em "Iniciar treino".)
+const READ_RPCS=new Set([
+ 'can_manage_assessment_student','can_manage_challenges_global','challenge_leaderboard','challenge_participant_counts',
+ 'current_student_has_required_parq','get_student_module_permissions','invoice_enabled_students','parq_status_for_student',
+ 'payment_access','payment_can_manage','pt_snapshot','student_module_access','studio_personal_training_summary',
+ 'studio_workspace_id','trainer_has_permission',
+]);
+const READ_RPC=/^(get|can|is|has|list|my)_/i;
+export function isWriteRpc(name){const n=String(name||'');return !(READ_RPCS.has(n)||READ_RPC.test(n));}
 
 // Respostas de acesso simuladas para o aluno que está a ser visto.
 export function viewAsAccess(name,args){
