@@ -329,6 +329,38 @@ function PaymentList({rows,duos,settlements,students,manager,filter,search,month
  })}</div>;
 }
 
+const shortDay=value=>value?new Date(value+'T12:00:00').toLocaleDateString('pt-PT',{day:'numeric',month:'short'}).replace('.',''):'';
+const monthName=period=>new Date(period.slice(0,7)+'-01T12:00:00').toLocaleDateString('pt-PT',{month:'long'});
+const capital=text=>text.charAt(0).toUpperCase()+text.slice(1);
+function StudentPayments({payments}){
+ const [open,setOpen]=useState(false);
+ const now=today().slice(0,7);
+ const live=payments.filter(p=>p.status!=='cancelled');
+ const current=live.filter(p=>p.period.slice(0,7)===now);
+ const late=live.filter(p=>p.period.slice(0,7)<now&&p.status==='pending').sort((a,b)=>a.period.localeCompare(b.period));
+ const past=live.filter(p=>p.period.slice(0,7)<now&&p.status==='paid').sort((a,b)=>b.period.localeCompare(a.period)||String(b.paid_on).localeCompare(String(a.paid_on)));
+ const next=live.filter(p=>p.period.slice(0,7)>now&&p.status==='pending').sort((a,b)=>a.period.localeCompare(b.period))[0];
+ const kind=p=>p.kind==='other'?'Pagamento':(paymentKinds[p.kind]||'Pagamento');
+ const pendingNow=current.filter(p=>p.status==='pending');
+ const overdueNow=pendingNow.some(p=>paymentState(p)==='overdue');
+ const tone=!current.length?'none':pendingNow.length?(overdueNow?'bad':'due'):'ok';
+ const title=!current.length?'Sem pagamentos':pendingNow.length?(overdueNow?'Em atraso':'Por pagar'):'Pago';
+ return <div className="ufMyPayBody">
+  <section className={'ufMyPayCard '+tone}>
+   <small>{monthName(now+'-01').toUpperCase()}</small>
+   <b>{title}{tone==='ok'&&<Check size={24}/>}</b>
+   {!current.length?<p>Não há pagamentos registados este mês.</p>:current.map(p=><p key={p.id}>{kind(p)} · {money(p.amount_cents)} · {p.status==='paid'?'pago a '+shortDay(p.paid_on):(paymentState(p)==='overdue'?'venceu a ':'até ')+shortDay(p.due_on)}</p>)}
+  </section>
+  {late.map(p=><div className="ufMyPayRow late" key={p.id}><span><b>{capital(monthName(p.period))} em atraso</b><small>{kind(p)} · {money(p.amount_cents)}</small></span><em>Por pagar</em></div>)}
+  {next&&<div className="ufMyPayRow"><span><b>Próximo pagamento</b><small>{kind(next)} de {monthName(next.period)} · {money(next.amount_cents)}</small></span><em className="soft">{shortDay(next.due_on)}</em></div>}
+  {past.length>0&&<div className={'ufMyPayPast'+(open?' open':'')}>
+   <button type="button" onClick={()=>setOpen(v=>!v)} aria-expanded={open}><b>Pagamentos anteriores</b><span>›</span></button>
+   {open&&<div>{past.map(p=><div className="ufMyPayRow flat" key={p.id}><span><b>{kind(p)} {monthName(p.period)}</b><small>Pago a {shortDay(p.paid_on)}{p.method?' · '+paymentMethods[p.method]:''}</small></span><em className="ok"><Check size={14}/>Pago</em></div>)}</div>}
+  </div>}
+  <p className="ufMyPayHelp">Dúvidas? Fala com o teu professor.</p>
+ </div>;
+}
+
 export default function PaymentsModule(){
  const {data,currentUser}=useApp();
  const [access,setAccess]=useState(null),[records,setRecords]=useState({payments:[],billing:[],duos:[],settlements:[]}),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
@@ -406,25 +438,10 @@ export default function PaymentsModule(){
    {dialogs}
   </section>;
  }
- return <section className="ufPayments">
-  <div className="ufPaymentHeading"><div><h1>{manager?'Pagamentos':'Os meus pagamentos'}</h1><p>{manager?'Mensalidades e recebimentos dos teus alunos.':'Consulta os registos confirmados pelo teu professor.'}</p></div>{manager&&<button className="primary" onClick={()=>setDialog({type:'payment'})} disabled={loading}>+ Novo pagamento</button>}</div>
+ return <section className="ufPayments ufMyPay">
+  <h1 className="ufMyPayTitle">Pagamentos</h1>
   {error&&<div role="alert" className="ufPaymentError">{error}<button onClick={reload}>Tentar novamente</button></div>}
-  {notice&&<p className="ufPaymentNotice" role="status">{notice}</p>}
-  {!ready?null:<>
-   <div className="ufPaymentMonth"><button aria-label="Mês anterior" onClick={()=>moveMonth(-1)}>‹</button><h2>{monthLabel(month)}</h2><button aria-label="Mês seguinte" onClick={()=>moveMonth(1)}>›</button></div>
-   {(()=>{const live=rows.filter(p=>p.status!=='cancelled'),paid=live.filter(p=>p.status==='paid'),got=sum(paid),todo=sum(live.filter(p=>p.status==='pending')),pct=live.length?Math.round(paid.length/live.length*100):0,late=sum(records.payments.filter(p=>paymentState(p)==='overdue'));return <section className="ufPaySummary" aria-label="Resumo do mês">
-    <span className="ufPaySummaryK">{manager?'Recebido':'Pago'} · {monthLabel(month)}</span>
-    <div className="ufPaySummaryMain"><strong>{money(got)}</strong><b>{pct}%</b></div>
-    <div className="ufPaySummaryBar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{width:pct+'%'}}/></div>
-    <p>{todo?<span className="warn">{money(todo)} por {manager?'receber':'pagar'}</span>:<span className="ok">Tudo {manager?'recebido':'pago'}</span>}{live.length?<> · {paid.length} de {live.length} pagos</>:null}</p>
-    {late>0&&<p className="late">{money(late)} em atraso no total (todos os meses)</p>}
-   </section>})()}
-   {manager&&<div className="ufPaymentActions"><button onClick={()=>setDialog({type:'billing'})}>Definir mensalidades</button><button onClick={()=>setDialog({type:'generate'})}>Gerar mensalidades do mês</button><button onClick={()=>setDialog({type:'duos'})}>Gerir duos de pagamento</button></div>}
-   <div className="ufPaymentFilters" aria-label="Filtrar pagamentos">{Object.entries({all:'Todos',pending:'Pendentes',overdue:'Em atraso',paid:'Pagos',cancelled:'Anulados'}).map(([key,label])=><button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label}</button>)}</div>
-   {manager&&<input className="ufPaymentSearch" type="search" placeholder="Pesquisar aluno" aria-label="Pesquisar aluno" value={search} onChange={e=>setSearch(e.target.value)}/>}
-   <PaymentList rows={rows} duos={records.duos} settlements={records.settlements} students={students} manager={manager} filter={filter} search={search} month={month} onEdit={(row,opts={})=>setDialog({type:'payment',row,markPaid:!!opts.markPaid})} onJoint={item=>setDialog({type:'joint',duo:item.duo,members:item.members,settlement:item.settlement})} onRequest={item=>setDialog({type:'request',item})} invoiceEnabled={invoiceEnabled} invoices={invoices} onInvoice={row=>setDialog({type:'invoice',row})}/>
-   <div className="ufPaymentHistory"><h2>Recebimentos · últimos 6 meses</h2><div>{history.map(h=><figure key={h.key}><span>{money(h.value)}</span><i style={{height:Math.max(2,h.value/max*80)+'px'}}/><figcaption>{h.label}</figcaption></figure>)}</div></div>
-  </>}
+  {!ready?null:<StudentPayments payments={records.payments}/>}
   {dialogs}
  </section>;
 }
