@@ -489,7 +489,7 @@ function StudentProfile({ student, currentUser, trainers, assessments, onBack, o
       <div className="ufSpKpis"><div><small>Esta semana</small><b>{weekCount} {weekCount===1?'treino':'treinos'}</b></div><div><small>Último treino</small><b>{shortDate(lastTraining)}</b></div></div>
       <TrainingActivityCalendar completions={studentCompletions} weekFirst/>
       <div className="ufSpList">
-        <SpRow icon={Apple} title="Plano alimentar" sub={foods[0]?.title||'Sem plano'} onClick={()=>onNavigate?.('nutrition',{studentId:student.id})}/>
+        <SpRow icon={Apple} title="Plano alimentar" sub={student.nutritionEnabled?(foods[0]?.title||'Sem plano'):'Secção desligada para o aluno'} onClick={()=>onNavigate?.('nutrition',{studentId:student.id})}/>
         <SpRow icon={Flag} title="Desafios" sub="Ver desafios do aluno" onClick={()=>onNavigate?.('challenges',{studentId:student.id})}/>
       </div>
     </div>}

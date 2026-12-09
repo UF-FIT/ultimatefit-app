@@ -127,27 +127,34 @@ function rebuildMobileNavigation() {
   const primaryAvailable = assessmentMenuOnly ? available.filter(button => normalizeLabel(button.textContent) !== 'avaliações') : available;
 
   if (!isProfessional) {
-    // Aluno: "Hoje" primeiro; até 5 botões ficam todos, distribuídos por igual;
-    // com mais, ficam 4 + "Menu" no fim com o resto.
-    const order = ['treino', 'avaliações', 'nutrição', 'desafios', 'atividades', 'agenda', 'pagamentos'];
-    const ordered = order.map((label) => available.find((button) => normalizeLabel(button.textContent) === label)).filter(Boolean);
-    available.forEach((button) => { if (!ordered.includes(button)) ordered.push(button); });
-    const forcedOverflow = assessmentMenuOnly ? ordered.filter((button) => normalizeLabel(button.textContent) === 'avaliações') : [];
-    const candidates = [dashboardButton, ...ordered.filter((button) => !forcedOverflow.includes(button))].filter(Boolean);
-    const needsMenu = forcedOverflow.length > 0 || candidates.length > 5;
-    const primary = needsMenu ? candidates.slice(0, 4) : candidates;
-    const overflow = needsMenu ? [...candidates.slice(4), ...forcedOverflow] : [];
-    const layoutKey = `student::${primary.map((button) => normalizeLabel(button.textContent)).join('|')}::${overflow.map((button) => normalizeLabel(button.textContent)).join('|')}`;
+    // Aluno: Hoje · Treino · [centro] · Avaliações · Desafios (Nutrição entra antes de Desafios quando ligada).
+    // O centro fica com o único extra (ex.: Agenda) ou com "Menu" quando há mais de um (Agenda, Pagamentos…).
+    const find = (label) => available.find((button) => normalizeLabel(button.textContent) === label);
+    const forcedOverflow = assessmentMenuOnly ? [find('avaliações')].filter(Boolean) : [];
+    const mainPool = [dashboardButton, find('treino'), find('avaliações'), find('nutrição'), find('desafios')]
+      .filter(Boolean).filter((button) => !forcedOverflow.includes(button));
+    const known = new Set([dashboardButton, ...mainPool, ...forcedOverflow]);
+    const extrasOrdered = ['agenda', 'pagamentos', 'atividades'].map(find).filter(Boolean);
+    available.forEach((button) => { if (!known.has(button) && !extrasOrdered.includes(button)) extrasOrdered.push(button); });
+    const main = mainPool.slice(0, 4);
+    const extras = [...mainPool.slice(4), ...extrasOrdered, ...forcedOverflow];
+    const needsMenu = extras.length > 1;
+    const centre = extras.length === 1 ? extras[0] : null;
+    const primary = main;
+    const overflow = needsMenu ? extras : [];
+    const layoutKey = `student::${primary.map((button) => normalizeLabel(button.textContent)).join('|')}::${centre ? normalizeLabel(centre.textContent) : ''}::${overflow.map((button) => normalizeLabel(button.textContent)).join('|')}`;
     if (bottomNav.dataset.mobileNavLayout !== layoutKey) {
       document.querySelector('.mobileNavOverflowPanel')?.remove();
       let panel = null;
       const closePanel = () => { if (!panel) return; panel.classList.remove('open'); bottomNav.querySelector('.mobileMoreMenuButton')?.setAttribute('aria-expanded', 'false'); };
       const togglePanel = (menuButton) => { if (!panel) return; const willOpen = !panel.classList.contains('open'); panel.classList.toggle('open', willOpen); menuButton.setAttribute('aria-expanded', willOpen ? 'true' : 'false'); };
       const fragment = document.createDocumentFragment();
-      primary.forEach((sourceButton) => fragment.appendChild(cloneNavButton(sourceButton)));
-      if (needsMenu) fragment.appendChild(createMenuButton(togglePanel));
+      const slots = [...primary];
+      const middle = needsMenu ? 'menu' : centre;
+      if (middle) slots.splice(Math.min(2, slots.length), 0, middle);
+      slots.forEach((slot) => fragment.appendChild(slot === 'menu' ? createMenuButton(togglePanel) : cloneNavButton(slot)));
       bottomNav.replaceChildren(fragment);
-      bottomNav.style.gridTemplateColumns = `repeat(${primary.length + (needsMenu ? 1 : 0)}, minmax(0, 1fr))`;
+      bottomNav.style.gridTemplateColumns = `repeat(${slots.length}, minmax(0, 1fr))`;
       bottomNav.dataset.mobileNavLayout = layoutKey;
       if (needsMenu) {
         panel = createOverflowPanel(overflow, closePanel);
