@@ -386,7 +386,7 @@ function SettingsPage({context={},onNavigate}){
  const [runtimeLoading,setRuntimeLoading]=useState(true),[runtimeSaving,setRuntimeSaving]=useState(false),[runtimeMessage,setRuntimeMessage]=useState(''),[runtimeError,setRuntimeError]=useState('');
  useEffect(()=>{let live=true;fetchRuntimeSettings().then(value=>live&&setRuntime(value)).catch(err=>live&&setRuntimeError(err.message)).finally(()=>live&&setRuntimeLoading(false));return()=>{live=false}},[]);
  async function persistRuntime(){setRuntimeSaving(true);setRuntimeMessage('');setRuntimeError('');try{const saved=await saveRuntimeSettings(runtime);setRuntime(saved);setRuntimeMessage(saved.maintenanceMode?'Modo manutenção ativado. Alunos e professores verão o ecrã de manutenção.':'Modo manutenção desativado. A app voltou ao funcionamento normal.')}catch(err){setRuntimeError(err.message||'Não foi possível guardar a definição.')}finally{setRuntimeSaving(false)}}
- const {currentUser,staffStudentScope,setStaffStudentScope,allStudentsCount,assignedStudentsCount}=useApp();
+ const {currentUser}=useApp();
  async function setMaintenance(value){const next={...runtime,maintenanceMode:value};setRuntime(next);setRuntimeSaving(true);setRuntimeError('');try{setRuntime(await saveRuntimeSettings(next))}catch(err){setRuntime(v=>({...v,maintenanceMode:!value}));setRuntimeError(err.message||'Não foi possível guardar a definição.')}finally{setRuntimeSaving(false)}}
  const back=()=>changeSection('settings');
  if(section==='trainers') return <div className="backofficePage ufBoDetail"><DetailBar title="Professores" onBack={back}/><Trainers/></div>;
@@ -396,7 +396,7 @@ function SettingsPage({context={},onNavigate}){
  </div>;
  return <div className="backofficePage"><Heading title="Backoffice"/>
   {runtimeError&&<div className="errorBanner">{runtimeError}</div>}
-  <BackofficeHome isAdmin={currentUser.role==='admin'} scopeAll={staffStudentScope==='all'} assignedCount={assignedStudentsCount} allCount={allStudentsCount} onScope={setStaffStudentScope} runtime={runtime} runtimeLoading={runtimeLoading} runtimeSaving={runtimeSaving} onMaintenance={setMaintenance} onOpen={changeSection}/>
+  <BackofficeHome runtime={runtime} runtimeLoading={runtimeLoading} runtimeSaving={runtimeSaving} onMaintenance={setMaintenance} onOpen={changeSection}/>
  </div>
 }
 function Profile({onNavigate}){const {currentUser,data,refreshStudents}=useApp();if(currentUser.role==='aluno'){const student=data.students.find(item=>item.userId===currentUser.id);return <StudentSelfHome student={student} assessments={data.assessments.filter(item=>item.studentId===student?.id)} onNavigate={onNavigate} onRefresh={refreshStudents}/>;}return <ProfessionalProfile/>;}

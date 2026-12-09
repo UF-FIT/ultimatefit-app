@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { AlertTriangle, Check, ChevronRight, Copy, Download, Eye, Mail, UserCog } from 'lucide-react';
+import { AlertTriangle, Check, ChevronRight, Copy, Download, Mail, UserCog } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { downloadStudioPoster } from './JoinCodePanel';
 import { STUDIO_JOIN_URL } from '../lib/joinCodes';
@@ -40,17 +40,12 @@ function StudioQrRow() {
   </div>;
 }
 
-export default function BackofficeHome({ isAdmin, scopeAll, assignedCount, allCount, onScope, runtime, runtimeLoading, runtimeSaving, onMaintenance, onOpen }) {
+export default function BackofficeHome({ runtime, runtimeLoading, runtimeSaving, onMaintenance, onOpen }) {
   const [stats, setStats] = useState({ trainers: null, lastSent: null });
   useEffect(() => { let live = true; loadStats().then(value => live && setStats(value)).catch(() => {}); return () => { live = false; }; }, []);
   const on = !!runtime.maintenanceMode;
   return <div className="ufBoHome">
     <div className="ufBoGrid">
-      {isAdmin && <div className="ufBoTile">
-        <span className="ufBoIc"><Eye size={17} /></span>
-        <div><b>Alunos visíveis</b><small>{scopeAll ? `Todos os ${allCount}` : `Só os teus ${assignedCount}`}</small></div>
-        <Toggle on={scopeAll} label="Ver todos os alunos do estúdio" onChange={value => onScope(value ? 'all' : 'assigned')} />
-      </div>}
       <div className={`ufBoTile tap${on ? ' warn' : ''}`} role="button" tabIndex={0} onClick={() => onOpen('maintenance')} onKeyDown={e => e.key === 'Enter' && onOpen('maintenance')}>
         <span className="ufBoIc"><AlertTriangle size={17} /></span>
         <div><b>Manutenção</b><small>{runtimeLoading ? 'A carregar…' : on ? 'App em manutenção' : 'App a funcionar'}</small></div>

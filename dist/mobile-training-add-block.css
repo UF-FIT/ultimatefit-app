@@ -1,0 +1,141 @@
+@media(max-width:720px){
+  /* On mobile, a block's own selector already chooses Série normal / Supersérie / Circuito.
+     Keep only one compact action to add another block. */
+  .trainingAddBlocks{
+    display:block!important;
+    margin-top:12px!important;
+  }
+  .trainingAddBlocks>.secondary{
+    display:none!important;
+  }
+  .trainingAddBlocks>.secondary:first-child{
+    display:inline-flex!important;
+    width:auto!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:10px 14px!important;
+    gap:7px!important;
+    white-space:nowrap!important;
+    font-size:12px!important;
+  }
+  .trainingAddBlocks>.secondary:first-child{
+    font-size:0!important;
+  }
+  .trainingAddBlocks>.secondary:first-child svg{
+    width:15px!important;
+    height:15px!important;
+  }
+  .trainingAddBlocks>.secondary:first-child::after{
+    content:'Adicionar bloco';
+    font-size:12px!important;
+    font-weight:800!important;
+  }
+
+  /* The block type selector already identifies the block; the optional name field is redundant. */
+  .trainingBlockEditorHead>input{
+    display:none!important;
+  }
+
+  /* A standard series contains one exercise, so adding more exercises is only relevant for special blocks. */
+  .trainingBlockEditor.standard>.textButton{
+    display:none!important;
+  }
+  .trainingBlockEditor.special>.textButton{
+    display:inline-flex!important;
+  }
+
+  /* Library picker and free-text entry share the exact same field dimensions and typography. */
+  .exercisePickerOpen,
+  .manualExerciseInput input{
+    box-sizing:border-box!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    height:54px!important;
+    min-height:54px!important;
+    max-height:54px!important;
+    margin:0!important;
+    padding:0 14px!important;
+    border:1px dashed rgba(250,204,21,.42)!important;
+    border-radius:7px!important;
+    background:rgba(250,204,21,.025)!important;
+    color:#a7a7ad!important;
+    font-family:'Montserrat',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;
+    font-size:14px!important;
+    font-weight:400!important;
+    line-height:54px!important;
+  }
+  .exercisePickerOpen{
+    display:flex!important;
+    align-items:center!important;
+    gap:10px!important;
+    text-align:left!important;
+  }
+  .exercisePickerOpen svg{
+    flex:0 0 auto!important;
+    color:var(--y,#facc15)!important;
+  }
+  .exercisePickerOpen span{
+    display:block!important;
+    min-width:0!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+    color:#a7a7ad!important;
+    font:inherit!important;
+    line-height:normal!important;
+  }
+  .manualExerciseInput{
+    min-width:0!important;
+    width:100%!important;
+  }
+  .manualExerciseInput input{
+    display:block!important;
+    outline:none!important;
+    appearance:none!important;
+    -webkit-appearance:none!important;
+  }
+  .manualExerciseInput input::placeholder{
+    color:#a7a7ad!important;
+    opacity:1!important;
+    font-family:'Montserrat',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;
+    font-size:14px!important;
+    font-weight:400!important;
+  }
+  .manualExerciseInput input:focus{
+    outline:none!important;
+    border-color:rgba(250,204,21,.72)!important;
+    box-shadow:0 0 0 2px rgba(250,204,21,.06)!important;
+  }
+
+  /* Do not allow the only exercise row in a block to be removed: it would leave the block unusable.
+     In superseries/circuits with multiple exercises, keep remove controls available for the extra rows. */
+  .trainingItemsEditor>.trainingItemEditor:only-child .trainingItemMain>.iconButton{
+    display:none!important;
+  }
+
+  /* Keep all plan-info controls inside the card on narrow iPhone widths, including native date inputs. */
+  .trainingPlanInfo,
+  .trainingPlanInfo .formGrid,
+  .trainingPlanInfo .formGrid>label,
+  .trainingPlanInfo .formGrid>.wide{
+    min-width:0!important;
+    max-width:100%!important;
+  }
+  .trainingPlanInfo .formGrid input,
+  .trainingPlanInfo .formGrid textarea,
+  .trainingPlanInfo .formGrid select{
+    box-sizing:border-box!important;
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+  }
+  .trainingPlanInfo input[type='date']{
+    -webkit-appearance:none!important;
+    appearance:none!important;
+    inline-size:100%!important;
+    min-inline-size:0!important;
+    max-inline-size:100%!important;
+  }
+}
