@@ -1237,7 +1237,7 @@ export default function StudentTrainingExperience({ student, plans = [], complet
   const dayCompletionSession = dayCompletionPlan?.sessions?.find(session => session.id === dayCompletion?.sessionId) || null;
   const selectedDateRuns = workoutRuns.filter(run => run.status === 'completed' && run.workoutDate === selectedDate);
 
-  if (view==='progress') return <StudentTrainingProgressPage studentId={studentId} onBack={()=>setView('home')}/>;
+  if (view==='progress') return <StudentTrainingProgressPage studentId={studentId} onBack={()=>setView('home')} week={<WeekStrip completions={completions} selectedDate={selectedDate} onSelect={(date)=>{setSelectedDate(date);setView('home');}}/>}/>;
 
   if (view==='plan' && selectedPlan) return <PlanDetail
     plan={selectedPlan}
