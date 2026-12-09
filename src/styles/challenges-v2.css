@@ -173,3 +173,7 @@ html body .ufChDInput{font:800 34px Montserrat,sans-serif !important;text-align:
 .ufChDDays button.ok{background:#facc15;color:#0a0a0a}
 .ufChDDays button.today{border-color:#facc15}
 .ufChDDays button:disabled{opacity:.35;cursor:default}
+
+/* Acertos: título igual às outras páginas do aluno; sublinhado reto nos separadores */
+html body .ufChHead h1{font-family:Montserrat,sans-serif !important;font-weight:800 !important;font-size:clamp(26px,7vw,32px) !important;letter-spacing:0 !important;text-transform:none !important}
+html body .ufChDTabs button{border-radius:0 !important;box-shadow:none !important}
