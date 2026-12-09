@@ -32,6 +32,16 @@ const cloneValue = value => typeof structuredClone === 'function'
   ? structuredClone(value)
   : JSON.parse(JSON.stringify(value));
 
+// Mensagem de erro honesta: só fala em internet quando o problema é mesmo de ligação.
+function workoutErrorMessage(error, fallback) {
+  const message = String(error?.message || '');
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  if (offline || /failed to fetch|networkerror|load failed|network request failed/i.test(message)) {
+    return `${fallback} Parece que estás sem ligação à internet: verifica a ligação e tenta novamente.`;
+  }
+  return message ? `${fallback} ${message}` : fallback;
+}
+
 function isoLocal(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
@@ -614,7 +624,7 @@ function ExitWorkoutModal({ busy, error, onContinue, onSaveAndExit, onCancelWork
 
 function WorkoutRunner({
   run, initialState, historySets, legacyLoads,
-  onExitToHome, onRunCancelled, onRunCompleted, trainerMode = false,
+  onExitToHome, onRunCancelled, onRunCompleted, trainerMode = false, preview = false,
 }) {
   const [state, setState] = useState(()=>normaliseRunState(initialState || run?.state || {}));
   const [mode, setMode] = useState(run?.mode || 'guided');
@@ -660,7 +670,7 @@ function WorkoutRunner({
     }).catch(error => {
       if (mountedRef.current && sequence === saveSequenceRef.current) {
         setSaveStatus('error');
-        setSaveError('Não foi possível sincronizar o progresso. Verifica a ligação e tenta novamente.');
+        setSaveError(workoutErrorMessage(error, 'Não foi possível guardar o progresso.'));
       }
       throw error;
     });
@@ -932,6 +942,7 @@ function WorkoutRunner({
 
   async function cancelRun() {
     if (finalising.current || busy) return;
+    if (preview || !run?.id) { skipUnmountSaveRef.current = true; setExitPromptOpen(false); onRunCancelled(); return; }
     setBusy(true);
     setSaveError('');
     window.clearTimeout(saveTimer.current);
@@ -942,7 +953,7 @@ function WorkoutRunner({
       setExitPromptOpen(false);
       onRunCancelled();
     } catch (error) {
-      setSaveError(error.message || 'Não foi possível cancelar o treino.');
+      setSaveError(workoutErrorMessage(error, 'Não foi possível cancelar o treino.'));
       setBusy(false);
     }
   }
@@ -950,6 +961,7 @@ function WorkoutRunner({
   function requestExit() {
     if (finalising.current || busy) return;
     setMenuOpen(false);
+    if (preview) { onRunCancelled(); return; }
     setExitPromptOpen(true);
   }
 
@@ -969,6 +981,7 @@ function WorkoutRunner({
 
   async function finalise(summary) {
     if (finalising.current) return;
+    if (!run?.id) { onRunCancelled(); return; }
     finalising.current = true;
     window.clearTimeout(saveTimer.current);
     setSummaryOpen(true);
@@ -977,7 +990,7 @@ function WorkoutRunner({
     try {
       await completeWorkoutRun(run.id, state, summary);
     } catch (error) {
-      setCompletionError(`Não foi possível confirmar a conclusão. O progresso continua neste ecrã. Verifica a ligação e tenta novamente. ${error.message || ''}`);
+      setCompletionError(workoutErrorMessage(error, 'Não foi possível confirmar a conclusão. O progresso continua neste ecrã; tenta novamente.'));
       finalising.current = false;
       setBusy(false);
       return;
@@ -987,14 +1000,15 @@ function WorkoutRunner({
 
   const menu = <div className="ufWorkoutMoreMenu">
     <button type="button" onClick={()=>{const nextMode=mode==='guided'?'simplified':'guided';modeRef.current=nextMode;setMode(nextMode);setMenuOpen(false);}}>{mode==='guided'?'Modo simplificado':'Modo guiado'}</button>
-    <button type="button" className="danger" onClick={requestExit}>Cancelar treino</button>
+    <button type="button" className="danger" onClick={requestExit}>{preview ? 'Sair da pré-visualização' : 'Cancelar treino'}</button>
   </div>;
 
   const topControls = <div className="ufWorkoutTopControls">
     <button type="button" className="ufWorkoutCircleButton" onClick={requestExit} aria-label="Sair do treino"><ArrowLeft/></button>
     <div className="ufWorkoutTopRight">
       <button type="button" className="ufWorkoutCircleButton sound" onClick={()=>patchState(next=>{next.soundEnabled=!next.soundEnabled;})}>{state.soundEnabled?<Volume2/>:<VolumeX/>}</button>
-      <button type="button" className="ufWorkoutEndButton" disabled={busy} onClick={()=>finalise(workoutRunSummary(state, elapsed))}><Check/>Concluir treino</button>
+      {preview ? <button type="button" className="ufWorkoutEndButton" onClick={requestExit}><X/>Sair</button>
+        : <button type="button" className="ufWorkoutEndButton" disabled={busy} onClick={()=>finalise(workoutRunSummary(state, elapsed))}><Check/>Concluir treino</button>}
       <div className="ufWorkoutMenuWrap">
         <button type="button" className="ufWorkoutCircleButton" onClick={()=>setMenuOpen(value=>!value)}><MoreVertical/></button>
         {menuOpen && menu}
@@ -1005,9 +1019,10 @@ function WorkoutRunner({
   const runner = <div className={cx('ufWorkoutRunner', mode==='simplified' && 'simplified')}>
     {topControls}
     {saveError && !exitPromptOpen && <div className="errorBanner" role="alert">{saveError}</div>}
-    <div className={cx('ufWorkoutSaveStatus', saveStatus==='error' && 'error')} role="status" aria-live="polite">
+    {preview ? <div className="ufWorkoutSaveStatus" role="status">Pré-visualização (ver como aluno) · nada é gravado</div>
+      : <div className={cx('ufWorkoutSaveStatus', saveStatus==='error' && 'error')} role="status" aria-live="polite">
       {saveStatus==='saving' ? 'A guardar progresso…' : saveStatus==='error' ? 'Progresso por sincronizar' : 'Progresso guardado'}
-    </div>
+    </div>}
     {mode === 'guided' ? <>
       <GuidedActivity
         activity={displayActivity}
@@ -1113,6 +1128,9 @@ export default function StudentTrainingExperience({ student, plans = [], complet
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [lastSummary, setLastSummary] = useState(null);
+  // "Ver como aluno": o treino abre em pré-visualização local, sem gravar nada na base de dados.
+  const viewingAs = Boolean(getViewAs());
+  const [previewRun, setPreviewRun] = useState(null);
 
   const selectedPlan = publishedPlans.find(plan=>plan.id===selectedPlanId) || publishedPlans[0] || null;
   const selectedSession = selectedPlan?.sessions?.find(session=>session.id===selectedSessionId) || selectedPlan?.sessions?.[0] || null;
@@ -1170,8 +1188,30 @@ export default function StudentTrainingExperience({ student, plans = [], complet
     return run;
   }
 
+  function openPreview(plan, session, existing = null) {
+    setError('');
+    setPreviewRun({
+      id: null,
+      studentId,
+      mode: existing?.mode || 'guided',
+      planTitle: existing?.planTitle || plan?.title || '',
+      sessionTitle: existing?.sessionTitle || session?.title || '',
+      workoutDate: isoLocal(),
+      startedAt: new Date().toISOString(),
+      endedAt: null,
+      state: existing ? existing.state : buildWorkoutRunState(plan, session),
+    });
+    setView('runner');
+  }
+
+  function closePreview() {
+    setPreviewRun(null);
+    setView('home');
+  }
+
   async function begin(session = selectedSession) {
     if (!studentId || !selectedPlan || !session) return;
+    if (viewingAs) { openPreview(selectedPlan, session); return; }
     setBusy(true); setError('');
     try {
       const existing = await fetchActiveWorkoutRun(studentId);
@@ -1200,6 +1240,7 @@ export default function StudentTrainingExperience({ student, plans = [], complet
 
   async function resumeActiveRun() {
     if (trainerMode) return begin(selectedSession);
+    if (viewingAs) { if (activeRun) openPreview(null, null, activeRun); return; }
     if (!studentId || busy) return;
     setBusy(true);
     setError('');
@@ -1311,7 +1352,17 @@ export default function StudentTrainingExperience({ student, plans = [], complet
       {daysSinceLastWorkout != null && daysSinceLastWorkout >= 7 && <p className="ufCxCaution">● {daysSinceLastWorkout} dias sem treinar — recomeça com calma.</p>}
     </div>
 
-    {view==='runner' && activeRun && <WorkoutRunner
+    {view==='runner' && previewRun && <WorkoutRunner
+      preview
+      run={previewRun}
+      initialState={previewRun.state}
+      historySets={historySets}
+      legacyLoads={legacyLoads}
+      onExitToHome={closePreview}
+      onRunCancelled={closePreview}
+      onRunCompleted={closePreview}
+    />}
+    {view==='runner' && !previewRun && activeRun && <WorkoutRunner
       trainerMode={trainerMode}
       run={activeRun}
       initialState={activeRun.state}

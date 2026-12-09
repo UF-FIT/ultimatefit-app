@@ -6,6 +6,7 @@ const runner=readFileSync(new URL('../src/components/StudentTrainingExperience.j
 function flow(completeWorkoutRun){
  const ctx={finalising:{current:false},saveTimer:{current:1},run:{id:'test-run'},state:{activities:[]},window:{clearTimeout(){}},setSummaryOpen(v){ctx.summary=v},setCompletionError(v){ctx.error=v},setBusy(v){ctx.busy=v},completeWorkoutRun,onRunCompleted:async summary=>{ctx.saved=summary}};
  vm.createContext(ctx);
+ vm.runInContext(runner.slice(runner.indexOf('function workoutErrorMessage('),runner.indexOf('function isoLocal(')),ctx);
  vm.runInContext(runner.slice(runner.indexOf('  async function finalise('),runner.indexOf('  const menu =')),ctx);
  return ctx;
 }
