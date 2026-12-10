@@ -78,3 +78,31 @@ export function birthdaysInCurrentMonth(students=[],now=new Date()){
 export function currentMonthName(now=new Date()){
  return new Intl.DateTimeFormat('pt-PT',{month:'long'}).format(now);
 }
+
+// Data prevista da próxima avaliação, com os mesmos critérios dos alertas:
+// sem avaliação → inicial até 7 dias após o registo; com avaliação → em breve aos 45 dias,
+// recomendada aos 60 (data prevista) e em atraso a partir dos 90 (data limite).
+export const ASSESSMENT_RULES={initialDays:7,soonDays:45,recommendedDays:60,overdueDays:90};
+
+function addDaysIso(value,days){
+ const date=localDate(value);
+ if(!date) return null;
+ const d=new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()+days));
+ return d.toISOString().slice(0,10);
+}
+
+export function nextAssessmentForecast({lastDate=null,createdReference=null,now=new Date()}={}){
+ if(!lastDate){
+  const due=addDaysIso(createdReference,ASSESSMENT_RULES.initialDays);
+  if(!due) return null;
+  const age=daysSince(createdReference,now);
+  return {kind:'initial',dueDate:due,limitDate:due,daysLeft:ASSESSMENT_RULES.initialDays-age,status:age>ASSESSMENT_RULES.initialDays?'overdue':'initial'};
+ }
+ const elapsed=daysSince(lastDate,now);
+ if(elapsed===null) return null;
+ let status='ok';
+ if(elapsed>=ASSESSMENT_RULES.overdueDays) status='overdue';
+ else if(elapsed>=ASSESSMENT_RULES.recommendedDays) status='recommended';
+ else if(elapsed>=ASSESSMENT_RULES.soonDays) status='soon';
+ return {kind:'reassessment',dueDate:addDaysIso(lastDate,ASSESSMENT_RULES.recommendedDays),limitDate:addDaysIso(lastDate,ASSESSMENT_RULES.overdueDays),daysLeft:ASSESSMENT_RULES.recommendedDays-elapsed,status};
+}

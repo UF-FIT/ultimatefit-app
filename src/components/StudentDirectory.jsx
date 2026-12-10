@@ -8,7 +8,8 @@ import {
   Check, CheckCircle2, ChevronRight, Dumbbell, Edit3, ExternalLink, FileText,
   Mail, MessageCircle, MoreVertical, Plus, Power, RefreshCw, Search, Send,
   Target, Trash2, UserRound, Users, X, Flag, Eye,
-TrendingUp, KeyRound, ChevronDown, } from 'lucide-react';
+TrendingUp, KeyRound, ChevronDown, CalendarClock, } from 'lucide-react';
+import { nextAssessmentForecast } from '../lib/assessmentAlerts';
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '../contexts/AppContext';
 import ParqStatusCard from './ParqStatusCard';
@@ -457,6 +458,8 @@ function StudentProfile({ student, currentUser, trainers, assessments, onBack, o
   const latestAssessment=publishedAssessments[0];
   const assessmentDays=latestAssessment?Math.floor((Date.parse(lisbonToday)-Date.parse(latestAssessment.date))/86400000):null;
   const wantsAssessment=(student.assessmentPreference||'planned')==='planned';
+  const nextAssessment=wantsAssessment?nextAssessmentForecast({lastDate:latestAssessment?.date,createdReference:student.invitation?.invited_at||student.startDate||student.createdAt,now:new Date(lisbonToday+'T12:00:00')}):null;
+  const nextAssessmentTag=nextAssessment&&(()=>{const d=nextAssessment.daysLeft;const when=d>1?`em ${d} dias`:d===1?'amanhã':d===0?'hoje':null;const label=nextAssessment.status==='overdue'?'Em atraso':nextAssessment.status==='recommended'?'Recomendada':nextAssessment.status==='soon'?(when?`Em breve · ${when}`:'Em breve'):(when||'Por fazer');return <span className={`ufSpDue ${nextAssessment.status}`}>{label}</span>;})();
   const foods=(data.nutrition||[]).filter(item=>item.studentId===student.id);
   const todos=[
     !activePlan&&{label:'Criar plano de treino',go:()=>onNavigate?.('plans',{studentId:student.id})},
@@ -507,6 +510,7 @@ function StudentProfile({ student, currentUser, trainers, assessments, onBack, o
     {tab==='avaliacoes'&&<div className="ufSpPane">
       {(wantsAssessment||latestAssessment)&&<div className="ufSpList">
         <SpRow icon={Activity} title="Avaliações físicas" sub={latestAssessment?`Última: ${formatDate(latestAssessment.date)} · ${publishedAssessments.length} no total`:wantsAssessment?'Nenhuma ainda':(student.assessmentPreference==='not_applicable'?'Não aplicável a este aluno':'O aluno não pretende realizar')} onClick={()=>onNavigate?.('assessments',{studentId:student.id})} right={latestAssessment||!wantsAssessment?null:<span className="ufSpCta">Avaliar</span>}/>
+        {nextAssessment&&<SpRow icon={CalendarClock} title={nextAssessment.kind==='initial'?'Primeira avaliação':'Próxima avaliação'} sub={nextAssessment.kind==='initial'?`Prevista até ${formatDate(nextAssessment.dueDate)}`:`Prevista: ${formatDate(nextAssessment.dueDate)} · limite ${formatDate(nextAssessment.limitDate)}`} onClick={()=>onNavigate?.('assessments',{studentId:student.id})} right={nextAssessmentTag}/>}
       </div>}
       {latestAssessment&&<AssessmentSnapshot assessments={assessments} onOpen={() => onNavigate?.('assessments',{studentId:student.id})}/>}
       {publishedAssessments.length>1&&<ProfileSummaryChart assessments={assessments}/>}
