@@ -1,7 +1,7 @@
 # ESTADO DA APP — ULTIMATE FIT
 
 > Ficheiro de contexto para cada conversa nova com o Claude. **Ler no início, atualizar sempre que algo é publicado.**
-> Última atualização: 9 dez 2026 (PR #92, #91)
+> Última atualização: 10 dez 2026 (PR #93)
 
 ## 1. Essencial
 
@@ -50,7 +50,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 - Agenda: cabeçalho compacto (Packs, +), vista Dia em lista, vista Semana em grelha (com hoje ao centro); copiar semana. **Packs**: lista compacta por aluno, contagem feitas/total (ex. 3/8 = 3 aulas com presença), grupos A terminar (≤2) / Por renovar / Em curso + separador Terminados; toque → Renovar / Gerir duo.
 - Tipos de sessão: **Personal Training**, **PT Duo** (exatamente 2), **Group Training** (3+), Avaliação, Treino online.
 - Planos de treino (editor por passos), Biblioteca de exercícios (por grupo muscular).
-- Avaliações físicas + PAR-Q obrigatório e versionado.
+- Avaliações físicas + PAR-Q obrigatório e versionado. Ficha do aluno › Avaliações mostra a **próxima avaliação**: inicial até 7 dias após o registo; depois, prevista aos 60 dias da última e limite aos 90 (em breve 45 · recomendada 60 · em atraso 90). Lógica em `nextAssessmentForecast` (`src/lib/assessmentAlerts.js`).
 - Pagamentos: mensalidades (com suspensão), packs, PT Duo; resumo do mês com barra de progresso.
 - Desafios: criação, ranking, registos diários.
 - Pilates, Nutrição.
@@ -93,6 +93,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 
 | PR | Alteração |
 |---|---|
+| #93 | Ficha do aluno: data prevista da próxima avaliação (60 dias, limite 90) |
 | #92 | Secção Leads removida da app (tabela `studio_leads` mantida até decisão) |
 | #91 | Alunos: cada professor vê só os seus alunos e pedidos; removido "Alunos visíveis" |
 | #90 | Packs: lista compacta por aluno, contagem 3/8 (aulas feitas), grupos por urgência; vista do aluno |
