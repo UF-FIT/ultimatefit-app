@@ -1,7 +1,7 @@
 # ESTADO DA APP — ULTIMATE FIT
 
 > Ficheiro de contexto para cada conversa nova com o Claude. **Ler no início, atualizar sempre que algo é publicado.**
-> Última atualização: 10 dez 2026 (PR #93)
+> Última atualização: 10 dez 2026 (PR #94)
 
 ## 1. Essencial
 
@@ -93,7 +93,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 
 | PR | Alteração |
 |---|---|
-| #93 | Ficha do aluno: data prevista da próxima avaliação (60 dias, limite 90) |
+| #94 | Ficha do aluno: data prevista da próxima avaliação (60 dias, limite 90) |
 | #92 | Secção Leads removida da app (tabela `studio_leads` mantida até decisão) |
 | #91 | Alunos: cada professor vê só os seus alunos e pedidos; removido "Alunos visíveis" |
 | #90 | Packs: lista compacta por aluno, contagem 3/8 (aulas feitas), grupos por urgência; vista do aluno |
