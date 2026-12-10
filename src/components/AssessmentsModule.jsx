@@ -183,6 +183,7 @@ function AssessmentForm({ student, assessment, assessments, onCancel, onSaved })
   });
   const [files,setFiles]=useState({});
   const [assessmentDate,setAssessmentDate]=useState(assessment?.date||new Date().toISOString().slice(0,10));
+  const studentAge=ageAtAssessment(student?.birth,assessmentDate);
   const [busy,setBusy]=useState('');
   const [error,setError]=useState('');
   function toggle(key){setSelected(current=>({...current,[key]:!current[key]}));}
@@ -210,7 +211,7 @@ function AssessmentForm({ student, assessment, assessments, onCancel, onSaved })
     finally{setBusy('');}
   }
   return <form className="assessmentForm" onSubmit={event=>submit(event,false)}>
-    <DetailBar title={student.name} backLabel="Voltar" onBack={onCancel}/><div className="assessmentFormHeader card"><div><span className="eyebrow">{student.studentCode}</span><h1>{assessment?'Editar avaliação':'Nova avaliação'} · {student.name}</h1><p>{firstAssessment?'Primeira avaliação: a anamnese é obrigatória antes da publicação.':'Reavaliação: escolhe apenas os módulos que pretendes repetir.'}</p></div><div className="assessmentHeaderFields"><Field label="Data da avaliação"><input name="assessmentDate" type="date" required value={assessmentDate} onChange={event=>setAssessmentDate(event.target.value)}/></Field><TextArea name="generalNotes" label="Observações gerais" value={assessment?.notes} rows={2}/></div></div>
+    <DetailBar title={student.name} backLabel="Voltar" onBack={onCancel}/><div className="assessmentFormHeader card"><div><span className="eyebrow">{student.studentCode}</span><h1>{assessment?'Editar avaliação':'Nova avaliação'} · {student.name}</h1><p>{firstAssessment?'Primeira avaliação: a anamnese é obrigatória antes da publicação.':'Reavaliação: escolhe apenas os módulos que pretendes repetir.'}</p></div><div className="assessmentHeaderFields"><div className="assessmentDateAgeRow"><Field label="Data da avaliação"><input name="assessmentDate" type="date" required value={assessmentDate} onChange={event=>setAssessmentDate(event.target.value)}/></Field><div className="assessmentAgeBox" title="Idade à data da avaliação"><span>Idade</span><b>{studentAge==null?'—':`${studentAge} anos`}</b>{studentAge==null&&<small>Sem data de nascimento</small>}</div></div><TextArea name="generalNotes" label="Observações gerais" value={assessment?.notes} rows={2}/></div></div>
     {error&&<div className="errorBanner"><AlertTriangle size={18}/>{error}</div>}
     <ModuleSelector selected={selected} onToggle={toggle} firstAssessment={firstAssessment}/>
     {selected.anamnesis&&<AnamnesisSection values={assessment?.modules?.anamnesis}/>} {selected.perimetry&&<PerimetrySection values={assessment?.modules?.perimetry}/>} {selected.skinfolds&&<SkinfoldsSection values={assessment?.modules?.skinfolds}/>} {selected.bioimpedance&&<BioSection values={assessment?.modules?.bioimpedance} student={student} assessmentDate={assessmentDate}/>} {selected.posture&&<PostureSection values={assessment?.modules?.posture}/>} {selected.photos&&<PhotosSection files={files} setFiles={setFiles} existing={assessment?.photos}/>} 
