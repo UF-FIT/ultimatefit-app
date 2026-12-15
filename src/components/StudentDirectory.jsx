@@ -10,7 +10,7 @@ import {
   Target, Trash2, UserRound, Users, X, Flag, Eye,
 TrendingUp, KeyRound, ChevronDown, CalendarClock, } from 'lucide-react';
 import { nextAssessmentForecast } from '../lib/assessmentAlerts';
-import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import LazyLineChart from './charts/LazyLineChart';
 import { useApp } from '../contexts/AppContext';
 import ParqStatusCard from './ParqStatusCard';
 import StudentTrainingExperience from './StudentTrainingExperience';
@@ -29,7 +29,8 @@ import {
 import { fetchChallenges } from '../lib/challenges';
 import { recordWorkoutCompletion } from '../lib/training';
 import { cancelWorkoutRun, fetchActiveWorkoutRun } from '../lib/studentWorkoutRuns';
-import { downloadAssessmentPdf } from '../lib/assessmentPdf';
+// O gerador de PDF (jsPDF, ~380 KB) só é descarregado quando se exporta.
+const downloadAssessmentPdf = (...args) => import('../lib/assessmentPdf').then(m => m.downloadAssessmentPdf(...args));
 
 const trackingLabels = Object.fromEntries(trackingTypeOptions.map(item => [item.value, item.label]));
 
@@ -259,7 +260,7 @@ function ProfileSummaryChart({ assessments = [] }) {
     .slice(-5);
   return <section className="profileChart card">
     <div className="profileChartHeader"><div><span className="eyebrow">EVOLUÇÃO</span><h3>Últimas 5 avaliações</h3><p>Peso e cintura em leitura rápida. A área de Avaliação Física permite comparar as restantes métricas.</p></div><Activity size={24}/></div>
-    {rows.length ? <><div className="profileChartLegend"><span><i className="weightDot"/>Peso</span><span><i className="waistDot"/>Cintura</span></div><ResponsiveContainer width="100%" height={230}><LineChart data={rows}><XAxis dataKey="date" tick={{ fill: '#777', fontSize: 11 }} /><YAxis tick={{ fill: '#777', fontSize: 11 }} /><Tooltip contentStyle={{ background: '#111', border: '1px solid #333' }} /><Line type="monotone" dataKey="weight" name="Peso" stroke="#facc15" strokeWidth={3} connectNulls /><Line type="monotone" dataKey="waist" name="Cintura" stroke="#aaa" strokeWidth={2} connectNulls /></LineChart></ResponsiveContainer></> : <div className="emptyChart"><Activity size={30}/><b>Sem avaliações publicadas</b><span>A evolução aparecerá aqui após as primeiras avaliações.</span></div>}
+    {rows.length ? <><div className="profileChartLegend"><span><i className="weightDot"/>Peso</span><span><i className="waistDot"/>Cintura</span></div><LazyLineChart data={rows} height={230} xAxis={{ dataKey: 'date', tick: { fill: '#777', fontSize: 11 } }} yAxis={{ tick: { fill: '#777', fontSize: 11 } }} tooltip={{ contentStyle: { background: '#111', border: '1px solid #333' } }} lines={[{ type: 'monotone', dataKey: 'weight', name: 'Peso', stroke: '#facc15', strokeWidth: 3, connectNulls: true }, { type: 'monotone', dataKey: 'waist', name: 'Cintura', stroke: '#aaa', strokeWidth: 2, connectNulls: true }]} /></> : <div className="emptyChart"><Activity size={30}/><b>Sem avaliações publicadas</b><span>A evolução aparecerá aqui após as primeiras avaliações.</span></div>}
   </section>;
 }
 

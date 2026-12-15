@@ -13,18 +13,17 @@ function byAssessment(rows = []) {
   return new Map(rows.map(row => [row.assessment_id, row]));
 }
 
-async function signedUrl(path, expiresIn = 3600) {
-  if (!path) return '';
-  const { data, error } = await supabase.storage.from('assessment-photos').createSignedUrl(path, expiresIn);
-  if (error) return '';
-  return data?.signedUrl || '';
-}
-
-async function signedProfessionalUrl(path, expiresIn = 3600) {
-  if (!path) return '';
-  const { data, error } = await supabase.storage.from('professional-avatars').createSignedUrl(path, expiresIn);
-  if (error) return '';
-  return data?.signedUrl || '';
+// Assina vários ficheiros de um bucket num só pedido. Devolve Map caminho → URL.
+async function signedUrlMap(bucket, paths, expiresIn = 3600) {
+  const unique = [...new Set((paths || []).filter(Boolean))];
+  if (!unique.length) return new Map();
+  try {
+    const { data, error } = await supabase.storage.from(bucket).createSignedUrls(unique, expiresIn);
+    if (error) return new Map();
+    return new Map((data || []).filter(item => item?.signedUrl && !item.error).map(item => [item.path, item.signedUrl]));
+  } catch {
+    return new Map();
+  }
 }
 
 export function assessmentStatusLabel(status) {
@@ -456,13 +455,18 @@ export async function fetchAssessments() {
   if (!headers?.length) return [];
 
   const ids = headers.map(item => item.id);
-  const [anamnesisRes, perimetryRes, skinfoldsRes, bioRes, postureRes, photosRes] = await Promise.all([
+  const assessorIds = [...new Set(headers.map(item => item.assessor_profile_id).filter(Boolean))];
+  const empty = Promise.resolve({ data: [] });
+  // Módulos, fotos e avaliadores pedidos todos ao mesmo tempo.
+  const [anamnesisRes, perimetryRes, skinfoldsRes, bioRes, postureRes, photosRes, profileRes, trainerRes] = await Promise.all([
     supabase.from('assessment_anamnesis').select('*').in('assessment_id', ids),
     supabase.from('assessment_perimetry').select('*').in('assessment_id', ids),
     supabase.from('assessment_skinfolds').select('*').in('assessment_id', ids),
     supabase.from('assessment_bioimpedance').select('*').in('assessment_id', ids),
     supabase.from('assessment_posture').select('*').in('assessment_id', ids),
     supabase.from('assessment_photos').select('*').in('assessment_id', ids).order('created_at', { ascending: true }),
+    assessorIds.length ? supabase.from('profiles').select('id,full_name,first_name,last_name,email,phone,avatar_path,avatar_thumb_path').in('id', assessorIds) : empty,
+    assessorIds.length ? supabase.from('trainer_profiles').select('profile_id,professional_title,whatsapp_phone,social_url').in('profile_id', assessorIds) : empty,
   ]);
   const firstError = anamnesisRes.error || perimetryRes.error || skinfoldsRes.error || bioRes.error || postureRes.error || photosRes.error;
   if (firstError) throw firstError;
@@ -475,48 +479,46 @@ export async function fetchAssessments() {
     posture: byAssessment(postureRes.data),
   };
 
-  const assessorIds = [...new Set(headers.map(item => item.assessor_profile_id).filter(Boolean))];
+  const assessorProfiles = profileRes.data || [];
+  const photoRows = photosRes.data || [];
+  // Fotos e avatares assinados em lote: um pedido por bucket.
+  const [avatarUrls, photoUrls] = await Promise.all([
+    signedUrlMap('professional-avatars', assessorProfiles.flatMap(profile => [profile.avatar_path, profile.avatar_thumb_path])),
+    signedUrlMap('assessment-photos', photoRows.flatMap(photo => [photo.image_path, photo.thumb_path])),
+  ]);
+
+  const trainerByProfile = new Map((trainerRes.data || []).map(item => [item.profile_id, item]));
   const assessorById = new Map();
-  if (assessorIds.length) {
-    const [profileRes, trainerRes] = await Promise.all([
-      supabase.from('profiles').select('id,full_name,first_name,last_name,email,phone,avatar_path,avatar_thumb_path').in('id', assessorIds),
-      supabase.from('trainer_profiles').select('profile_id,professional_title,whatsapp_phone,social_url').in('profile_id', assessorIds),
-    ]);
-    const trainerByProfile = new Map((trainerRes.data || []).map(item => [item.profile_id, item]));
-    const assessorEntries = await Promise.all((profileRes.data || []).map(async profile => {
-      const trainer = trainerByProfile.get(profile.id) || {};
-      const [photoUrl, thumbUrl] = await Promise.all([
-        signedProfessionalUrl(profile.avatar_path),
-        signedProfessionalUrl(profile.avatar_thumb_path || profile.avatar_path),
-      ]);
-      return [profile.id, {
-        id: profile.id,
-        name: profile.full_name || [profile.first_name, profile.last_name].filter(Boolean).join(' ') || 'Professor ULTIMATE FIT',
-        firstName: profile.first_name || '',
-        lastName: profile.last_name || '',
-        email: profile.email || '',
-        phone: trainer.whatsapp_phone || profile.phone || '',
-        professionalTitle: trainer.professional_title || 'Personal Trainer',
-        socialUrl: trainer.social_url || '',
-        photoUrl,
-        thumbUrl: thumbUrl || photoUrl,
-      }];
-    }));
-    assessorEntries.forEach(([id, value]) => assessorById.set(id, value));
+  for (const profile of assessorProfiles) {
+    const trainer = trainerByProfile.get(profile.id) || {};
+    const photoUrl = avatarUrls.get(profile.avatar_path) || '';
+    const thumbUrl = avatarUrls.get(profile.avatar_thumb_path || profile.avatar_path) || '';
+    assessorById.set(profile.id, {
+      id: profile.id,
+      name: profile.full_name || [profile.first_name, profile.last_name].filter(Boolean).join(' ') || 'Professor ULTIMATE FIT',
+      firstName: profile.first_name || '',
+      lastName: profile.last_name || '',
+      email: profile.email || '',
+      phone: trainer.whatsapp_phone || profile.phone || '',
+      professionalTitle: trainer.professional_title || 'Personal Trainer',
+      socialUrl: trainer.social_url || '',
+      photoUrl,
+      thumbUrl: thumbUrl || photoUrl,
+    });
   }
 
   const photosByAssessment = new Map();
-  for (const photo of photosRes.data || []) {
+  for (const photo of photoRows) {
     if (!photosByAssessment.has(photo.assessment_id)) photosByAssessment.set(photo.assessment_id, []);
-    photosByAssessment.get(photo.assessment_id).push(photo);
+    photosByAssessment.get(photo.assessment_id).push({
+      ...photo,
+      imageUrl: photoUrls.get(photo.image_path) || '',
+      thumbUrl: photoUrls.get(photo.thumb_path || photo.image_path) || '',
+    });
   }
 
-  return Promise.all(headers.map(async header => {
-    const photos = await Promise.all((photosByAssessment.get(header.id) || []).map(async photo => ({
-      ...photo,
-      imageUrl: await signedUrl(photo.image_path),
-      thumbUrl: await signedUrl(photo.thumb_path || photo.image_path),
-    })));
+  return headers.map(header => {
+    const photos = photosByAssessment.get(header.id) || [];
     const assessment = {
       id: header.id,
       studentId: header.student_id,
@@ -538,7 +540,7 @@ export async function fetchAssessments() {
       photos,
     };
     return { ...assessment, ...assessmentMetrics(assessment) };
-  }));
+  });
 }
 
 function cleanModule(value = {}) {

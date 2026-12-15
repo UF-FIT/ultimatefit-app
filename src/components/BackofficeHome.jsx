@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
+// biblioteca de QR só descarregada quando é precisa
+const QRCode = { toDataURL: (...args) => import('qrcode').then(m => (m.default || m).toDataURL(...args)) };
 import { AlertTriangle, Check, ChevronRight, Copy, Download, Mail, UserCog } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { downloadStudioPoster } from './JoinCodePanel';

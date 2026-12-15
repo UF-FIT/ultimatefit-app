@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import QRCode from 'qrcode';
+// biblioteca de QR só descarregada quando é precisa
+const QRCode = { toDataURL: (...args) => import('qrcode').then(m => (m.default || m).toDataURL(...args)) };
 import { Check, Copy, Download, Info, QrCode, RefreshCw, UserPlus, Users, X } from 'lucide-react';
 import { STUDIO_JOIN_URL, decideJoinRequest, joinLink, myJoinCode, pendingJoinRequests, regenerateJoinCode } from '../lib/joinCodes';
 import '../styles/join-code.css';

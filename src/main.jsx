@@ -4,6 +4,12 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import AppErrorBoundary from './components/AppErrorBoundary';
 import InstallAppPage from './components/InstallAppPage';
+// Estilos que antes eram ficheiros soltos no index.html (pedidos extra a bloquear o arranque).
+import './styles/training-plan-empty-actions.css';
+import './styles/mobile-training-sticky-actions.css';
+import './styles/training-plan-auto-stretch-copy.css';
+import './styles/mobile-training-add-block.css';
+import './styles/training-plan-viewer-mobile-redesign.css';
 import './styles/app.css';
 import './styles/student-directory-cards-v2.css';
 import './styles/dashboard-attention.css';

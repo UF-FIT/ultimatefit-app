@@ -1,7 +1,7 @@
 # ESTADO DA APP — ULTIMATE FIT
 
 > Ficheiro de contexto para cada conversa nova com o Claude. **Ler no início, atualizar sempre que algo é publicado.**
-> Última atualização: 15 dez 2026 (PR #96)
+> Última atualização: 15 dez 2026 (arranque rápido)
 
 ## 1. Essencial
 
@@ -28,6 +28,7 @@
 Notas técnicas:
 - Testes: `npm test` (34 testes). Verificação rápida de sintaxe: esbuild no ficheiro alterado.
 - Há "enhancers" antigos que mexem no DOM (`src/lib/*Enhancer*`). Ex.: `mobileNavigationLayoutEnhancer.js` monta a barra de baixo a partir dos botões da sidebar. Evitar que o React redesenhe zonas alteradas por eles (causa erros "The object can not be found here").
+- **Arranque rápido (15 dez 2026)**: bundle inicial ~0,9 MB. jsPDF (`lib/assessmentPdf`), recharts (só via `components/charts/LazyLineChart`) e qrcode são carregados à parte: não importar estas bibliotecas diretamente em ecrãs. Fotos assinadas em lote (`createSignedUrls`). Cache local (`uf-view:auth-profile`, `uf-view:app-data:<id>`, `uf-view:runtime`): ao reabrir, a app mostra os dados guardados e atualiza em segundo plano. Enhancers usam `getSession()` (local), não `getUser()` (rede).
 - Os estilos globais de botões inflacionam botões novos → usar `html body .classe ...!important` quando necessário.
 - Separadores sublinhados têm um estilo único em `src/styles/underline-tabs.css` (modelo: Alunos · Ativos/Pedidos/Inativos). Cápsulas amarelas = filtros (estilo próprio).
 
