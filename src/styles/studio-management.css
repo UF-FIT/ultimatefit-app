@@ -398,3 +398,26 @@
  .studioYearHighlights{grid-template-columns:1fr 1fr}
  .studioTrendViewport svg{min-width:500px}
 }
+
+/* Registar pagamento: como pagou e quem recebeu */
+.studioPayForm fieldset{border:0;margin:0 0 12px;padding:0}
+.studioPayForm legend{font-size:12px;color:#8b8b93;margin-bottom:6px;padding:0}
+.studioPayAmount{font:800 26px Montserrat,sans-serif;color:#fff;margin:0 0 14px}
+.studioPayChips{display:flex;flex-wrap:wrap;gap:8px}
+html body .studioPayChips button{flex:1 1 0;min-width:0;min-height:42px!important;padding:8px 10px!important;border-radius:12px!important;border:1px solid #2a2a2e!important;background:#151517!important;color:#d4d4d8!important;font:700 13px Montserrat,sans-serif!important;box-shadow:none!important;width:auto!important}
+html body .studioPayChips button.on{background:#facc15!important;border-color:#facc15!important;color:#111!important}
+html body .studioPaidInfo{display:inline-flex;align-items:center;gap:4px;padding:0!important;min-height:0!important;border:0!important;background:none!important;color:#8b8b93!important;font-size:11.5px!important;font-weight:500!important;box-shadow:none!important;width:auto!important;cursor:pointer}
+.studioPaidInfo em{font-style:normal;color:#f59e0b}
+
+/* Acerto de contas (Gestão › Mês) */
+.ufFinSettle{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:20px;background:#111;margin-bottom:10px}
+.ufFinSettleHead{display:flex;justify-content:space-between;align-items:center;color:#8b8b93}
+.ufFinSettleHead small{font-size:12px}
+.ufFinSettle>strong{font:800 18px Montserrat,sans-serif;color:#fff}
+.ufFinSettle>strong.go{color:#facc15}
+.ufFinSettleGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ufFinSettleGrid>div{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:12px;background:#1a1a1d;min-width:0}
+.ufFinSettleGrid small{font-size:10.5px;color:#8b8b93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ufFinSettleGrid b{font:800 14px Montserrat,sans-serif;color:#fff}
+.ufFinSettleGrid em{font-style:normal;font-size:10px;color:#71717a}
+html body .ufFinSettleWarn{display:flex;align-items:center;gap:6px;text-align:left;padding:8px 10px!important;min-height:0!important;border-radius:12px!important;border:0!important;background:rgba(245,158,11,.12)!important;color:#fbbf24!important;font-size:11.5px!important;font-weight:600!important;box-shadow:none!important;width:100%!important}

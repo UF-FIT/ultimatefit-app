@@ -4,7 +4,7 @@ import {Check,ChevronLeft,ChevronRight,Plus,Settings2,Trash2,X} from 'lucide-rea
 import {useApp} from '../contexts/AppContext';
 import {cents,money,today} from '../lib/payments';
 import {cancelStudioCharge,deleteStudioMember,deletePilatesClass,loadPilatesMonth,pilatesTeacherSummary,savePilatesClass,savePilatesSettings,saveStudioMember,setPilatesClassStatus,setStudioChargePaid,setStudioFinancialRecordPaid} from '../lib/studio';
-import {Card,MemberDialog,Modal,Notice,StudioMembersPanel} from './StudioManagement';
+import {Card,MemberDialog,Modal,Notice,PaymentDialog,StudioMembersPanel} from './StudioManagement';
 import '../styles/studio-management.css';
 import '../styles/pilates.css';
 import InvoiceDialog from './InvoiceDialog';
@@ -119,12 +119,15 @@ export default function PilatesModule({onNavigate}){
    {tab==='members'&&<StudioMembersPanel month={month} members={showInactive?members:members.filter(m=>m.active)} chargeByMember={chargeByMember} busyId={busyId}
     onEdit={member=>setDialog({type:'member',member})} onAdd={()=>setDialog({type:'member'})}
     invoices={invoices} onInvoice={(member,charge)=>setDialog({type:'invoice',member,charge})}
+    settings={data?.profitSettings} onRegisterPayment={(member,charge)=>setDialog({type:'payment',member,charge})}
     onSetPaid={(charge,paid)=>act(charge.id,()=>setStudioChargePaid(null,charge.id,paid),paid?'Mensalidade marcada como paga.':'Estado do pagamento atualizado.')}/>}
   </>}
 
   {dialog?.type==='member'&&<MemberDialog member={dialog.member} month={month} pendingCharge={dialog.member?chargeByMember.get(dialog.member.id):null} onClose={()=>setDialog(null)}
    onSave={async values=>{await saveStudioMember(null,values);if(values.cancel_charge_id)await cancelStudioCharge(values.cancel_charge_id);done(dialog.member?(values.active?'Inscrição atualizada.':'Inscrição terminada. O histórico fica guardado.'):'Aluno de Pilates adicionado.');}}
    onDelete={dialog.member?async()=>{await deleteStudioMember(dialog.member.id);done('Aluno eliminado.');}:null}/>}
+  {dialog?.type==='payment'&&<PaymentDialog title={'Pagamento · '+[dialog.member.first_name,dialog.member.last_name].join(' ')} amountCents={dialog.charge.amount_cents} charge={dialog.charge.status==='paid'?dialog.charge:null} settings={data?.profitSettings} onClose={()=>setDialog(null)}
+   onSave={async values=>{await setStudioChargePaid(null,dialog.charge.id,true,values);done('Pagamento registado.');}}/>}
   {dialog?.type==='class'&&<ClassDialog month={month} row={dialog.row} settings={settings} teacherNames={teacherNames} onClose={()=>setDialog(null)}
    onSave={async values=>{await savePilatesClass(month,values);done(dialog.row?'Aula atualizada.':'Aula adicionada.');}}
    onDelete={async()=>{await deletePilatesClass(month,dialog.row.id);done('Aula apagada.');}}/>}
