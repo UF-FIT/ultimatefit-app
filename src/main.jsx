@@ -67,10 +67,12 @@ const publicInstallPath = window.location.pathname.replace(/\/+$/,'').toLowerCas
 function removeBootSplash() {
   const splash = document.getElementById('uf-boot-splash');
   if (splash) {
-    splash.style.transition = 'opacity .2s ease';
+    // primeiro some o símbolo, depois o fundo: evita ver o logótipo por cima da página
+    splash.classList.add('ufBootOut');
+    splash.style.transition = 'opacity .16s ease .06s';
     splash.style.opacity = '0';
     splash.style.pointerEvents = 'none';
-    setTimeout(() => splash.remove(), 220);
+    setTimeout(() => splash.remove(), 240);
   }
   try { sessionStorage.removeItem('uf-startup-recovery-attempt'); } catch {}
   window.__UF_APP_READY__ = true;
