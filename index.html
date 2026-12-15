@@ -9,7 +9,6 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="apple-mobile-web-app-title" content="ULTIMATE FIT" />
     <link rel="preload" as="image" href="/brand/ultimatefit-logo.webp" fetchpriority="high" />
-    <link rel="preload" as="image" href="/login-bg-desktop.webp" />
     <link rel="manifest" href="/manifest.webmanifest?v=7" />
     <link rel="icon" type="image/png" sizes="48x48" href="/brand/uf-mark-48-v6.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/brand/uf-mark-192-v6.png" />
@@ -26,16 +25,17 @@
       html{color-scheme:dark}
       body{min-height:100vh;min-height:100dvh;overflow-x:hidden}
       #uf-boot-splash{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#050505;color:#fff;contain:strict;overflow:hidden}
-      #uf-boot-splash:before{content:"";position:absolute;inset:-12px;background:url(/login-bg-desktop.webp) 38% 30%/cover no-repeat;filter:blur(3px);opacity:.28}
       #uf-boot-splash .ufBootInner{position:relative;display:grid;justify-items:center;gap:28px;padding:30px;text-align:center;max-width:420px}
       #uf-boot-splash img{display:block;width:min(220px,58vw);height:auto;aspect-ratio:720/151}
-      #uf-boot-splash .ufBootSpinner{position:relative;width:140px;height:4px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
-      #uf-boot-splash .ufBootSpinner:after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;border-radius:9px;background:#facc15;animation:ufBootBar 1.2s ease-in-out infinite}
+      .ufRing{position:relative;width:132px;height:132px;display:grid;place-items:center}
+      .ufRing .ufRingArc{position:absolute;inset:0;width:100%;height:100%;animation:ufRingSpin 1.1s linear infinite}
+      .ufRing .ufRingMark{width:62px;height:auto}
+      #uf-boot-splash.ufBootOut .ufRing{opacity:0;transition:opacity .08s ease}
+      @keyframes ufRingSpin{to{transform:rotate(360deg)}}
+      @media (prefers-reduced-motion:reduce){.ufRing .ufRingArc{animation-duration:2.2s}}
       #uf-boot-splash p{margin:0;color:rgba(255,255,255,.7);font:500 14px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
       #uf-boot-splash .ufBootRecoveryTitle{margin:2px 0 0;font:800 21px/1.2 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
       #uf-boot-splash .ufBootRecoveryButton{width:min(320px,78vw);min-height:52px;margin-top:4px;border:0;border-radius:999px;background:#facc15;color:#080808;font:800 16px/1 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-      @keyframes ufBootBar{0%{transform:translateX(-100%)}100%{transform:translateX(225%)}}
-      @media (prefers-reduced-motion:reduce){#uf-boot-splash .ufBootSpinner:after{animation-duration:2.4s}}
     </style>
     <script>
       (() => {
@@ -125,11 +125,15 @@
   </head>
   <body>
     <div id="uf-boot-splash" role="status" aria-label="A preparar a aplicação">
-      <div class="ufBootInner">
-        <img src="/brand/ultimatefit-logo.webp" alt="ULTIMATE FIT" width="720" height="151" decoding="sync" fetchpriority="high" />
-        <div class="ufBootSpinner" aria-hidden="true"></div>
+      <div class="ufRing" aria-hidden="true">
+        <svg class="ufRingArc" viewBox="0 0 132 132"><circle cx="66" cy="66" r="62" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="4"/><circle cx="66" cy="66" r="62" fill="none" stroke="#facc15" stroke-width="4" stroke-linecap="round" stroke-dasharray="110 400"/></svg>
+        <svg class="ufRingMark" viewBox="0 0 128 148"><path fill="#fff" d="M0 37V111L64 148L128 111V37L104 23V95L64 119L24 95V23L0 37Z"/><path fill="#fff" d="M64 0L52 7V82L64 89L76 82V7L64 0Z"/></svg>
       </div>
     </div>
+    <script>
+      // alinha a rotação com o loading da app (performance.now partilhado), para o anel não recomeçar
+      (function(){var a=document.querySelector('#uf-boot-splash .ufRingArc');if(a)a.style.animationDelay='-'+Math.round(performance.now()%1100)+'ms';})();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx?v=20260828-1"></script>
     <script type="module" src="/src/lib/trainingExerciseCompletionBootstrap.js?v=20260816-2"></script>

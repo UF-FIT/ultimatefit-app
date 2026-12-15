@@ -1,7 +1,7 @@
 # ESTADO DA APP — ULTIMATE FIT
 
 > Ficheiro de contexto para cada conversa nova com o Claude. **Ler no início, atualizar sempre que algo é publicado.**
-> Última atualização: 10 dez 2026 (PR #95)
+> Última atualização: 15 dez 2026 (PR #96)
 
 ## 1. Essencial
 
@@ -74,6 +74,8 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 - Nutrição desligada por defeito para todos os alunos.
 - Alunos com preferência "não pretende realizar" não veem nada de avaliações; o professor não vê o cartão "Avaliações físicas" (exceto se já houver avaliações).
 
+- Loading (arranque `index.html` + `AppLoadingScreen`): símbolo U + anel amarelo, fundo preto, sem foto (escolha do Rui, 15 dez 2026).
+
 ## 6. Pendente / em pausa
 
 **Em pausa (só retomar quando o Rui pedir)**
@@ -93,6 +95,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 
 | PR | Alteração |
 |---|---|
+| #96 | Ecrã de loading: símbolo U com anel amarelo a rodar (opção 1 de 5), sem foto; anel contínuo entre arranque e app; saída sem "fantasma" do logótipo |
 | #95 | Nova/Editar avaliação: idade do aluno à data da avaliação ao lado da data (para a balança de bioimpedância) |
 | #94 | Ficha do aluno: data prevista da próxima avaliação (60 dias, limite 90) |
 | #92 | Secção Leads removida da app (tabela `studio_leads` mantida até decisão) |
