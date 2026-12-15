@@ -3,9 +3,7 @@ import {
   Activity, CheckCircle2, ChevronDown, ChevronUp, Dumbbell,
   Timer, TrendingUp,
 } from 'lucide-react';
-import {
-  Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
-} from 'recharts';
+import LazyLineChart from './charts/LazyLineChart';
 import { fetchWorkoutRuns } from '../lib/studentWorkoutRuns';
 
 function formatDate(value) {
@@ -182,14 +180,15 @@ export default function ProfessorWorkoutAnalytics({ studentId }) {
               <select className="ufProfessorWorkoutExerciseSelect" value={selectedExercise?.key || ''} onChange={event => setExerciseKey(event.target.value)}>
                 {exerciseSeries.map(item => <option key={item.key} value={item.key}>{item.name}</option>)}
               </select>
-              <ResponsiveContainer width="100%" height={220}>
-                <LineChart data={selectedExercise?.points || []} margin={{ top:8, right:2, left:-18, bottom:0 }}>
-                  <XAxis dataKey="label" tick={{ fill:'#777', fontSize:10 }} tickLine={false} axisLine={false}/>
-                  <YAxis yAxisId="load" tick={{ fill:'#777', fontSize:10 }} tickLine={false} axisLine={false}/>
-                  <Tooltip contentStyle={{ background:'#101012', border:'1px solid #303034', borderRadius:0 }} labelStyle={{ color:'#fff' }}/>
-                  <Line yAxisId="load" type="monotone" dataKey="load" name="Carga máxima (kg)" stroke="#facc15" strokeWidth={3} connectNulls/>
-                </LineChart>
-              </ResponsiveContainer>
+              <LazyLineChart
+                data={selectedExercise?.points || []}
+                height={220}
+                margin={{ top:8, right:2, left:-18, bottom:0 }}
+                xAxis={{ dataKey:'label', tick:{ fill:'#777', fontSize:10 }, tickLine:false, axisLine:false }}
+                yAxis={{ yAxisId:'load', tick:{ fill:'#777', fontSize:10 }, tickLine:false, axisLine:false }}
+                tooltip={{ contentStyle:{ background:'#101012', border:'1px solid #303034', borderRadius:0 }, labelStyle:{ color:'#fff' } }}
+                lines={[{ yAxisId:'load', type:'monotone', dataKey:'load', name:'Carga máxima (kg)', stroke:'#facc15', strokeWidth:3, connectNulls:true }]}
+              />
               <div className="ufProfessorWorkoutLegend"><span><i className="load"></i>Carga máxima</span></div>
             </> : <div className="ufProfessorWorkoutEmptyInline">Ainda não existem dados suficientes por exercício.</div>}
           </div>

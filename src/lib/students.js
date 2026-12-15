@@ -52,34 +52,52 @@ async function signedUrl(bucket, path, expires = 86400) {
   return data?.signedUrl || '';
 }
 
-async function mapStudents() {}
+// Assina vários ficheiros de um bucket num só pedido (em vez de um pedido por foto).
+// Devolve Map caminho → URL assinada.
+async function signedUrlMap(bucket, paths, expires = 86400) {
+  const unique = [...new Set((paths || []).filter(Boolean))];
+  if (!unique.length) return new Map();
+  try {
+    const { data, error } = await supabase.storage.from(bucket).createSignedUrls(unique, expires);
+    if (error) return new Map();
+    return new Map((data || []).filter(item => item?.signedUrl && !item.error).map(item => [item.path, item.signedUrl]));
+  } catch {
+    return new Map();
+  }
+}
 
 export async function fetchStudents() {
-  let { data: studentRows, error: studentError } = await supabase
-    .from('student_profiles')
-    .select('id,profile_id,student_number,nif,birth_date,sex,occupation,address,emergency_contact_name,emergency_contact_phone,start_date,status,notes,main_goal,goal_weight_kg,postal_code,city,tracking_type,assessment_preference,assessment_preference_note,nutrition_enabled,archived_at,deleted_at,created_at')
-    .is('deleted_at', null)
-    .order('student_number', { ascending: true });
-  if (studentError) throw studentError;
+  // Ronda 1 (em paralelo): alunos, pedidos de adesão pendentes e professores visíveis.
+  const [studentsResult, pendingResult, trainersResult] = await Promise.all([
+    supabase
+      .from('student_profiles')
+      .select('id,profile_id,student_number,nif,birth_date,sex,occupation,address,emergency_contact_name,emergency_contact_phone,start_date,status,notes,main_goal,goal_weight_kg,postal_code,city,tracking_type,assessment_preference,assessment_preference_note,nutrition_enabled,archived_at,deleted_at,created_at')
+      .is('deleted_at', null)
+      .order('student_number', { ascending: true }),
+    supabase.rpc('pending_join_profile_ids').then(result => result, () => ({ data: null })),
+    supabase
+      .from('trainer_profiles')
+      .select('id,profile_id,professional_title,whatsapp_phone,social_url,is_accepting_students'),
+  ]);
+  if (studentsResult.error) throw studentsResult.error;
+  let studentRows = studentsResult.data;
   if (!studentRows?.length) return [];
 
   // Contas criadas por código de PT que ainda aguardam aprovação não aparecem na lista
-  let pendingJoin = new Set();
-  try {
-    const { data: pendingIds } = await supabase.rpc('pending_join_profile_ids');
-    pendingJoin = new Set((pendingIds || []).map(row => (typeof row === 'string' ? row : row?.pending_join_profile_ids)));
-  } catch { /* sem impacto se a função não estiver disponível */ }
+  const pendingJoin = new Set((pendingResult?.data || []).map(row => (typeof row === 'string' ? row : row?.pending_join_profile_ids)));
   if (pendingJoin.size) studentRows = studentRows.filter(row => !pendingJoin.has(row.profile_id));
 
   const profileIds = studentRows.map(item => item.profile_id);
   const studentIds = studentRows.map(item => item.id);
+  const visibleTrainerProfiles = trainersResult.error ? [] : (trainersResult.data || []);
+  const trainerUserIds = visibleTrainerProfiles.map(item => item.profile_id);
 
+  // Ronda 2 (em paralelo): perfis dos alunos e dos professores, ligações e convites.
   const [profilesResult, assignmentsResult, invitesResult] = await Promise.all([
     supabase
       .from('profiles')
       .select('id,email,full_name,first_name,last_name,phone,avatar_path,avatar_thumb_path,is_active,deleted_at,created_at')
-      .in('id', profileIds)
-      .is('deleted_at', null),
+      .in('id', [...new Set([...profileIds, ...trainerUserIds])]),
     supabase
       .from('trainer_students')
       .select('id,trainer_id,student_id,is_primary,assigned_at')
@@ -96,37 +114,25 @@ export async function fetchStudents() {
   if (firstError) throw firstError;
 
   const assignments = assignmentsResult.data || [];
-  const trainerIds = [...new Set(assignments.map(item => item.trainer_id))];
-  let trainerProfiles = [];
-  let trainerUserProfiles = [];
-  if (trainerIds.length) {
-    const trainerResult = await supabase
-      .from('trainer_profiles')
-      .select('id,profile_id,professional_title,whatsapp_phone,social_url,is_accepting_students')
-      .in('id', trainerIds);
-    if (trainerResult.error) throw trainerResult.error;
-    trainerProfiles = trainerResult.data || [];
-    const trainerProfileUserIds = trainerProfiles.map(item => item.profile_id);
-    if (trainerProfileUserIds.length) {
-      const userResult = await supabase
-        .from('profiles')
-        .select('id,full_name,first_name,last_name,email,avatar_path,avatar_thumb_path,is_active,deleted_at')
-        .in('id', trainerProfileUserIds);
-      if (userResult.error) throw userResult.error;
-      trainerUserProfiles = userResult.data || [];
-    }
-  }
+  const trainerIds = new Set(assignments.map(item => item.trainer_id));
+  const trainerProfiles = visibleTrainerProfiles.filter(item => trainerIds.has(item.id));
+  const trainerProfileUserIds = new Set(trainerProfiles.map(item => item.profile_id));
+  const allProfiles = profilesResult.data || [];
+  const trainerUserProfiles = allProfiles.filter(item => trainerProfileUserIds.has(item.id));
+  const studentProfileIdSet = new Set(profileIds);
+  const studentProfiles = allProfiles.filter(item => studentProfileIdSet.has(item.id) && !item.deleted_at);
 
-  const trainerAvatarEntries = await Promise.all((trainerUserProfiles || []).map(async item => {
-    const [photoUrl, thumbUrl] = await Promise.all([
-      signedUrl('professional-avatars', item.avatar_path),
-      signedUrl('professional-avatars', item.avatar_thumb_path || item.avatar_path),
-    ]);
-    return [item.id, { photoUrl, thumbUrl }];
-  }));
-  const trainerAvatarByProfile = new Map(trainerAvatarEntries);
+  // Ronda 3 (em paralelo): fotos assinadas em lote, um pedido por bucket.
+  const [trainerUrls, studentUrls] = await Promise.all([
+    signedUrlMap('professional-avatars', trainerUserProfiles.flatMap(item => [item.avatar_path, item.avatar_thumb_path])),
+    signedUrlMap('student-avatars', studentProfiles.flatMap(item => [item.avatar_path, item.avatar_thumb_path])),
+  ]);
+  const trainerAvatarByProfile = new Map(trainerUserProfiles.map(item => [item.id, {
+    photoUrl: trainerUrls.get(item.avatar_path) || '',
+    thumbUrl: trainerUrls.get(item.avatar_thumb_path || item.avatar_path) || '',
+  }]));
 
-  const profileById = mapBy(profilesResult.data, 'id');
+  const profileById = mapBy(studentProfiles, 'id');
   const trainerById = mapBy(trainerProfiles, 'id');
   const trainerUserById = mapBy(trainerUserProfiles, 'id');
   const latestInviteByStudent = new Map();
@@ -135,7 +141,7 @@ export async function fetchStudents() {
   }
 
   const visibleStudentRows = studentRows.filter(row => profileById.has(row.profile_id));
-  return Promise.all(visibleStudentRows.map(async row => {
+  return visibleStudentRows.map(row => {
     const profile = profileById.get(row.profile_id) || {};
     const studentAssignments = assignments.filter(item => item.student_id === row.id);
     const trainers = studentAssignments.map(assignment => {
@@ -159,10 +165,8 @@ export async function fetchStudents() {
       };
     });
     const primaryTrainer = trainers.find(item => item.isPrimary) || trainers[0] || null;
-    const [photoUrl, thumbUrl] = await Promise.all([
-      signedUrl('student-avatars', profile.avatar_path),
-      signedUrl('student-avatars', profile.avatar_thumb_path || profile.avatar_path),
-    ]);
+    const photoUrl = studentUrls.get(profile.avatar_path) || '';
+    const thumbUrl = studentUrls.get(profile.avatar_thumb_path || profile.avatar_path) || '';
 
     return {
       id: row.id,
@@ -207,7 +211,7 @@ export async function fetchStudents() {
       primaryTrainer,
       invitation: latestInviteByStudent.get(row.id) || null,
     };
-  }));
+  });
 }
 
 export async function fetchAvailableTrainers() {

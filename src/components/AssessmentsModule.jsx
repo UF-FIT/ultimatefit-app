@@ -7,9 +7,10 @@ import {
   ClipboardList, Edit3, Eye, FileText, HeartPulse, Images, LockKeyhole, Plus,
   Ruler, Save, Scale, ShieldCheck, Trash2, UserRound,
 } from 'lucide-react';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import LazyLineChart from './charts/LazyLineChart';
 import { useApp } from '../contexts/AppContext';
-import { downloadAssessmentPdf } from '../lib/assessmentPdf';
+// O gerador de PDF (jsPDF, ~380 KB) só é descarregado quando se exporta.
+const downloadAssessmentPdf=(...args)=>import('../lib/assessmentPdf').then(m=>m.downloadAssessmentPdf(...args));
 import {
   activityLevelDescription, activityLevelLabel, ageAtAssessment, archiveAssessment, assessmentMetrics,
   assessmentModuleLabels, assessmentReferences, automaticRiskSummary, bioimpedanceIndicator, bioimpedanceInterpretation, bodyFatCategory,
@@ -244,7 +245,7 @@ function EvolutionCard({ published }) {
   return <section className="ufAvCard">
     <span className="ufAvKicker">EVOLUÇÃO</span>
     <div className="ufAvChips" role="tablist">{metricOptions.map(([key,text])=><button key={key} type="button" role="tab" aria-selected={metric===key} className={metric===key?'on':''} onClick={()=>setMetric(key)}>{text}</button>)}</div>
-    {has?<div className="ufAvChart"><ResponsiveContainer width="100%" height="100%"><LineChart data={rows} margin={{top:8,right:8,left:-22,bottom:0}}><CartesianGrid stroke="rgba(255,255,255,.06)" vertical={false}/><XAxis dataKey="date" tick={{fill:'#777',fontSize:10}} axisLine={false} tickLine={false}/><YAxis tick={{fill:'#777',fontSize:10}} axisLine={false} tickLine={false} domain={['auto','auto']}/><Tooltip formatter={value=>[`${numPt(value)}${unit?` ${unit}`:''}`,label]} contentStyle={{background:'#111',border:'1px solid #333',borderRadius:10}}/><Line dataKey="value" stroke="#facc15" strokeWidth={2.5} connectNulls dot={{r:3.5,fill:'#facc15'}}/></LineChart></ResponsiveContainer></div>
+    {has?<div className="ufAvChart"><LazyLineChart data={rows} margin={{top:8,right:8,left:-22,bottom:0}} grid={{stroke:'rgba(255,255,255,.06)',vertical:false}} xAxis={{dataKey:'date',tick:{fill:'#777',fontSize:10},axisLine:false,tickLine:false}} yAxis={{tick:{fill:'#777',fontSize:10},axisLine:false,tickLine:false,domain:['auto','auto']}} tooltip={{formatter:value=>[`${numPt(value)}${unit?` ${unit}`:''}`,label],contentStyle:{background:'#111',border:'1px solid #333',borderRadius:10}}} lines={[{dataKey:'value',stroke:'#facc15',strokeWidth:2.5,connectNulls:true,dot:{r:3.5,fill:'#facc15'}}]}/></div>
       :<p className="ufAvMuted">São precisas pelo menos 2 avaliações com {label.toLowerCase()} para ver a evolução.</p>}
   </section>;
 }

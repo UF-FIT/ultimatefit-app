@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, supabaseConfigured } from '../lib/supabase';
-import { clearViewCache } from '../lib/viewCache';
+import { clearViewCache, readViewCache, writeViewCache } from '../lib/viewCache';
+
+const PROFILE_CACHE_KEY = 'auth-profile';
 
 const AuthContext = createContext(null);
 const REMEMBER_ACCESS_KEY = 'ultimatefit-remember-access';
@@ -14,7 +16,7 @@ export function AuthProvider({ children }) {
   const [recoveryMode, setRecoveryMode] = useState(false);
   const profileRef = useRef(null);
 
-  async function loadProfile(user) {
+  async function loadProfile(user, { background = false } = {}) {
     if (!user || !supabase) {
       profileRef.current = null;
       setProfile(null);
@@ -28,28 +30,37 @@ export function AuthProvider({ children }) {
       .single();
 
     if (error) {
+      // Atualização em segundo plano sem rede: mantém o perfil guardado no dispositivo.
+      if (background && profileRef.current?.id === user.id) return profileRef.current;
       profileRef.current = null;
       setProfile(null);
       setAuthError('A conta existe, mas não foi possível carregar o perfil da aplicação.');
       return null;
     }
 
-    let avatarUrl = '';
-    let avatarThumbUrl = '';
-    const bucket = data.role === 'student' ? 'student-avatars' : 'professional-avatars';
-    if (data.avatar_path) {
-      const [{ data: avatarData }, { data: thumbData }] = await Promise.all([
-        supabase.storage.from(bucket).createSignedUrl(data.avatar_path, 3600),
-        supabase.storage.from(bucket).createSignedUrl(data.avatar_thumb_path || data.avatar_path, 3600),
-      ]);
-      avatarUrl = avatarData?.signedUrl || '';
-      avatarThumbUrl = thumbData?.signedUrl || avatarUrl;
-    }
-
-    const hydrated = { ...data, avatar_url: avatarUrl, avatar_thumb_url: avatarThumbUrl };
+    // A app abre logo com o perfil; a foto assina-se num só pedido, em segundo plano.
+    const previous = profileRef.current;
+    const keepAvatar = previous?.id === data.id && Boolean(previous.avatar_url || !data.avatar_path) && previous.avatar_path === data.avatar_path && previous.avatar_thumb_path === data.avatar_thumb_path;
+    const hydrated = { ...data, avatar_url: keepAvatar ? previous.avatar_url : '', avatar_thumb_url: keepAvatar ? previous.avatar_thumb_url : '' };
     setAuthError('');
     profileRef.current = hydrated;
     setProfile(hydrated);
+    writeViewCache(PROFILE_CACHE_KEY, data);
+    if (data.avatar_path && !keepAvatar) {
+      const bucket = data.role === 'student' ? 'student-avatars' : 'professional-avatars';
+      const thumbPath = data.avatar_thumb_path || data.avatar_path;
+      supabase.storage.from(bucket).createSignedUrls([...new Set([data.avatar_path, thumbPath])], 3600)
+        .then(({ data: signed }) => {
+          const byPath = new Map((signed || []).filter(item => item?.signedUrl).map(item => [item.path, item.signedUrl]));
+          const avatarUrl = byPath.get(data.avatar_path) || '';
+          const avatarThumbUrl = byPath.get(thumbPath) || avatarUrl;
+          if (profileRef.current?.id !== data.id) return;
+          const withAvatar = { ...profileRef.current, avatar_url: avatarUrl, avatar_thumb_url: avatarThumbUrl };
+          profileRef.current = withAvatar;
+          setProfile(withAvatar);
+        })
+        .catch(() => {});
+    }
     return hydrated;
   }
 
@@ -72,6 +83,7 @@ export function AuthProvider({ children }) {
       } catch { /* Storage can be unavailable in private browsing. */ }
 
       if (currentSession && !rememberAccess && !temporarySession) {
+        clearViewCache();
         await supabase.auth.signOut();
         if (!active) return;
         setSession(null);
@@ -81,6 +93,16 @@ export function AuthProvider({ children }) {
       }
 
       setSession(currentSession);
+      // Reabrir a app: mostra logo com o perfil guardado e confirma-o em segundo plano.
+      const cached = currentSession?.user ? readViewCache(PROFILE_CACHE_KEY) : null;
+      if (cached?.id && cached.id === currentSession.user.id) {
+        const instant = { ...cached, avatar_url: '', avatar_thumb_url: '' };
+        profileRef.current = instant;
+        setProfile(instant);
+        setLoading(false);
+        await loadProfile(currentSession.user, { background: true });
+        return;
+      }
       await loadProfile(currentSession?.user ?? null);
       if (active) setLoading(false);
     });
@@ -90,7 +112,8 @@ export function AuthProvider({ children }) {
       if (event === 'PASSWORD_RECOVERY') setRecoveryMode(true);
 
       const sameUser = Boolean(nextSession?.user?.id && profileRef.current?.id === nextSession.user.id);
-      if (event === 'TOKEN_REFRESHED' || (event === 'SIGNED_IN' && sameUser)) return;
+      // INITIAL_SESSION já é tratado por getSession() acima (evita carregar o perfil duas vezes).
+      if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED' || (event === 'SIGNED_IN' && sameUser)) return;
 
       if (event === 'USER_UPDATED' && sameUser) {
         window.setTimeout(() => loadProfile(nextSession?.user ?? null), 0);

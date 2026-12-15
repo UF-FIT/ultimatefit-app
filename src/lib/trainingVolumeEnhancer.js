@@ -43,7 +43,7 @@ async function resolveStudentId() {
   const params=new URLSearchParams(location.search);
   if(params.get('aluno')) return params.get('aluno');
   if(location.pathname==='/inicio') {
-    const {data:{user}}=await supabase.auth.getUser();
+    const {data:{session}}=await supabase.auth.getSession();const user=session?.user;
     if(!user) return '';
     const {data}=await supabase.from('student_profiles').select('id').eq('profile_id',user.id).maybeSingle();
     return data?.id||'';

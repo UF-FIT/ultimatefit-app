@@ -1,4 +1,4 @@
-import React, {createContext, useContext, useEffect, useMemo, useState} from 'react';
+import React, {createContext, useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {useLocation} from 'react-router-dom';
 import {load, save} from '../lib/storage';
 import {useAuth} from './AuthContext';
@@ -9,6 +9,26 @@ import {attachAlternativeExercises,fetchExercises,fetchWorkoutPlans,fetchMuscleG
 import {fetchNutritionDocuments,fetchNutritionConsultationRequests} from '../lib/nutrition';
 import {installViewAsGuard,onViewAsChange,readStoredViewAs,setViewAs as storeViewAs} from '../lib/viewAs';
 import {supabase} from '../lib/supabase';
+import {readViewCache,writeViewCache} from '../lib/viewCache';
+
+// Dados da app guardados no dispositivo: ao reabrir, a app mostra logo a última versão
+// e atualiza tudo em segundo plano (sem ecrã de carregamento).
+const DATA_CACHE_KEYS=['students','assessments','exercises','muscleGroups','blockTypes','plans','workoutCompletions','nutrition','nutritionConsultationRequests'];
+const dataCacheKey=id=>`app-data:${id}`;
+function stripStudentUrls(students){return (students||[]).map(s=>({...s,photoUrl:'',thumbUrl:'',trainers:(s.trainers||[]).map(t=>({...t,photoUrl:'',thumbUrl:''})),primaryTrainer:s.primaryTrainer?{...s.primaryTrainer,photoUrl:'',thumbUrl:''}:null}));}
+function stripAssessmentUrls(assessments){return (assessments||[]).map(a=>({...a,assessor:a.assessor?{...a.assessor,photoUrl:'',thumbUrl:''}:null,photos:(a.photos||[]).map(p=>({...p,imageUrl:'',thumbUrl:''}))}));}
+function readDataCache(profileId){
+ if(!profileId)return null;
+ const cached=readViewCache(dataCacheKey(profileId));
+ if(!cached?.data||!cached.at)return null;
+ const age=Date.now()-cached.at;
+ if(age>7*86400000)return null;
+ const data={...cached.data};
+ // as fotos são links temporários: descartam-se se já podem ter expirado
+ if(age>50*60000)data.assessments=stripAssessmentUrls(data.assessments);
+ if(age>20*3600000)data.students=stripStudentUrls(data.students);
+ return data;
+}
 
 installViewAsGuard();
 
@@ -39,15 +59,17 @@ function buildInitial(){
 export function AppProvider({children}){
  const {profile}=useAuth();
  const location=useLocation();
- const [data,setData]=useState(buildInitial);
- const [studentsLoading,setStudentsLoading]=useState(true);
+ const [cachedAtStart]=useState(()=>readDataCache(profile?.id));
+ const hasCache=Boolean(cachedAtStart);
+ const [data,setData]=useState(()=>cachedAtStart?{...buildInitial(),...cachedAtStart}:buildInitial());
+ const [studentsLoading,setStudentsLoading]=useState(!hasCache);
  const [studentsError,setStudentsError]=useState('');
- const [assessmentsLoading,setAssessmentsLoading]=useState(true);
+ const [assessmentsLoading,setAssessmentsLoading]=useState(!hasCache);
  const [assessmentsError,setAssessmentsError]=useState('');
- const [trainingLoading,setTrainingLoading]=useState(true);
+ const [trainingLoading,setTrainingLoading]=useState(!hasCache);
  const [trainingError,setTrainingError]=useState('');
  const communityLoading=false,communityError='';
- const [nutritionLoading,setNutritionLoading]=useState(true);
+ const [nutritionLoading,setNutritionLoading]=useState(!hasCache);
  const [nutritionError,setNutritionError]=useState('');
 
  useEffect(()=>{
@@ -55,38 +77,42 @@ export function AppProvider({children}){
   save('ultimatefit-mvp',safeToStore);
  },[data]);
 
- async function refreshStudents(){
+ async function refreshStudents(options){
+  const silent=options?.silent===true;
   if(!profile){setData(d=>({...d,students:[]}));setStudentsLoading(false);return []}
-  setStudentsLoading(true);setStudentsError('');
+  if(!silent)setStudentsLoading(true);setStudentsError('');
   try{const students=await fetchStudents();setData(d=>({...d,students}));return students;}
   catch(error){setStudentsError(error.message||'Não foi possível carregar os alunos.');return [];}
   finally{setStudentsLoading(false)}
  }
- async function refreshAssessments(){
+ async function refreshAssessments(options){
+  const silent=options?.silent===true;
   if(!profile){setData(d=>({...d,assessments:[]}));setAssessmentsLoading(false);return []}
-  setAssessmentsLoading(true);setAssessmentsError('');
+  if(!silent)setAssessmentsLoading(true);setAssessmentsError('');
   try{const assessments=await fetchAssessments();setData(d=>({...d,assessments}));return assessments;}
   catch(error){setAssessmentsError(error.message||'Não foi possível carregar as avaliações.');return [];}
   finally{setAssessmentsLoading(false)}
  }
- async function refreshTraining(){
+ async function refreshTraining(options){
+  const silent=options?.silent===true;
   if(!profile){setData(d=>({...d,exercises:[],muscleGroups:[],blockTypes:[],plans:[],workoutCompletions:[]}));setTrainingLoading(false);return {exercises:[],muscleGroups:[],blockTypes:[],plans:[],workoutCompletions:[]}}
-  setTrainingLoading(true);setTrainingError('');
+  if(!silent)setTrainingLoading(true);setTrainingError('');
   try{const [exercises,muscleGroups,blockTypes,rawPlans,workoutCompletions]=await Promise.all([fetchExercises(),fetchMuscleGroups(),fetchWorkoutBlockTypes(),fetchWorkoutPlans(),fetchWorkoutCompletions()]);const plans=attachAlternativeExercises(rawPlans,exercises);setData(d=>({...d,exercises,muscleGroups,blockTypes,plans,workoutCompletions}));return {exercises,muscleGroups,blockTypes,plans,workoutCompletions};}
   catch(error){setTrainingError(error.message||'Não foi possível carregar os planos e a biblioteca de exercícios.');return {error,exercises:[],muscleGroups:[],blockTypes:[],plans:[],workoutCompletions:[]};}
   finally{setTrainingLoading(false)}
  }
  async function refreshCommunity(){return {};}
 
- async function refreshNutrition(){
+ async function refreshNutrition(options){
+  const silent=options?.silent===true;
   if(!profile){setData(d=>({...d,nutrition:[],nutritionConsultationRequests:[]}));setNutritionLoading(false);return {nutrition:[],requests:[]}}
-  setNutritionLoading(true);setNutritionError('');
+  if(!silent)setNutritionLoading(true);setNutritionError('');
   try{const [nutrition,requests]=await Promise.all([fetchNutritionDocuments(),fetchNutritionConsultationRequests()]);setData(d=>({...d,nutrition,nutritionConsultationRequests:requests}));return {nutrition,requests};}
   catch(error){setNutritionError(error.message||'Não foi possível carregar os dados de nutrição.');return {nutrition:[],requests:[]};}
   finally{setNutritionLoading(false)}
  }
 
- useEffect(()=>{refreshStudents();refreshAssessments();refreshTraining();refreshNutrition()},[profile?.id]);
+ useEffect(()=>{const opts={silent:hasCache};refreshStudents(opts);refreshAssessments(opts);refreshTraining(opts);refreshNutrition(opts)},[profile?.id]);
 
  const realUser=profile?{
   id:profile.id,role:roleMap[profile.role]||'aluno',systemRole:profile.role,roleLabel:roleLabels[profile.role]||'Aluno',name:profile.full_name||profile.email,
@@ -136,12 +162,21 @@ export function AppProvider({children}){
  },[data,currentUser?.id,currentUser?.role,visibleStudents,visibleStudentIds]);
 
  const initialDataLoading=studentsLoading||assessmentsLoading||trainingLoading||communityLoading||nutritionLoading;
+ // Depois da primeira vez, as atualizações não voltam a esconder a app.
+ const everReady=useRef(false);
+ if(!initialDataLoading)everReady.current=true;
+ // Guarda os dados no dispositivo (com folga, para não pesar enquanto se usa a app).
+ useEffect(()=>{
+  if(initialDataLoading||!profile?.id)return undefined;
+  const timer=setTimeout(()=>{const snapshot={};DATA_CACHE_KEYS.forEach(key=>{snapshot[key]=data[key];});writeViewCache(dataCacheKey(profile.id),{at:Date.now(),data:snapshot});},1500);
+  return()=>clearTimeout(timer);
+ },[initialDataLoading,profile?.id,...DATA_CACHE_KEYS.map(key=>data[key])]);
 
  const update=(key,fn)=>setData(d=>({...d,[key]:typeof fn==='function'?fn(d[key]):fn}));
  const api=useMemo(()=>({data:scopedData,setData,update,currentUser,viewAs:viewAsStudent?viewAs:null,startViewAs,stopViewAs,refreshStudents,studentsLoading,studentsError,refreshAssessments,assessmentsLoading,assessmentsError,refreshTraining,trainingLoading,trainingError,refreshCommunity,communityLoading,communityError,refreshNutrition,nutritionLoading,nutritionError}),[scopedData,currentUser,studentsLoading,studentsError,assessmentsLoading,assessmentsError,trainingLoading,trainingError,communityLoading,communityError,nutritionLoading,nutritionError]);
 
  return <AppContext.Provider value={api}>
-  {!initialDataLoading&&children}
+  {(everReady.current||!initialDataLoading)&&children}
  </AppContext.Provider>
 }
 export const useApp=()=>useContext(AppContext);

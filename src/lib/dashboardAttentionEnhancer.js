@@ -35,11 +35,17 @@ function maskDashboard(){
  document.querySelector('.content')?.classList.add('uf-dashboard-assembling');
 }
 function revealDashboard(){document.querySelector('.content')?.classList.remove('uf-dashboard-assembling');}
+// Sessão lida do dispositivo (sem pedido à rede) e perfil guardado em memória:
+// este script corre a cada alteração do ecrã e não pode fazer pedidos de cada vez.
+let cachedProfile=null;
 async function currentProfile(){
- const {data:{user}}=await supabase.auth.getUser();
+ const {data:{session}}=await supabase.auth.getSession();
+ const user=session?.user;
  if(!user)return null;
+ if(cachedProfile?.id===user.id)return cachedProfile;
  const {data,error}=await supabase.from('profiles').select('id,role,full_name').eq('id',user.id).maybeSingle();
  if(error)return null;
+ cachedProfile=data;
  return data;
 }
 function isActiveStudent(s){return Boolean(s&&s.active&&s.status==='active'&&!s.deletedAt&&!s.archivedAt);}
@@ -136,7 +142,8 @@ async function run(){
  const path=currentPath();
  try{
   cleanModes(path);hideLegacyDashboardScope();
-  if(isDashboardPath(path)&&document.querySelector('.teacherDashboard')){document.getElementById('uf-dashboard-attention-root')?.remove();revealDashboard();return;}
+  // O Dashboard da equipa (TeacherDashboard) já mostra os alertas; aqui não se esconde nem se recarrega nada.
+  if(isDashboardPath(path)){document.getElementById('uf-dashboard-attention-root')?.remove();revealDashboard();return;}
   if(getViewAs()){document.getElementById('uf-dashboard-attention-root')?.remove();revealDashboard();return;}
   const profile=await currentProfile();
   if(!profile||!isProfessionalRole(profile.role)){revealDashboard();return;}

@@ -99,7 +99,7 @@ async function enhance() {
 
   try {
     const [{ data: authData }, data] = await Promise.all([
-      supabase.auth.getUser(),
+      supabase.auth.getSession().then(({ data }) => ({ data: { user: data?.session?.user } })),
       loadData(),
     ]);
     const userId = authData?.user?.id;
