@@ -26,6 +26,7 @@ import {
 import '../styles/student-training-experience.css';
 import '../styles/training-compact.css';
 import { getViewAs, setViewAs } from '../lib/viewAs';
+import { getSessionStretchingRecommendations } from '../lib/stretching';
 
 const cx = (...items) => items.filter(Boolean).join(' ');
 const cloneValue = value => typeof structuredClone === 'function'
@@ -72,6 +73,40 @@ function formatKg(value) {
   const number = Number(value);
   if (!Number.isFinite(number)) return '—';
   return new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 1 }).format(number);
+}
+
+function weightsLabel(weights = []) {
+  const values = weights
+    .filter(value => value != null && value !== '' && Number.isFinite(Number(value)))
+    .map(Number);
+  if (!values.length) return '';
+  const unique = [...new Set(values)];
+  return `${unique.map(formatKg).join(' / ')} kg`;
+}
+
+// Resumo do que vem a seguir, para o aluno preparar a máquina e o peso durante o descanso.
+function activityLoadPreview(activity, historyRows = []) {
+  if (!activity) return null;
+  const shown = activity.useAlternative && activity.alternative ? activity.alternative : activity;
+  const sets = activity.sets || [];
+  let prescription = '';
+  if (activity.type === 'cardio') prescription = `${activity.cardio?.minutes || 0} min${activity.cardio?.intensity != null && activity.cardio?.intensity !== '' ? ` · ${activity.cardio.intensity}%` : ''}`;
+  else if (activity.type === 'timed') prescription = sets.length ? `${sets.length} × ${activity.durationSeconds}s` : '';
+  else if (sets.length) prescription = `${sets.length} × ${activity.plannedReps || sets[0].reps}`;
+  const lastDay = historyRows[0];
+  const last = lastDay?.sets?.length
+    ? `${lastDay.sets[0].reps} × ${weightsLabel(lastDay.sets.map(set => set.weight)) || 'sem carga'}`
+    : '';
+  return {
+    name: activity.type === 'manual' ? (activity.manualName || 'Texto livre') : shown.name,
+    group: activity.type === 'manual' ? 'Texto livre' : (shown.group || activity.group || ''),
+    prescription,
+    load: activity.type === 'exercise' ? weightsLabel(sets.map(set => set.weightKg)) : '',
+    showLoad: activity.type === 'exercise',
+    last,
+    hasMedia: activity.type !== 'manual' && Boolean(shown.mediaUrl || shown.externalMediaUrl),
+    media: shown,
+  };
 }
 
 function numberFrom(value) {
@@ -376,7 +411,7 @@ function QuickSetModal({ activity, set, onClose, onSave }) {
   </div>, document.body);
 }
 
-function RestView({ rest, activity, nextActivity, simplified = false, onSkip }) {
+function RestView({ rest, activity, nextActivity, nextPreview, simplified = false, onSkip, onVideo }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     if (!rest?.active) return undefined;
@@ -389,24 +424,101 @@ function RestView({ rest, activity, nextActivity, simplified = false, onSkip }) 
   const progress = Math.max(0, Math.min(100, (remaining / total) * 100));
   const betweenSets = rest.kind === 'set';
   const nextSet = betweenSets ? activity?.sets?.[rest.nextSetIndex] : null;
+  const nextSetLoad = nextSet && activity?.type === 'exercise'
+    ? `${repsDisplay(nextSet.reps)} reps · ${nextSet.weightKg == null ? 'sem carga' : `${formatKg(nextSet.weightKg)} kg`}`
+    : '';
 
   if (simplified) return <div className="ufSimplifiedRestCard">
     <button type="button" onClick={onSkip} aria-label="Pular intervalo"><X/></button>
     <b>{formatDuration(remaining)}</b>
     <div className="ufSimplifiedRestTrack"><span style={{ width: `${progress}%` }}/></div>
-    <span>{betweenSets ? `Pausa para a série ${nextSet?.index || (rest.nextSetIndex + 1)}` : 'Pausa para a próxima atividade'}</span>
+    <span>{betweenSets
+      ? `Pausa para a série ${nextSet?.index || (rest.nextSetIndex + 1)}${nextSetLoad ? ` · ${nextSetLoad}` : ''}`
+      : `A seguir: ${nextPreview?.name || 'próxima atividade'}${nextPreview?.load ? ` · ${nextPreview.load}` : ''}`}</span>
   </div>;
 
   return createPortal(<div className="ufWorkoutModalBackdrop dark">
     <div className="ufWorkoutRestModal">
       <h2>{betweenSets ? 'Descanso entre séries' : 'Intervalo'}</h2>
-      <p>{betweenSets ? 'Recupera antes de começar a próxima série' : 'Tempo de espera para a próxima atividade'}</p>
+      <p>{betweenSets ? 'Recupera antes de começar a próxima série' : 'Aproveita para preparar o próximo exercício'}</p>
       <div className="ufWorkoutRestRing" style={{ '--rest-progress': `${progress * 3.6}deg` }}><b>{formatDuration(remaining)}</b></div>
-      {betweenSets ? <div className="ufWorkoutNextActivity"><b>Próxima série · {nextSet?.index || (rest.nextSetIndex + 1)}</b><strong>{activity?.name}</strong></div>
-        : nextActivity && <div className="ufWorkoutNextActivity"><b>Próxima atividade</b><span>{nextActivity.group || 'TREINO'}</span><strong>{nextActivity.name}</strong></div>}
+      {betweenSets ? <div className="ufWorkoutNextActivity">
+        <b>Próxima série · {nextSet?.index || (rest.nextSetIndex + 1)}</b>
+        <strong>{activity?.name}</strong>
+        {nextSetLoad && <em className="ufRestSetLoad">{nextSetLoad}</em>}
+      </div>
+        : nextPreview && <div className="ufWorkoutNextActivity ufRestNext">
+          <b>Próxima atividade</b>
+          {nextPreview.group && <span>{nextPreview.group}</span>}
+          <strong>{nextPreview.name}</strong>
+          {(nextPreview.prescription || nextPreview.showLoad) && <div className="ufRestNextLoad">
+            {nextPreview.prescription && <div><small>Séries</small><b>{nextPreview.prescription}</b></div>}
+            {nextPreview.showLoad && <div className="load"><small>Carga</small><b>{nextPreview.load || '—'}</b></div>}
+          </div>}
+          {nextPreview.last && <small className="ufRestNextLast">Último treino: {nextPreview.last}</small>}
+          {nextPreview.hasMedia && onVideo && <button type="button" className="ufRestNextVideo" onClick={() => onVideo(nextPreview.media)}><Play size={15}/>Ver vídeo</button>}
+        </div>}
       <button type="button" className="primary full" onClick={onSkip}>Pular</button>
     </div>
   </div>, document.body);
+}
+
+function StretchingScreen({ stretches, workedGroups, onBack, onDone }) {
+  const [done, setDone] = useState(() => new Set());
+  const [timer, setTimer] = useState(null); // { key, endsAt }
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!timer) return undefined;
+    const interval = window.setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= timer.endsAt) {
+        setDone(previous => new Set(previous).add(timer.key));
+        setTimer(null);
+      }
+    }, 250);
+    return () => window.clearInterval(interval);
+  }, [timer]);
+  const toggle = key => setDone(previous => {
+    const next = new Set(previous);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
+  const allDone = stretches.every(stretch => done.has(stretch.key));
+
+  return <div className="ufWorkoutSummaryScreen ufStretchScreen">
+    <button type="button" className="ufRoundBack dark" onClick={onBack} aria-label="Voltar ao treino"><ArrowLeft/></button>
+    <span className="ufWorkoutKicker">ALONGAMENTOS</span>
+    <h1>Alonga antes de terminar</h1>
+    <p>{workedGroups.length ? `Para os músculos que treinaste hoje: ${workedGroups.join(', ')}.` : 'Para os músculos que treinaste hoje.'}</p>
+    <div className="ufStretchRules"><span>20–30 s cada</span><span>1–2 vezes por lado</span><span>Sem dor</span></div>
+    <div className="ufStretchList">
+      {stretches.map(stretch => {
+        const isDone = done.has(stretch.key);
+        const running = timer?.key === stretch.key;
+        const left = running ? Math.max(0, Math.ceil((timer.endsAt - now) / 1000)) : 0;
+        const media = stretch.externalMediaUrl || stretch.mediaPath;
+        return <article key={stretch.key} className={cx('ufStretchCard', isDone && 'done')}>
+          <div className="ufStretchThumb">{media
+            ? <ExerciseMedia exercise={{ name: stretch.title, mediaUrl: stretch.mediaUrl, mediaKind: stretch.mediaKind, externalMediaUrl: stretch.externalMediaUrl }} compact/>
+            : <img src={stretch.image} alt={`Alongamento — ${stretch.title}`} loading="lazy"/>}</div>
+          <div className="ufStretchCopy">
+            <b>{stretch.title}</b>
+            <small>{stretch.subtitle}</small>
+            <p>{stretch.description}</p>
+            <button type="button" className={cx('ufStretchTimer', running && 'running')} onClick={() => {
+              if (running) { setTimer(null); return; }
+              setNow(Date.now());
+              setTimer({ key: stretch.key, endsAt: Date.now() + 30000 });
+            }}><Timer size={14}/>{running ? `${left}s · parar` : 'Cronómetro 30 s'}</button>
+          </div>
+          <button type="button" className={cx('ufGuidedSetDone', isDone && 'done')} onClick={() => toggle(stretch.key)} aria-label={isDone ? 'Marcar como por fazer' : 'Marcar como feito'}>{isDone ? <Check/> : <Circle/>}</button>
+        </article>;
+      })}
+    </div>
+    <button type="button" className="ufBigYellowButton" onClick={onDone}>{allDone ? 'Ver resumo do treino' : 'Concluir alongamentos'}</button>
+    {!allDone && <button type="button" className="ufStretchSkip" onClick={onDone}>Saltar alongamentos</button>}
+  </div>;
 }
 
 function PlanExerciseCard({ item, blockType, expanded, onToggle, onVideo }) {
@@ -624,7 +736,7 @@ function ExitWorkoutModal({ busy, error, onContinue, onSaveAndExit, onCancelWork
 
 function WorkoutRunner({
   run, initialState, historySets, legacyLoads,
-  onExitToHome, onRunCancelled, onRunCompleted, trainerMode = false, preview = false,
+  onExitToHome, onRunCancelled, onRunCompleted, trainerMode = false, preview = false, stretchingEnabled = true,
 }) {
   const [state, setState] = useState(()=>normaliseRunState(initialState || run?.state || {}));
   const [mode, setMode] = useState(run?.mode || 'guided');
@@ -646,6 +758,9 @@ function WorkoutRunner({
   const [saveError, setSaveError] = useState('');
   const [completionError, setCompletionError] = useState('');
   const [previewIndex, setPreviewIndex] = useState(null);
+  const [undoInfo, setUndoInfo] = useState(null);
+  const [stretchDone, setStretchDone] = useState(false);
+  const autoCompleteBlockedRef = useRef('');
   const browseTouchRef = useRef(null);
   const finalising = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -801,6 +916,58 @@ function WorkoutRunner({
   const currentRequiresSets = currentSets.length > 0;
   const currentSetsComplete = !currentRequiresSets || currentSets.every(set => set.completed);
   const canCompleteCurrent = Boolean(current) && currentSetsComplete;
+  const currentSetsSignature = currentSets.map(set => (set.completed ? '1' : '0')).join('');
+
+  // Quando todas as séries do exercício atual estão marcadas, a atividade conclui-se sozinha
+  // (modo guiado). Fica disponível "Anular" durante alguns segundos.
+  useEffect(() => {
+    if (mode !== 'guided' || busy || summaryOpen || !current) return undefined;
+    if (['completed', 'skipped'].includes(current.status)) return undefined;
+    if (!currentRequiresSets || !currentSetsComplete) {
+      if (autoCompleteBlockedRef.current === current.key) autoCompleteBlockedRef.current = '';
+      return undefined;
+    }
+    if (autoCompleteBlockedRef.current === current.key) return undefined;
+    const timer = window.setTimeout(() => {
+      if (finalising.current) return;
+      const snapshot = cloneValue(stateRef.current);
+      requestComplete(current.activityIndex, false);
+      setUndoInfo({ snapshot, key: current.key, name: current.useAlternative && current.alternative ? current.alternative.name : current.name, at: Date.now() });
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [mode, busy, summaryOpen, current?.key, current?.status, currentSetsSignature]);
+
+  useEffect(() => {
+    if (!undoInfo) return undefined;
+    const timer = window.setTimeout(() => setUndoInfo(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [undoInfo]);
+
+  function undoAutoComplete() {
+    if (!undoInfo || finalising.current || busy) return;
+    autoCompleteBlockedRef.current = undoInfo.key;
+    stateRef.current = undoInfo.snapshot;
+    setState(undoInfo.snapshot);
+    setSummaryOpen(false);
+    setUndoInfo(null);
+  }
+
+  // Alongamentos no fim: só dos grupos musculares das atividades feitas nesta sessão.
+  const stretchingPlan = useMemo(() => {
+    if (!stretchingEnabled) return { stretches: [], groups: [] };
+    const done = activities.filter(item => item.status === 'completed' && item.type !== 'manual');
+    const items = done.map(item => {
+      const alt = item.useAlternative && item.alternative ? item.alternative : null;
+      return { exercise: { group: (alt && alt.group) || item.group, name: alt ? alt.name : item.name } };
+    });
+    const groups = [...new Set(items.map(item => item.exercise.group).filter(group => group && !/^outro$|texto livre/i.test(group)))];
+    return { stretches: getSessionStretchingRecommendations({ blocks: [{ items }] }), groups };
+  }, [stretchingEnabled, activities]);
+  const showStretching = summaryOpen && !stretchDone && !busy && !completionError && stretchingPlan.stretches.length > 0;
+  const restNextActivity = state.rest?.active && state.rest?.kind !== 'set' ? current : null;
+  const restNextPreview = restNextActivity
+    ? activityLoadPreview(restNextActivity, groupHistoryRows(historySets, legacyLoads, restNextActivity))
+    : null;
 
   function moveExercisePreview(offset) {
     if (!activities.length) return;
@@ -1053,7 +1220,7 @@ function WorkoutRunner({
           </>}
         </div>
       </div>
-      {!isPreviewing && <RestView rest={state.rest} activity={activities[state.rest?.afterActivityIndex]} nextActivity={current} onSkip={skipRest}/>}
+      {!isPreviewing && <RestView rest={state.rest} activity={activities[state.rest?.afterActivityIndex]} nextActivity={current} nextPreview={restNextPreview} onSkip={skipRest} onVideo={shown=>setVideo(shown)}/>}
     </> : <>
       <div className="ufSimplifiedList">
         {state.blocks?.map((block, blockIndex) => {
@@ -1068,7 +1235,7 @@ function WorkoutRunner({
                 onComplete={()=>requestComplete(activity.activityIndex, true)}
                 onEditSet={setIndex=>setQuickSet({activityIndex:activity.activityIndex,setIndex})}
               />
-              {state.rest?.active && state.rest.afterActivityIndex===activity.activityIndex && <RestView rest={state.rest} activity={activity} nextActivity={activities[state.currentIndex]} simplified onSkip={skipRest}/>}
+              {state.rest?.active && state.rest.afterActivityIndex===activity.activityIndex && <RestView rest={state.rest} activity={activity} nextActivity={activities[state.currentIndex]} nextPreview={restNextPreview} simplified onSkip={skipRest}/>}
             </React.Fragment>)}
           </section>;
           return blockActivities.map(activity => <React.Fragment key={activity.key}>
@@ -1078,7 +1245,7 @@ function WorkoutRunner({
               onComplete={()=>requestComplete(activity.activityIndex, true)}
               onEditSet={setIndex=>setQuickSet({activityIndex:activity.activityIndex,setIndex})}
             />
-            {state.rest?.active && state.rest.afterActivityIndex===activity.activityIndex && <RestView rest={state.rest} activity={activity} nextActivity={activities[state.currentIndex]} simplified onSkip={skipRest}/>}
+            {state.rest?.active && state.rest.afterActivityIndex===activity.activityIndex && <RestView rest={state.rest} activity={activity} nextActivity={activities[state.currentIndex]} nextPreview={restNextPreview} simplified onSkip={skipRest}/>}
           </React.Fragment>);
         })}
       </div>
@@ -1096,7 +1263,17 @@ function WorkoutRunner({
       onClose={()=>setQuickSet(null)}
       onSave={patch=>{patchSet(quickSet.activityIndex,quickSet.setIndex,patch);setQuickSet(null);}}
     />}
-    {summaryOpen && <SummaryScreen run={run} state={state} elapsed={elapsed} busy={busy} error={completionError} onBackToRun={()=>setSummaryOpen(false)} onFinish={finalise}/>}
+    {showStretching && <StretchingScreen
+      stretches={stretchingPlan.stretches}
+      workedGroups={stretchingPlan.groups}
+      onBack={()=>setSummaryOpen(false)}
+      onDone={()=>setStretchDone(true)}
+    />}
+    {summaryOpen && !showStretching && <SummaryScreen run={run} state={state} elapsed={elapsed} busy={busy} error={completionError} onBackToRun={()=>setSummaryOpen(false)} onFinish={finalise}/>}
+    {undoInfo && createPortal(<div className="ufAutoCompleteToast" role="status">
+      <span><CheckCircle2 size={17}/>{undoInfo.name} concluído</span>
+      <button type="button" onClick={undoAutoComplete}>Anular</button>
+    </div>, document.body)}
     {exitPromptOpen && <ExitWorkoutModal
       busy={busy}
       error={saveError}
@@ -1354,6 +1531,7 @@ export default function StudentTrainingExperience({ student, plans = [], complet
 
     {view==='runner' && previewRun && <WorkoutRunner
       preview
+      stretchingEnabled={plans.find(plan=>plan.id===(previewRun.planId||previewRun.state?.planId))?.autoStretchingEnabled !== false}
       run={previewRun}
       initialState={previewRun.state}
       historySets={historySets}
@@ -1364,6 +1542,7 @@ export default function StudentTrainingExperience({ student, plans = [], complet
     />}
     {view==='runner' && !previewRun && activeRun && <WorkoutRunner
       trainerMode={trainerMode}
+      stretchingEnabled={plans.find(plan=>plan.id===(activeRun.planId||activeRun.state?.planId))?.autoStretchingEnabled !== false}
       run={activeRun}
       initialState={activeRun.state}
       historySets={historySets}

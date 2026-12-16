@@ -1,7 +1,7 @@
 # ESTADO DA APP — ULTIMATE FIT
 
 > Ficheiro de contexto para cada conversa nova com o Claude. **Ler no início, atualizar sempre que algo é publicado.**
-> Última atualização: 16 dez 2026 (Dashboard do professor: alertas por categorias)
+> Última atualização: 16 dez 2026 (Treino: conclusão automática, carga no descanso, alongamentos)
 
 ## 1. Essencial
 
@@ -62,7 +62,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 **Aluno**
 - Barra de baixo: até 5 secções ficam todas visíveis; mais de 5 → 4 + "Menu" ao centro com as restantes. Avaliações saem da barra se a preferência for "não pretende"/"não aplicável".
 - Hoje: próxima sessão, treino do dia ("Começar"), desafio, cartão de Consistência (X/7 + calendário do mês com 🔥).
-- Treino: semana seg–dom com 🔥, plano, execução do treino. **Meu progresso**: escuro, resumo do mês, separadores Corpo (boneco frente/costas com mapa de calor) / Músculos / Exercícios.
+- Treino: semana seg–dom com 🔥, plano, execução do treino. **Execução (PR #103)**: ao marcar a última série a atividade conclui-se sozinha ("Anular" 6 s); o descanso entre exercícios mostra o próximo exercício, séries, carga, último treino e vídeo; no fim, antes do resumo, alongamentos só dos músculos trabalhados (catálogo `lib/stretching`, cronómetro 30 s, "Saltar"; desliga com os alongamentos automáticos do plano). **Meu progresso**: escuro, resumo do mês, separadores Corpo (boneco frente/costas com mapa de calor) / Músculos / Exercícios.
 - Agenda: vista Semana em lista por defeito, resumo do pack (3/8). Packs: "3/8 aulas feitas", próxima aula, packs anteriores recolhidos.
 - Pagamentos: estado do mês ("Pago", "Por pagar", "Em atraso" ou "Tudo regularizado"), atrasos, próximo pagamento, anteriores.
 - Desafios: entrar no desafio → Registar / Ranking / Dias.
@@ -90,6 +90,8 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 - Apagar o bucket de storage `community-media`.
 - Remover o domínio `atividades.ultimatefit.pt` da Vercel.
 
+- **Vídeos Vimeo** não abrem na app ("Desculpe… configurações de privacidade"): o Rui tem de autorizar o domínio `app.ultimatefit.pt` nas definições de embed do Vimeo (até 216 exercícios). 177 exercícios sem vídeo.
+
 **Ideias sugeridas, não pedidas**
 - Ranking dos desafios por consistência, ou esconder os números dos outros alunos.
 
@@ -97,6 +99,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 
 | PR | Alteração |
 |---|---|
+| #103 | Treino: atividade conclui-se sozinha, próximo exercício + carga no descanso, alongamentos dos músculos trabalhados no fim |
 | #102 | Dashboard: lista de cada mosaico abre em janela pop-up (bottom sheet) |
 | #101 | Dashboard alinhado com a proposta A: indicadores numa linha, só as próximas 3 sessões |
 | #100 | Correção do #99: dashboard não abria (variável usada antes de declarada) |
