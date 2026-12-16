@@ -31,6 +31,7 @@ export default function TeacherDashboard({onNavigate}){
  const cacheKey='dashboard:'+currentUser.id;
  const [model,setModel]=useState(()=>readViewCache(cacheKey)||empty),[loading,setLoading]=useState(()=>!readViewCache(cacheKey)),[error,setError]=useState(''),[revision,setRevision]=useState(0),[dialog,setDialog]=useState(null),[notice,setNotice]=useState(''),[day,setDay]=useState(today());
  const ready=useReady(loading);
+ const [group,setGroup]=useState(null),[showDone,setShowDone]=useState(false);
  const [studioSummary,setStudioSummary]=useState(()=>readViewCache('studio-summary:'+currentUser.id)),[studioError,setStudioError]=useState('');
  useEffect(()=>{const refresh=()=>{setDay(today());setRevision(n=>n+1);};window.addEventListener('focus',refresh);const timer=setInterval(()=>setDay(today()),60000);return()=>{window.removeEventListener('focus',refresh);clearInterval(timer);};},[]);
  useEffect(()=>{let alive=true;setError('');
@@ -65,7 +66,7 @@ export default function TeacherDashboard({onNavigate}){
  const shownSlots=showDone?todaySlots:openSlots;
  const pending=todayRows.filter(x=>started(x.session)&&x.row.status==='booked');
  const firstName=(currentUser.name||'Professor').split(' ')[0];
- const [joinPending,setJoinPending]=useState([]),[group,setGroup]=useState(null),[showDone,setShowDone]=useState(false);
+ const [joinPending,setJoinPending]=useState([]);
  useEffect(()=>{let live=true;pendingJoinRequests().then(r=>live&&setJoinPending(r)).catch(()=>{});return()=>{live=false};},[revision]);
  const attention=[
   ...(joinPending.length?[{id:'join-requests',icon:UserPlus,tone:'yellow',title:joinPending.length===1?'1 pedido de novo aluno':joinPending.length+' pedidos de novos alunos',detail:joinPending.map(r=>r.full_name).join(', '),page:'students',href:'/alunos?separador=pedidos'}]:[]),
