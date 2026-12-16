@@ -97,6 +97,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 
 | PR | Alteração |
 |---|---|
+| #100 | Correção do #99: dashboard não abria (variável usada antes de declarada) |
 | #99 | Dashboard do professor: alertas em mosaicos por categoria, sessões feitas recolhidas, sem Próximos dias/Receita |
 | #98 | Pilates: registar como pagou e quem recebeu (Rui/Manuel/caixa); Gestão › Mês com Acerto de contas entre sócios |
 | #96 | Ecrã de loading: símbolo U com anel amarelo a rodar (opção 1 de 5), sem foto; anel contínuo entre arranque e app; saída sem "fantasma" do logótipo |
