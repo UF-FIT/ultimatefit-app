@@ -1,7 +1,7 @@
 # ESTADO DA APP — ULTIMATE FIT
 
 > Ficheiro de contexto para cada conversa nova com o Claude. **Ler no início, atualizar sempre que algo é publicado.**
-> Última atualização: 16 dez 2026 (Acesso dos alunos: código de 6 dígitos no email, bloqueio de 60 s)
+> Última atualização: 16 dez 2026 (Acesso dos alunos: código no email, bloqueio 60 s, confirmação ao reenviar)
 
 ## 1. Essencial
 
@@ -76,7 +76,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 - Nutrição desligada por defeito para todos os alunos.
 - Alunos com preferência "não pretende realizar" não veem nada de avaliações; o professor não vê o cartão "Avaliações físicas" (exceto se já houver avaliações).
 
-- **Acesso dos alunos (PR #105)**: emails de convite/recuperação trazem botão + código de 6 dígitos (`{{ .Token }}`). Ecrã `/repor-palavra-passe` permite entrar com email + código; Login › Esqueci-me tem "Já tenho o código". Reenvios bloqueados 60 s (`lib/authEmailCooldown.js`); erro 429 do Supabase traduzido. Cada email novo anula o anterior. Modelos em `supabase/email-templates/` (aplicar no painel Authentication → Emails).
+- **Acesso dos alunos (PR #105)**: emails de convite/recuperação trazem botão + código de 6 dígitos (`{{ .Token }}`). Ecrã `/repor-palavra-passe` permite entrar com email + código; Login › Esqueci-me tem "Já tenho o código". Reenvios bloqueados 60 s (`lib/authEmailCooldown.js`); erro 429 do Supabase traduzido. Cada email novo anula o anterior. Ao reenviar na ficha aparece confirmação rápida ao centro (visto verde, 3 s, `lib/successHud.js`, opção C escolhida pelo Rui). Modelos em `supabase/email-templates/` (aplicar no painel Authentication → Emails).
 
 - Loading (arranque `index.html` + `AppLoadingScreen`): símbolo U + anel amarelo, fundo preto, sem foto (escolha do Rui, 15 dez 2026).
 
