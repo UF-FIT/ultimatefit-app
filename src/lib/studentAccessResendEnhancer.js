@@ -1,3 +1,4 @@
+import { showSuccessHud } from './successHud';
 import { authEmailCooldownLeft, markAuthEmailSent } from './authEmailCooldown';
 import { buildStudentAccessMessage, fetchStudents, invokeStudentAction, whatsappUrl } from './students';
 
@@ -94,6 +95,7 @@ function renderModal(student) {
       markAuthEmailSent(student.email);
       feedback.textContent = `Email enviado para ${student.email}. Diz ao aluno para abrir só este email (o mais recente): os anteriores deixaram de funcionar. Pode carregar no botão ou escrever o código na app.`;
       feedback.classList.add('success');
+      showSuccessHud('Email enviado', 'Pede ao aluno para abrir o email mais recente');
       const sent = overlay.querySelector('[data-uf-last-sent]');
       if (sent) sent.textContent = formatSentAt(new Date().toISOString());
     } catch (error) {
