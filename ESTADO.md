@@ -45,7 +45,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 ## 4. O que existe (resumo por área)
 
 **Professor / equipa**
-- Dashboard: cartões do dia, % de pagamentos do mês. Hoje mostra só as sessões que faltam (as feitas ficam recolhidas). **Precisa de atenção** em mosaicos por tipo com contagem (pagamentos, avaliações, sem avaliação inicial, sem treino, packs, conquistas); toque abre a lista. Pedidos de adesão e presenças por registar ficam em linha. Sem "Próximos dias" nem gráfico de receita (opção A de 5, 16 dez 2026).
+- Dashboard: 4 indicadores numa linha (Hoje, Semana, Pagamentos, Alunos). Hoje mostra só as próximas 3 sessões por fazer (feitas e mais tarde atrás de "ver todas"). **Precisa de atenção** em mosaicos por tipo com contagem (pagamentos, avaliações, sem avaliação inicial, sem treino, packs, conquistas); toque abre a lista. Pedidos de adesão e presenças por registar ficam em linha. Sem "Próximos dias" nem gráfico de receita (opção A de 5, 16 dez 2026).
 - Alunos: lista (Ativos / Pedidos / Inativos), código/QR de adesão ao estúdio. Ficha do aluno com separadores **Resumo · Treino · Avaliações · Ficha**, "Dar treino" (modo treinador) e "Ver como aluno".
 - Permissões por aluno: Agenda, Pagamentos, Nutrição (desligada por defeito), preferência de avaliação (Prevista / Não pretende realizar / Não aplicável).
 - Agenda: cabeçalho compacto (Packs, +), vista Dia em lista, vista Semana em grelha (com hoje ao centro); copiar semana. **Packs**: lista compacta por aluno, contagem feitas/total (ex. 3/8 = 3 aulas com presença), grupos A terminar (≤2) / Por renovar / Em curso + separador Terminados; toque → Renovar / Gerir duo.
@@ -97,6 +97,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 
 | PR | Alteração |
 |---|---|
+| #101 | Dashboard alinhado com a proposta A: indicadores numa linha, só as próximas 3 sessões |
 | #100 | Correção do #99: dashboard não abria (variável usada antes de declarada) |
 | #99 | Dashboard do professor: alertas em mosaicos por categoria, sessões feitas recolhidas, sem Próximos dias/Receita |
 | #98 | Pilates: registar como pagou e quem recebeu (Rui/Manuel/caixa); Gestão › Mês com Acerto de contas entre sócios |
