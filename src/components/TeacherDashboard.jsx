@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import {createPortal} from 'react-dom';
 import PageLoader,{useReady} from './PageLoader';
 import {useNavigate} from 'react-router-dom';
 import {CalendarDays,Users,Plus,Check,X,MessageCircle,Cake,TrendingUp,AlertCircle,ChevronRight,ClipboardCheck,UserPlus} from 'lucide-react';
@@ -26,6 +27,17 @@ const attentionGroups=[
 ];
 function Avatar({student}){return <span className="tdAvatar">{student?.thumbUrl?<img src={student.thumbUrl} alt=""/>:(student?.name||'Aluno').split(' ').map(n=>n[0]).slice(0,2).join('')}</span>;}
 function Contact({student}){let phone=(student.phone||'').replace(/\D/g,'');if(phone.length===9)phone='351'+phone;return phone.length>=10?<a className="tdContact" href={'https://wa.me/'+phone} target="_blank" rel="noopener noreferrer" aria-label={'Contactar '+student.name+' por WhatsApp'}><MessageCircle size={19}/></a>:null;}
+// Janela que sobe do fundo do ecrã com a lista de um tipo de alerta (fica por cima de tudo).
+function AttentionSheet({group,onClose,renderRow}){
+ useEffect(()=>{const key=e=>{if(e.key==='Escape')onClose();};const prev=document.body.style.overflow;document.body.style.overflow='hidden';window.addEventListener('keydown',key);return()=>{document.body.style.overflow=prev;window.removeEventListener('keydown',key);};},[onClose]);
+ return createPortal(<div className="tdxSheetBackdrop" onClick={onClose}>
+  <section className={'tdxSheet '+group.tone} role="dialog" aria-modal="true" aria-label={group.label} onClick={e=>e.stopPropagation()}>
+   <i className="tdxSheetGrip" aria-hidden="true"/>
+   <header><div><b>{group.items.length}</b><span><strong>{group.label}</strong><small>{group.detail(group.items)}</small></span></div><button type="button" onClick={onClose} aria-label="Fechar"><X size={18}/></button></header>
+   <div className="tdxSheetList">{group.items.map(renderRow)}</div>
+  </section>
+ </div>,document.body);
+}
 export default function TeacherDashboard({onNavigate}){
  const {data,currentUser}=useApp(),navigate=useNavigate();
  const cacheKey='dashboard:'+currentUser.id;
@@ -138,7 +150,7 @@ export default function TeacherDashboard({onNavigate}){
      {groups.length>0&&<div className="tdxTiles">{groups.map(g=><button type="button" key={g.key} className={'tdxTile '+g.tone+(group===g.key?' isOpen':'')} aria-expanded={group===g.key} onClick={()=>setGroup(v=>v===g.key?null:g.key)}>
       <b>{g.items.length}</b><span>{g.label}</span><small>{g.detail(g.items)}</small>
      </button>)}</div>}
-     {openGroup&&<div className="tdxGroup"><header><b>{openGroup.label}</b><button type="button" onClick={()=>setGroup(null)} aria-label="Fechar lista"><X size={16}/></button></header><div className="tdxAlerts">{openGroup.items.map(alertRow)}</div></div>}
+     {openGroup&&<AttentionSheet group={openGroup} onClose={()=>setGroup(null)} renderRow={alertRow}/>}
     </>
     :<p className="tdxEmpty">{loading?'A verificar assuntos pendentes…':error?'Os alertas não puderam ser atualizados.':'Tudo em dia. Sem assuntos pendentes neste momento.'}</p>}
    </section>
