@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, LockKeyhole, Mail } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import BrandLogo from './BrandLogo';
+import { authEmailCooldownLeft, markAuthEmailSent, rateLimitMessage, rateLimitSeconds } from '../lib/authEmailCooldown';
 import '../styles/login-v2.css';
 
 const SAVED_EMAIL_KEY = 'ultimatefit-saved-login-email';
@@ -45,16 +46,33 @@ export default function LoginScreen() {
     event.preventDefault();
     setLocalError('');
     setSuccess('');
+    const cleanEmail = email.trim().toLowerCase();
+    if (authEmailCooldownLeft(cleanEmail) > 0) {
+      setLocalError(rateLimitMessage(authEmailCooldownLeft(cleanEmail)));
+      return;
+    }
     setSubmitting(true);
 
-    const { error } = await requestPasswordReset(email.trim());
+    const { error } = await requestPasswordReset(cleanEmail);
     if (error) {
-      setLocalError('Não foi possível enviar o email agora. Confirma o endereço e tenta novamente.');
+      const wait = rateLimitSeconds(error);
+      if (wait) {
+        markAuthEmailSent(cleanEmail, wait);
+        setLocalError(rateLimitMessage(wait));
+      } else {
+        setLocalError('Não foi possível enviar o email agora. Confirma o endereço e tenta novamente.');
+      }
     } else {
-      setSuccess('Caso exista uma conta associada a este email, receberás as instruções para redefinir a palavra-passe.');
+      markAuthEmailSent(cleanEmail);
+      setSuccess('Se existir uma conta com este email, enviámos um email com um botão e um código de 6 algarismos. Usa só o email mais recente.');
     }
 
     setSubmitting(false);
+  }
+
+  function goToCodeEntry() {
+    const cleanEmail = email.trim().toLowerCase();
+    window.location.assign(`/repor-palavra-passe${cleanEmail ? `?email=${encodeURIComponent(cleanEmail)}` : ''}`);
   }
 
   const recovery = mode === 'recovery';
@@ -106,6 +124,9 @@ export default function LoginScreen() {
           <button type="submit" className="ufLoginBtn" disabled={submitting || (recovery && Boolean(success))}>
             {recovery ? (submitting ? 'A enviar…' : 'Enviar instruções') : (submitting ? 'A entrar…' : 'Entrar')} <ArrowRight size={18} />
           </button>
+          {recovery && (
+            <button type="button" className="ufLoginForgot" style={{ justifySelf: 'center' }} onClick={goToCodeEntry}>Já tenho o código do email</button>
+          )}
         </form>
       </section>
     </main>

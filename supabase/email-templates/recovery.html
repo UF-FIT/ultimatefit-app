@@ -1,5 +1,8 @@
 <h2>Redefine a tua palavra-passe</h2>
 <p>Recebeste este e-mail porque foi pedido um link para recuperares o acesso à ULTIMATE FIT APP.</p>
 <p>Carrega no botão abaixo quando estiveres pronto para continuar.</p>
-<p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=recovery" style="display:inline-block;padding:14px 22px;background:#ffd908;color:#000;text-decoration:none;font-weight:700;">RECUPERAR ACESSO</a></p>
+<p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=recovery&amp;email={{ .Email }}" style="display:inline-block;padding:14px 22px;background:#ffd908;color:#000;text-decoration:none;font-weight:700;">RECUPERAR ACESSO</a></p>
+<p>Se o botão não funcionar, abre a app, escolhe <strong>Esqueci-me → Já tenho o código</strong> e escreve este código:</p>
+<p style="font-size:28px;font-weight:800;letter-spacing:6px;margin:8px 0 16px;">{{ .Token }}</p>
+<p><strong>Usa sempre o email mais recente.</strong> Cada email novo anula o botão e o código dos anteriores.</p>
 <p>Se não pediste esta recuperação, podes ignorar este e-mail.</p>
