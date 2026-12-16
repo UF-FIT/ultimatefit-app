@@ -18,23 +18,24 @@ import '../styles/teacher-dashboard-v2.css';
 const empty={enabled:false,sessions:[],attendance:[],packs:[],payments:[]};
 const plural=(n,one,many)=>n===1?one:many;
 const attentionGroups=[
- {key:'payment',label:'Pagamentos em atraso',tone:'red',sort:x=>[...x].sort((a,b)=>(b.amount||0)-(a.amount||0)),detail:x=>money(x.reduce((n,i)=>n+(i.amount||0),0))+' por receber'},
- {key:'assessment',label:'Avaliações a fazer',tone:'amber',sort:x=>[...x].sort((a,b)=>(b.days||0)-(a.days||0)),detail:x=>{const late=x.filter(i=>i.days>=90).length;return late?late+' em atraso':'em breve ou recomendadas';}},
- {key:'initial',label:'Sem avaliação inicial',tone:'amber',sort:x=>[...x].sort((a,b)=>(b.days||0)-(a.days||0)),detail:()=>'preparar avaliação física'},
- {key:'inactive',label:'Sem treino recente',tone:'muted',sort:x=>x,detail:()=>'há 14 dias ou mais'},
- {key:'pack',label:'Packs a terminar',tone:'amber',sort:x=>x,detail:()=>'2 sessões ou menos'},
- {key:'celebration',label:'Conquistas e aniversários',tone:'green',sort:x=>x,detail:()=>'para dar os parabéns'},
+ {key:'payment',link:{label:'Ver pagamentos',page:'payments'},label:'Pagamentos em atraso',tone:'red',sort:x=>[...x].sort((a,b)=>(b.amount||0)-(a.amount||0)),detail:x=>money(x.reduce((n,i)=>n+(i.amount||0),0))+' por receber'},
+ {key:'assessment',link:{label:'Ver avaliações',page:'assessments'},label:'Avaliações a fazer',tone:'amber',sort:x=>[...x].sort((a,b)=>(b.days||0)-(a.days||0)),detail:x=>{const late=x.filter(i=>i.days>=90).length;return late?late+' em atraso':'em breve ou recomendadas';}},
+ {key:'initial',link:{label:'Ver avaliações',page:'assessments'},label:'Sem avaliação inicial',tone:'amber',sort:x=>[...x].sort((a,b)=>(b.days||0)-(a.days||0)),detail:()=>'preparar avaliação física'},
+ {key:'inactive',link:{label:'Ver alunos',page:'students'},label:'Sem treino recente',tone:'muted',sort:x=>x,detail:()=>'há 14 dias ou mais'},
+ {key:'pack',link:{label:'Ver packs',page:'agenda'},label:'Packs a terminar',tone:'amber',sort:x=>x,detail:()=>'2 sessões ou menos'},
+ {key:'celebration',link:{label:'Ver alunos',page:'students'},label:'Conquistas e aniversários',tone:'green',sort:x=>x,detail:()=>'para dar os parabéns'},
 ];
 function Avatar({student}){return <span className="tdAvatar">{student?.thumbUrl?<img src={student.thumbUrl} alt=""/>:(student?.name||'Aluno').split(' ').map(n=>n[0]).slice(0,2).join('')}</span>;}
 function Contact({student}){let phone=(student.phone||'').replace(/\D/g,'');if(phone.length===9)phone='351'+phone;return phone.length>=10?<a className="tdContact" href={'https://wa.me/'+phone} target="_blank" rel="noopener noreferrer" aria-label={'Contactar '+student.name+' por WhatsApp'}><MessageCircle size={19}/></a>:null;}
 // Janela que sobe do fundo do ecrã com a lista de um tipo de alerta (fica por cima de tudo).
-function AttentionSheet({group,onClose,renderRow}){
+// Janela ao centro com a lista de um tipo de alerta (opção 2: faixa com a cor do tipo + atalho para a secção).
+function AttentionSheet({group,onClose,onOpenSection,renderRow}){
  useEffect(()=>{const key=e=>{if(e.key==='Escape')onClose();};const prev=document.body.style.overflow;document.body.style.overflow='hidden';window.addEventListener('keydown',key);return()=>{document.body.style.overflow=prev;window.removeEventListener('keydown',key);};},[onClose]);
  return createPortal(<div className="tdxSheetBackdrop" onClick={onClose}>
   <section className={'tdxSheet '+group.tone} role="dialog" aria-modal="true" aria-label={group.label} onClick={e=>e.stopPropagation()}>
-   <i className="tdxSheetGrip" aria-hidden="true"/>
-   <header><div><b>{group.items.length}</b><span><strong>{group.label}</strong><small>{group.detail(group.items)}</small></span></div><button type="button" onClick={onClose} aria-label="Fechar"><X size={18}/></button></header>
+   <header className="tdxSheetBand"><b>{group.items.length}</b><strong>{group.label}</strong><small>{group.detail(group.items)}</small><button type="button" onClick={onClose} aria-label="Fechar"><X size={18}/></button></header>
    <div className="tdxSheetList">{group.items.map(renderRow)}</div>
+   <footer className="tdxSheetFoot"><button type="button" onClick={()=>{onClose();onOpenSection(group.link.page);}}>{group.link.label}<ChevronRight size={16}/></button></footer>
   </section>
  </div>,document.body);
 }
@@ -150,7 +151,7 @@ export default function TeacherDashboard({onNavigate}){
      {groups.length>0&&<div className="tdxTiles">{groups.map(g=><button type="button" key={g.key} className={'tdxTile '+g.tone+(group===g.key?' isOpen':'')} aria-expanded={group===g.key} onClick={()=>setGroup(v=>v===g.key?null:g.key)}>
       <b>{g.items.length}</b><span>{g.label}</span><small>{g.detail(g.items)}</small>
      </button>)}</div>}
-     {openGroup&&<AttentionSheet group={openGroup} onClose={()=>setGroup(null)} renderRow={alertRow}/>}
+     {openGroup&&<AttentionSheet group={openGroup} onClose={()=>setGroup(null)} onOpenSection={page=>open(page)} renderRow={alertRow}/>}
     </>
     :<p className="tdxEmpty">{loading?'A verificar assuntos pendentes…':error?'Os alertas não puderam ser atualizados.':'Tudo em dia. Sem assuntos pendentes neste momento.'}</p>}
    </section>

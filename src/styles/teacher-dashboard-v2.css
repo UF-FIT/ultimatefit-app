@@ -228,22 +228,20 @@ html body .tdx .tdxKpis span { font-size: 10.5px !important; }
 html body .tdx .tdxKpis em { font-size: 10px !important; line-height: 1.2; }
 @media (min-width: 761px) { html body .tdx .tdxKpis button { padding: 14px !important; } html body .tdx .tdxKpis b { font-size: 28px !important; } html body .tdx .tdxKpis span, html body .tdx .tdxKpis em { font-size: 12px !important; } }
 
-/* Lista de um mosaico em janela (bottom sheet no telemóvel, janela ao centro no computador) */
-.tdxSheetBackdrop { position: fixed; inset: 0; z-index: 12000; background: rgba(0, 0, 0, .65); display: flex; align-items: flex-end; justify-content: center; animation: tdxFade .18s ease-out; }
-.tdxSheet { width: 100%; max-width: 560px; max-height: 82vh; display: flex; flex-direction: column; background: #161616; border-radius: 24px 24px 0 0; padding: 8px 14px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0, 0, 0, .5); animation: tdxUp .24s cubic-bezier(.2, .8, .2, 1); color: #fff; }
-.tdxSheetGrip { display: block; width: 40px; height: 4px; border-radius: 4px; background: #3a3a3a; margin: 2px auto 10px; }
-.tdxSheet > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px 12px; border-bottom: 1px solid #242424; margin-bottom: 10px; }
-.tdxSheet > header > div { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.tdxSheet > header > div > b { font-family: Montserrat, sans-serif; font-weight: 800; font-size: 30px; line-height: 1; color: #fff; }
-.tdxSheet.red > header > div > b { color: #ff8585; }
-.tdxSheet.amber > header > div > b { color: var(--y); }
-.tdxSheet.green > header > div > b { color: #4ade80; }
-.tdxSheet > header span { display: flex; flex-direction: column; min-width: 0; }
-.tdxSheet > header strong { font-size: 16px; font-weight: 700; }
-.tdxSheet > header small { font-size: 12px; color: #9ca3af; }
-html body .tdxSheet > header button { all: unset; cursor: pointer; flex: 0 0 auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #262626; color: #e4e4e7; }
-.tdxSheetList { overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
+/* Lista de um mosaico: janela ao centro (opção 2, 16 dez 2026): faixa com a cor do tipo, X e atalho para a secção */
+.tdxSheetBackdrop { position: fixed; inset: 0; z-index: 12000; background: rgba(0, 0, 0, .7); display: flex; align-items: center; justify-content: center; padding: 20px 16px; animation: tdxFade .18s ease-out; }
+.tdxSheet { width: 100%; max-width: 480px; max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); display: flex; flex-direction: column; background: #161616; border-radius: 24px; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, .7); animation: tdxPop .2s cubic-bezier(.2, .8, .2, 1); color: #fff; }
+.tdxSheetBand { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; padding: 18px 60px 16px 18px; background: linear-gradient(135deg, #3a3a3a, #1f1f1f); }
+.tdxSheet.red .tdxSheetBand { background: linear-gradient(135deg, #7a1f1f, #3a1212); }
+.tdxSheet.amber .tdxSheetBand { background: linear-gradient(135deg, #6b5a00, #2e2700); }
+.tdxSheet.green .tdxSheetBand { background: linear-gradient(135deg, #14532d, #0b2a18); }
+.tdxSheetBand b { font-family: Montserrat, sans-serif; font-weight: 800; font-size: 34px; line-height: 1; color: #fff; }
+.tdxSheetBand strong { margin-top: 4px; font-size: 17px; font-weight: 700; }
+.tdxSheetBand small { font-size: 12px; color: rgba(255, 255, 255, .72); }
+html body .tdxSheetBand button { all: unset; cursor: pointer; position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(0, 0, 0, .35); color: #fff; }
+.tdxSheetList { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; padding: 12px; }
 .tdxSheetList .tdxAlert { background: #1f1f1f; }
-@media (min-width: 761px) { .tdxSheetBackdrop { align-items: center; } .tdxSheet { border-radius: 24px; max-height: 75vh; } .tdxSheetGrip { display: none; } }
-@keyframes tdxUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.tdxSheetFoot { flex: 0 0 auto; padding: 0 12px 14px; }
+html body .tdxSheetFoot button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 14px; border-radius: 14px; background: var(--y); color: #000; font-size: 14px; font-weight: 700; }
+@keyframes tdxPop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes tdxFade { from { opacity: 0; } to { opacity: 1; } }
