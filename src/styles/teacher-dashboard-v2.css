@@ -219,3 +219,11 @@ html body .tdxGroup > header button { all: unset; cursor: pointer; display: grid
 /* Sessões de hoje já feitas: recolhidas numa linha */
 html body .tdxDoneToggle { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 6px 4px; font-size: 12px; font-weight: 600; color: #8b8b93; }
 .tdxDoneToggle svg { color: #4ade80; }
+
+/* Opção A: 4 indicadores numa só linha, compactos (como na proposta) */
+html body .tdx .tdxKpis { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; }
+html body .tdx .tdxKpis button { min-height: 0 !important; padding: 10px 9px !important; border-radius: 16px !important; }
+html body .tdx .tdxKpis b { font-size: 22px !important; margin-top: 2px; }
+html body .tdx .tdxKpis span { font-size: 10.5px !important; }
+html body .tdx .tdxKpis em { font-size: 10px !important; line-height: 1.2; }
+@media (min-width: 761px) { html body .tdx .tdxKpis button { padding: 14px !important; } html body .tdx .tdxKpis b { font-size: 28px !important; } html body .tdx .tdxKpis span, html body .tdx .tdxKpis em { font-size: 12px !important; } }

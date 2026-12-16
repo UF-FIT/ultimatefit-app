@@ -21,7 +21,7 @@ const attentionGroups=[
  {key:'assessment',label:'Avaliações a fazer',tone:'amber',sort:x=>[...x].sort((a,b)=>(b.days||0)-(a.days||0)),detail:x=>{const late=x.filter(i=>i.days>=90).length;return late?late+' em atraso':'em breve ou recomendadas';}},
  {key:'initial',label:'Sem avaliação inicial',tone:'amber',sort:x=>[...x].sort((a,b)=>(b.days||0)-(a.days||0)),detail:()=>'preparar avaliação física'},
  {key:'inactive',label:'Sem treino recente',tone:'muted',sort:x=>x,detail:()=>'há 14 dias ou mais'},
- {key:'pack',label:'Packs a terminar',tone:'amber',sort:x=>x,detail:x=>plural(x.length,'resta pouco','restam 2 sessões ou menos')},
+ {key:'pack',label:'Packs a terminar',tone:'amber',sort:x=>x,detail:()=>'2 sessões ou menos'},
  {key:'celebration',label:'Conquistas e aniversários',tone:'green',sort:x=>x,detail:()=>'para dar os parabéns'},
 ];
 function Avatar({student}){return <span className="tdAvatar">{student?.thumbUrl?<img src={student.thumbUrl} alt=""/>:(student?.name||'Aluno').split(' ').map(n=>n[0]).slice(0,2).join('')}</span>;}
@@ -63,7 +63,9 @@ export default function TeacherDashboard({onNavigate}){
  // Sessões já dadas e com presenças registadas ficam recolhidas; mostram-se só as que faltam (ou por registar).
  const isDone=({session,rows})=>started(session)&&!rows.some(x=>x.row.status==='booked');
  const doneSlots=todaySlots.filter(isDone),openSlots=todaySlots.filter(x=>!isDone(x));
- const shownSlots=showDone?todaySlots:openSlots;
+ // Mostra só as próximas 3 por fazer; o resto (feitas e mais tarde) fica atrás de "ver todas".
+ const shownSlots=showDone?todaySlots:openSlots.slice(0,3);
+ const laterCount=Math.max(0,openSlots.length-3);
  const pending=todayRows.filter(x=>started(x.session)&&x.row.status==='booked');
  const firstName=(currentUser.name||'Professor').split(' ')[0];
  const [joinPending,setJoinPending]=useState([]);
@@ -102,7 +104,7 @@ export default function TeacherDashboard({onNavigate}){
   {notice&&<p className="tdNotice" role="status">{notice}</p>}
   <div className="tdxKpis">
    <button type="button" onClick={()=>open('agenda')}><b>{metric(model.enabled?summary.today.length:'—')}</b><span>Hoje</span><em className={pending.length?'isWarn':''}>{!model.enabled?'Em testes':pending.length?pending.length+' por registar':next?'Próxima '+time(next):'Agenda do dia'}</em></button>
-   <button type="button" className="tdxWeekKpi" onClick={()=>open('agenda')}><span>Semana</span><div><p><b>{metric(model.enabled?summary.week:'—')}</b><em>sessões</em></p><p><b>{metric(model.enabled?hoursLabel(summary.weekMinutes):'—')}</b><em>de trabalho</em></p></div></button>
+   <button type="button" onClick={()=>open('agenda')}><b>{metric(model.enabled?summary.week:'—')}</b><span>Semana</span><em>{model.enabled?hoursLabel(summary.weekMinutes)+' de trabalho':'Em testes'}</em></button>
    <button type="button" onClick={()=>open('payments')}><b>{metric(model.enabled&&summary.paidPercent!=null?summary.paidPercent+'%':'—')}</b><span>Pagamentos</span><em className={summary.monthTotal&&summary.monthPaid<summary.monthTotal?'isWarn':''}>{!model.enabled?'Em testes':summary.monthTotal?(summary.monthPaid===summary.monthTotal?'todos pagos':`${summary.monthPaid} de ${summary.monthTotal} pagos`):'sem pagamentos este mês'}</em></button>
    <button type="button" onClick={()=>open('students')}><b>{active.length}</b><span>Alunos</span><em>ativos</em></button>
   </div>
@@ -125,7 +127,7 @@ export default function TeacherDashboard({onNavigate}){
         {!duo?<>{who(rows[0])}{rowAction(rows[0])}</>
          :<><button type="button" className="tdxWho" onClick={()=>open('agenda')}><span className="tdAvatar tdxSplitAvatar" aria-hidden="true"><i>{initial(rows[0])}</i><i>{initial(rows[1])}</i></span><span><b>{first(rows[0])} &amp; {first(rows[1])}</b><small>{duoSub}</small></span></button>{rowAction(live&&pendingRow?pendingRow:rows[0])}</>}
        </div>;})}</div>
-     {doneSlots.length>0&&<button type="button" className="tdxDoneToggle" onClick={()=>setShowDone(v=>!v)}><Check size={14}/>{showDone?'Esconder sessões já feitas':(doneSlots.length===1?'1 sessão já feita hoje':doneSlots.length+' sessões já feitas hoje')+' · ver'}</button>}</>}
+     {(doneSlots.length>0||laterCount>0)&&<button type="button" className="tdxDoneToggle" onClick={()=>setShowDone(v=>!v)}>{showDone?'Mostrar menos':<>{doneSlots.length>0&&<><Check size={14}/>{doneSlots.length+(doneSlots.length===1?' já feita':' já feitas')}</>}{doneSlots.length>0&&laterCount>0?' · ':''}{laterCount>0?'+'+laterCount+' mais tarde':''}{' · ver todas'}</>}</button>}</>}
    </section>
   </>}
   </div><div className="tdxCol">
