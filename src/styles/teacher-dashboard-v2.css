@@ -198,3 +198,24 @@ button.tdxChip { cursor: pointer; }
 .tdxKpis .tdxWeekKpi p + p { padding-left: 10px; border-left: 1px solid rgba(255,255,255,.1); }
 .tdxKpis .tdxWeekKpi p b { margin-top: 0; }
 .tdxKpis .tdxWeekKpi p em { margin-top: 4px; }
+
+/* Precisa de atenção por categorias (opção A, dez 2026): mosaicos com contagem; toque abre a lista */
+.tdxTotal { font-size: 12px; font-weight: 700; color: #8b8b93; }
+.tdxTiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html body .tdxTiles .tdxTile { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 14px; background: #121212; border: 1px solid transparent; border-radius: 18px !important; }
+html body .tdxTiles .tdxTile:focus-visible { outline: 2px solid var(--y); outline-offset: 2px; }
+.tdxTile b { font-family: Montserrat, sans-serif; font-weight: 800; font-size: 26px; line-height: 1.05; color: #fff; }
+.tdxTile.red b { color: #ff8585; }
+.tdxTile.amber b { color: var(--y); }
+.tdxTile.green b { color: #4ade80; }
+.tdxTile span { font-size: 13px; font-weight: 700; color: #e4e4e7; line-height: 1.25; }
+.tdxTile small { font-size: 11px; color: #8b8b93; line-height: 1.3; }
+html body .tdxTiles .tdxTile.isOpen { border-color: var(--y); background: #17150a; }
+.tdxGroup { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.tdxGroup > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tdxGroup > header b { font-size: 14px; color: #fff; }
+html body .tdxGroup > header button { all: unset; cursor: pointer; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #1f1f1f; color: #d4d4d4; }
+
+/* Sessões de hoje já feitas: recolhidas numa linha */
+html body .tdxDoneToggle { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 6px 4px; font-size: 12px; font-weight: 600; color: #8b8b93; }
+.tdxDoneToggle svg { color: #4ade80; }
