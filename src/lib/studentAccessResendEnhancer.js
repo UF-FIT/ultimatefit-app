@@ -1,3 +1,4 @@
+import { authEmailCooldownLeft, markAuthEmailSent } from './authEmailCooldown';
 import { buildStudentAccessMessage, fetchStudents, invokeStudentAction, whatsappUrl } from './students';
 
 const MODAL_ID = 'uf-student-access-modal';
@@ -49,7 +50,7 @@ function renderModal(student) {
         <button type="button" class="secondary" data-uf-whatsapp-access ${student.phone ? '' : 'disabled'}>Enviar instruções por WhatsApp</button>
       </div>
       <div class="ufStudentAccessFeedback" data-uf-access-feedback></div>
-      <p class="ufStudentAccessNote">O novo email contém um link novo. O link antigo pode continuar expirado e deixa de ser necessário.</p>
+      <p class="ufStudentAccessNote">Cada email novo anula o link e o código do anterior. Só é possível enviar um email por minuto.</p>
     </section>`;
   document.body.appendChild(overlay);
   document.documentElement.classList.add('uf-access-modal-open');
@@ -59,31 +60,48 @@ function renderModal(student) {
   overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
 
   overlay.querySelector('[data-uf-whatsapp-access]')?.addEventListener('click', () => openWhatsApp(student));
-  overlay.querySelector('[data-uf-resend-access]')?.addEventListener('click', async event => {
-    const button = event.currentTarget;
+  const resendButton = overlay.querySelector('[data-uf-resend-access]');
+  const idleLabel = 'Reenviar email de acesso';
+  let timer = 0;
+  function runCooldown() {
+    window.clearInterval(timer);
+    const tick = () => {
+      if (!document.body.contains(resendButton)) { window.clearInterval(timer); return; }
+      const left = authEmailCooldownLeft(student.email);
+      if (left > 0) {
+        resendButton.disabled = true;
+        resendButton.textContent = `Reenviar email (${left} s)`;
+      } else {
+        window.clearInterval(timer);
+        resendButton.disabled = false;
+        resendButton.textContent = idleLabel;
+      }
+    };
+    tick();
+    timer = window.setInterval(tick, 1000);
+  }
+  runCooldown();
+
+  resendButton?.addEventListener('click', async () => {
     const feedback = overlay.querySelector('[data-uf-access-feedback]');
-    button.disabled = true;
-    button.textContent = 'A enviar…';
+    if (authEmailCooldownLeft(student.email) > 0) return;
+    resendButton.disabled = true;
+    resendButton.textContent = 'A enviar…';
     feedback.textContent = '';
     feedback.className = 'ufStudentAccessFeedback';
     try {
-      const result = await invokeStudentAction({ action: 'resend_access', studentId: student.id });
-      feedback.textContent = result?.message || `Novo email enviado para ${student.email}.`;
+      await invokeStudentAction({ action: 'resend_access', studentId: student.id });
+      markAuthEmailSent(student.email);
+      feedback.textContent = `Email enviado para ${student.email}. Diz ao aluno para abrir só este email (o mais recente): os anteriores deixaram de funcionar. Pode carregar no botão ou escrever o código na app.`;
       feedback.classList.add('success');
       const sent = overlay.querySelector('[data-uf-last-sent]');
       if (sent) sent.textContent = formatSentAt(new Date().toISOString());
-      button.textContent = 'Email reenviado';
-      window.setTimeout(() => {
-        if (document.body.contains(button)) {
-          button.disabled = false;
-          button.textContent = 'Reenviar email de acesso';
-        }
-      }, 3500);
     } catch (error) {
+      if (error?.retryAfter) markAuthEmailSent(student.email, error.retryAfter);
       feedback.textContent = error?.message || 'Não foi possível reenviar o email de acesso.';
       feedback.classList.add('error');
-      button.disabled = false;
-      button.textContent = 'Reenviar email de acesso';
+    } finally {
+      runCooldown();
     }
   });
 }

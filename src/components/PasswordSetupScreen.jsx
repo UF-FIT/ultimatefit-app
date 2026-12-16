@@ -1,7 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, LockKeyhole } from 'lucide-react';
+import { ArrowRight, KeyRound, LockKeyhole, Mail } from 'lucide-react';
 import { consumeAuthLink, createAuthLinkClient, readAuthLink, supabase } from '../lib/supabase';
 import BrandLogo from './BrandLogo';
+import { authEmailCooldownLeft, markAuthEmailSent, rateLimitMessage, rateLimitSeconds } from '../lib/authEmailCooldown';
+
+function initialEmailFromUrl() {
+  try { return (new URLSearchParams(window.location.search).get('email') || '').trim().toLowerCase(); }
+  catch { return ''; }
+}
 
 export default function PasswordSetupScreen({ mode = 'recovery' }) {
   const clientRef = useRef(null);
@@ -11,7 +17,10 @@ export default function PasswordSetupScreen({ mode = 'recovery' }) {
   const [validating, setValidating] = useState(true);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [requestEmail, setRequestEmail] = useState('');
+  const [requestEmail, setRequestEmail] = useState(initialEmailFromUrl);
+  const [code, setCode] = useState('');
+  const [linkFailed, setLinkFailed] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
   const [requestingLink, setRequestingLink] = useState(false);
   const [linkRequested, setLinkRequested] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -41,6 +50,118 @@ export default function PasswordSetupScreen({ mode = 'recovery' }) {
     }
   }, [isInvite]);
 
+  useEffect(() => {
+    const tick = () => setCooldown(authEmailCooldownLeft(requestEmail));
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [requestEmail]);
+
+  async function completeValidation(client, session, type) {
+    const user = session.user;
+
+    if (isInvite && type && type !== 'invite') {
+      throw new Error('Este link não é um convite de ativação.');
+    }
+    if (!isInvite && type && type !== 'recovery') {
+      throw new Error('Este link não é um pedido de recuperação de palavra-passe.');
+    }
+
+    const { data: profile, error: profileError } = await client
+      .from('profiles')
+      .select('id,email,full_name,role,is_active,deleted_at')
+      .eq('id', user.id)
+      .single();
+
+    if (profileError || !profile) {
+      throw new Error('Não foi possível validar o perfil associado a este link.');
+    }
+    if (profile.deleted_at || !profile.is_active) {
+      throw new Error('Esta conta não está ativa.');
+    }
+    if (isInvite && profile.role === 'owner') {
+      throw new Error('Este convite não pode ser utilizado na conta do Proprietário.');
+    }
+
+    if (isInvite) {
+      const [studentInvite, teamInvite] = await Promise.all([
+        client
+          .from('student_invitations')
+          .select('id,status')
+          .eq('auth_user_id', user.id)
+          .eq('status', 'pending')
+          .limit(1),
+        client
+          .from('team_invitations')
+          .select('id,status')
+          .eq('auth_user_id', user.id)
+          .eq('status', 'pending')
+          .limit(1),
+      ]);
+
+      if (studentInvite.error && studentInvite.error.code !== '42P01') throw studentInvite.error;
+      if (teamInvite.error && teamInvite.error.code !== '42P01') throw teamInvite.error;
+      const hasPendingInvite = Boolean(studentInvite.data?.length || teamInvite.data?.length);
+      if (!hasPendingInvite) {
+        throw new Error('Este convite já foi utilizado, foi cancelado ou ficou incompleto. Solicita um novo convite.');
+      }
+    }
+
+    setLinkUser({
+      id: user.id,
+      email: user.email || profile.email,
+      name: profile.full_name || user.email,
+      role: profile.role,
+    });
+    setLinkType(type);
+  }
+
+  async function validateCode(event) {
+    event.preventDefault();
+    setError('');
+    const email = requestEmail.trim().toLowerCase();
+    const token = code.replace(/\D/g, '');
+    if (!email) {
+      setError('Indica o email associado à tua conta.');
+      return;
+    }
+    if (token.length < 6) {
+      setError('O código tem 6 algarismos. Confirma no email mais recente.');
+      return;
+    }
+    const client = clientRef.current;
+    if (!client) {
+      setError('Não foi possível preparar a validação. Atualiza a página e tenta novamente.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      // The email sent from the student's profile is a recovery email, even for
+      // students who never finished the invite, so try both types.
+      const types = isInvite ? ['invite', 'recovery'] : ['recovery', 'invite'];
+      let session = null;
+      let usedType = '';
+      for (const type of types) {
+        const { data, error: verifyError } = await client.auth.verifyOtp({ email, token, type });
+        if (!verifyError && data?.session) {
+          session = data.session;
+          usedType = type;
+          break;
+        }
+      }
+      if (!session) {
+        throw new Error('Código inválido ou expirado. Usa o código do email mais recente (cada email novo anula os anteriores).');
+      }
+      await completeValidation(client, session, isInvite ? usedType : 'recovery');
+      setLinkFailed(false);
+    } catch (codeError) {
+      setError(codeError?.message || 'Não foi possível validar o código.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function validateAccess() {
     setError('');
     if (!authLink || !clientRef.current) {
@@ -52,68 +173,17 @@ export default function PasswordSetupScreen({ mode = 'recovery' }) {
     const client = clientRef.current;
     try {
       const { session, type } = await consumeAuthLink(client, authLink);
-      const user = session.user;
-
-      if (isInvite && type && type !== 'invite') {
-        throw new Error('Este link não é um convite de ativação.');
-      }
-      if (!isInvite && type && type !== 'recovery') {
-        throw new Error('Este link não é um pedido de recuperação de palavra-passe.');
-      }
-
-      const { data: profile, error: profileError } = await client
-        .from('profiles')
-        .select('id,email,full_name,role,is_active,deleted_at')
-        .eq('id', user.id)
-        .single();
-
-      if (profileError || !profile) {
-        throw new Error('Não foi possível validar o perfil associado a este link.');
-      }
-      if (profile.deleted_at || !profile.is_active) {
-        throw new Error('Esta conta não está ativa.');
-      }
-      if (isInvite && profile.role === 'owner') {
-        throw new Error('Este convite não pode ser utilizado na conta do Proprietário.');
-      }
-
-      if (isInvite) {
-        const [studentInvite, teamInvite] = await Promise.all([
-          client
-            .from('student_invitations')
-            .select('id,status')
-            .eq('auth_user_id', user.id)
-            .eq('status', 'pending')
-            .limit(1),
-          client
-            .from('team_invitations')
-            .select('id,status')
-            .eq('auth_user_id', user.id)
-            .eq('status', 'pending')
-            .limit(1),
-        ]);
-
-        if (studentInvite.error && studentInvite.error.code !== '42P01') throw studentInvite.error;
-        if (teamInvite.error && teamInvite.error.code !== '42P01') throw teamInvite.error;
-        const hasPendingInvite = Boolean(studentInvite.data?.length || teamInvite.data?.length);
-        if (!hasPendingInvite) {
-          throw new Error('Este convite já foi utilizado, foi cancelado ou ficou incompleto. Solicita um novo convite.');
-        }
-      }
-
-      setLinkUser({
-        id: user.id,
-        email: user.email || profile.email,
-        name: profile.full_name || user.email,
-        role: profile.role,
-      });
-      setLinkType(type);
+      await completeValidation(client, session, type);
       setAuthLink(null);
       window.history.replaceState({}, '', window.location.pathname);
     } catch (validationError) {
       setAuthLink(null);
       window.history.replaceState({}, '', window.location.pathname);
-      setError(validationError?.message || 'Não foi possível validar este link.');
+      setLinkFailed(true);
+      const expired = /expired|not found|invalid|inválido|expirado/i.test(validationError?.message || '') || validationError?.code === 'otp_expired';
+      setError(expired
+        ? 'Este link já não é válido. Normalmente é porque foi enviado um email mais recente: abre esse ou escreve aqui o código dele.'
+        : (validationError?.message || 'Não foi possível validar este link.'));
     } finally {
       setValidating(false);
     }
@@ -174,6 +244,11 @@ export default function PasswordSetupScreen({ mode = 'recovery' }) {
       return;
     }
 
+    if (authEmailCooldownLeft(email) > 0) {
+      setError(rateLimitMessage(authEmailCooldownLeft(email)));
+      return;
+    }
+
     setRequestingLink(true);
     setError('');
     try {
@@ -181,15 +256,20 @@ export default function PasswordSetupScreen({ mode = 'recovery' }) {
         redirectTo: `${window.location.origin}/repor-palavra-passe`,
       });
       if (requestError) {
-        const rateLimited = requestError.status === 429 || /rate.?limit|too many|60 seconds/i.test(requestError.message || '');
-        setError(rateLimited
-          ? 'Aguarda um minuto antes de pedir outro link.'
-          : 'Não foi possível enviar o link agora. Confirma o endereço e tenta novamente mais tarde.');
+        const wait = rateLimitSeconds(requestError);
+        if (wait) {
+          markAuthEmailSent(email, wait);
+          setError(rateLimitMessage(wait));
+        } else {
+          setError('Não foi possível enviar o email agora. Confirma o endereço e tenta novamente mais tarde.');
+        }
         return;
       }
+      markAuthEmailSent(email);
+      setCode('');
       setLinkRequested(true);
     } catch {
-      setError('Não foi possível enviar o link agora. Tenta novamente mais tarde.');
+      setError('Não foi possível enviar o email agora. Tenta novamente mais tarde.');
     } finally {
       setRequestingLink(false);
     }
@@ -235,27 +315,32 @@ export default function PasswordSetupScreen({ mode = 'recovery' }) {
       <main className="passwordPage">
         <section className="passwordCard">
           <div className="loginMarkImage"><BrandLogo compact/></div>
-          <small>LINK INVÁLIDO OU EXPIRADO</small>
-          <h1>Não foi possível validar o acesso</h1>
-          <p>Este link não pode ser validado. Pede um link novo para continuar.</p>
-          <p>Se recebeste mais do que um email, abre o mais recente. Cada link só pode ser utilizado uma vez.</p>
-          {!linkRequested ? (
-            <form onSubmit={requestFreshLink}>
-              <label className="loginField">
-                <span>Email associado à conta</span>
-                <div><input type="email" autoComplete="email" value={requestEmail} onChange={event => setRequestEmail(event.target.value)} required /></div>
-              </label>
-              {error && <div className="loginError">{error}</div>}
-              <button className="primary full" disabled={requestingLink}>
-                {requestingLink ? 'A enviar…' : 'Pedir novo link'}
-              </button>
-            </form>
-          ) : (
+          <small>{linkFailed ? 'LINK JÁ NÃO É VÁLIDO' : (isInvite ? 'ATIVAR CONTA' : 'RECUPERAR ACESSO')}</small>
+          <h1>Entrar com o código do email</h1>
+          <p>Escreve o email da conta e o código de 6 algarismos que vem no email <strong>mais recente</strong>. Cada email novo anula os anteriores.</p>
+          {linkRequested && (
             <div className="loginSuccess">
-              Se a conta estiver registada, enviámos um novo link para esse endereço. Verifica também a pasta de spam e usa a mensagem mais recente.
+              Se a conta estiver registada, enviámos um email novo. Usa o código desse email (verifica também o spam).
             </div>
           )}
-          <button type="button" className="primary full" onClick={goToLogin}>Voltar ao login</button>
+          <form onSubmit={validateCode} style={{ display: 'grid', gap: 14 }}>
+            <label className="loginField">
+              <span>Email associado à conta</span>
+              <div><Mail size={18} /><input type="email" autoComplete="email" value={requestEmail} onChange={event => setRequestEmail(event.target.value)} required /></div>
+            </label>
+            <label className="loginField">
+              <span>Código</span>
+              <div><KeyRound size={18} /><input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]*" maxLength={10} placeholder="000000" value={code} onChange={event => setCode(event.target.value)} style={{ letterSpacing: '.3em', fontWeight: 800 }} /></div>
+            </label>
+            {error && <div className="loginError">{error}</div>}
+            <button className="primary loginButton" disabled={submitting}>
+              {submitting ? 'A validar…' : 'Validar código'} <ArrowRight size={18} />
+            </button>
+          </form>
+          <button type="button" className="secondary full" style={{ marginTop: 0 }} onClick={requestFreshLink} disabled={requestingLink || cooldown > 0}>
+            {requestingLink ? 'A enviar…' : cooldown > 0 ? `Pedir novo email (${cooldown} s)` : 'Não tenho código: pedir novo email'}
+          </button>
+          <button type="button" className="textButton" onClick={goToLogin}>Voltar ao login</button>
         </section>
       </main>
     );

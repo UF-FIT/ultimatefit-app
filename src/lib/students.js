@@ -1,3 +1,4 @@
+import { rateLimitMessage, rateLimitSeconds } from './authEmailCooldown';
 import { supabase } from './supabase';
 import { optimiseStudentAvatar } from './image';
 
@@ -263,6 +264,12 @@ export async function invokeStudentAction(body) {
       if (context?.error) message = context.error;
     } catch {
       // Keep original message.
+    }
+    const wait = rateLimitSeconds({ message, status: error.context?.status });
+    if (wait) {
+      const rateError = new Error(rateLimitMessage(wait));
+      rateError.retryAfter = wait;
+      throw rateError;
     }
     throw new Error(message);
   }
