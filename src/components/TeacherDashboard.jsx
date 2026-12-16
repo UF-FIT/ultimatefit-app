@@ -15,6 +15,15 @@ import '../styles/studio-management.css';
 import '../styles/teacher-dashboard-v2.css';
 
 const empty={enabled:false,sessions:[],attendance:[],packs:[],payments:[]};
+const plural=(n,one,many)=>n===1?one:many;
+const attentionGroups=[
+ {key:'payment',label:'Pagamentos em atraso',tone:'red',sort:x=>[...x].sort((a,b)=>(b.amount||0)-(a.amount||0)),detail:x=>money(x.reduce((n,i)=>n+(i.amount||0),0))+' por receber'},
+ {key:'assessment',label:'Avaliações a fazer',tone:'amber',sort:x=>[...x].sort((a,b)=>(b.days||0)-(a.days||0)),detail:x=>{const late=x.filter(i=>i.days>=90).length;return late?late+' em atraso':'em breve ou recomendadas';}},
+ {key:'initial',label:'Sem avaliação inicial',tone:'amber',sort:x=>[...x].sort((a,b)=>(b.days||0)-(a.days||0)),detail:()=>'preparar avaliação física'},
+ {key:'inactive',label:'Sem treino recente',tone:'muted',sort:x=>x,detail:()=>'há 14 dias ou mais'},
+ {key:'pack',label:'Packs a terminar',tone:'amber',sort:x=>x,detail:x=>plural(x.length,'resta pouco','restam 2 sessões ou menos')},
+ {key:'celebration',label:'Conquistas e aniversários',tone:'green',sort:x=>x,detail:()=>'para dar os parabéns'},
+];
 function Avatar({student}){return <span className="tdAvatar">{student?.thumbUrl?<img src={student.thumbUrl} alt=""/>:(student?.name||'Aluno').split(' ').map(n=>n[0]).slice(0,2).join('')}</span>;}
 function Contact({student}){let phone=(student.phone||'').replace(/\D/g,'');if(phone.length===9)phone='351'+phone;return phone.length>=10?<a className="tdContact" href={'https://wa.me/'+phone} target="_blank" rel="noopener noreferrer" aria-label={'Contactar '+student.name+' por WhatsApp'}><MessageCircle size={19}/></a>:null;}
 export default function TeacherDashboard({onNavigate}){
@@ -50,11 +59,13 @@ export default function TeacherDashboard({onNavigate}){
  const started=session=>new Date(session.starts_at)<=now;
  const todayRows=summary.today.flatMap(session=>(summary.members.get(session.id)||[]).filter(row=>row.status!=='cancelled'||started(session)).map(row=>({session,row,student:studentById.get(row.student_id)})));
  const todaySlots=summary.today.map(session=>({session,rows:todayRows.filter(x=>x.session.id===session.id)})).filter(x=>x.rows.length);
+ // Sessões já dadas e com presenças registadas ficam recolhidas; mostram-se só as que faltam (ou por registar).
+ const isDone=({session,rows})=>started(session)&&!rows.some(x=>x.row.status==='booked');
+ const doneSlots=todaySlots.filter(isDone),openSlots=todaySlots.filter(x=>!isDone(x));
+ const shownSlots=showDone?todaySlots:openSlots;
  const pending=todayRows.filter(x=>started(x.session)&&x.row.status==='booked');
- const nextNames=next?(summary.members.get(next.id)||[]).filter(a=>a.status!=='cancelled').map(a=>studentById.get(a.student_id)?.name||'Aluno'):[];
  const firstName=(currentUser.name||'Professor').split(' ')[0];
- const maxMonth=Math.max(1,...summary.months.map(m=>m.value));
- const [joinPending,setJoinPending]=useState([]);
+ const [joinPending,setJoinPending]=useState([]),[group,setGroup]=useState(null),[showDone,setShowDone]=useState(false);
  useEffect(()=>{let live=true;pendingJoinRequests().then(r=>live&&setJoinPending(r)).catch(()=>{});return()=>{live=false};},[revision]);
  const attention=[
   ...(joinPending.length?[{id:'join-requests',icon:UserPlus,tone:'yellow',title:joinPending.length===1?'1 pedido de novo aluno':joinPending.length+' pedidos de novos alunos',detail:joinPending.map(r=>r.full_name).join(', '),page:'students',href:'/alunos?separador=pedidos'}]:[]),
@@ -62,7 +73,16 @@ export default function TeacherDashboard({onNavigate}){
   ...highlights.alerts.map(item=>({...item,icon:AlertCircle,title:item.title+(item.amount!=null?' · '+money(item.amount)+' em atraso':'')})),
   ...highlights.celebrations.map(item=>({...item,icon:item.id.startsWith('birthday')?Cake:TrendingUp})),
  ];
+ // Alertas urgentes (pedidos de adesão, presenças) ficam em linha; os restantes agrupam-se em mosaicos por tipo.
+ const urgent=attention.filter(item=>!item.kind);
+ const groups=attentionGroups.map(g=>({...g,items:g.sort(attention.filter(item=>item.kind===g.key))})).filter(g=>g.items.length);
+ const openGroup=groups.find(g=>g.key===group);
  const time=s=>localDateTime(s.starts_at).slice(11);
+ const alertRow=item=>{const Icon=item.icon;return <article key={item.id} className="tdxAlert">
+  <span className={'tdxIcon '+item.tone}><Icon size={16}/></span>
+  <button type="button" onClick={()=>item.href?navigate(item.href):open(item.page,item.student)}><b>{item.title}</b><small>{item.detail}</small></button>
+  {item.student?<Contact student={item.student}/>:<ChevronRight size={16} className="tdxGo"/>}
+ </article>;};
  const hoursLabel=min=>{const h=Math.floor(min/60),m=min%60;return m?h+'h'+String(m).padStart(2,'0'):h+'h';};
  function rowAction({session,row}){
   if(started(session)){
@@ -87,12 +107,11 @@ export default function TeacherDashboard({onNavigate}){
   </div>
   <div className="tdxGrid"><div className="tdxCol">
   {!ready?null:!error&&<>
-   {model.enabled&&next&&<button type="button" className="tdxNext" onClick={()=>open('agenda')}><strong>{time(next)}</strong><span><b>Próxima · {nextNames.join(', ')||'Sessão'}</b><small>{sessionKinds[next.kind]}{next.location?' · '+next.location:''}</small></span><ChevronRight size={18}/></button>}
    <section className="tdxSection">
     <header><h2>Hoje{model.enabled&&summary.today.length?' · '+summary.today.length+(summary.today.length===1?' sessão':' sessões'):''}</h2>{model.enabled&&<button type="button" onClick={()=>open('agenda')}>Abrir agenda <ChevronRight size={14}/></button>}</header>
     {!model.enabled?<p className="tdxEmpty">A agenda está em testes e ainda não está disponível para esta conta.</p>
      :!todayRows.length?<div className="tdxEmpty">Sem sessões marcadas para hoje.<button type="button" className="primary" onClick={()=>setDialog({type:'session'})}><Plus size={15}/>Marcar sessão</button></div>
-     :<div className="tdxList">{todaySlots.map(({session,rows})=>{
+     :<><div className="tdxList">{shownSlots.map(({session,rows})=>{
        const duo=rows.length>1,live=started(session);
        const who=x=><button type="button" className="tdxWho" onClick={()=>x.student&&open('students',x.student)}><Avatar student={x.student}/><span><b>{x.student?.name||'Aluno'}</b><small>{live?attendanceLabels[x.row.status]:session.location||sessionKinds[session.kind]}</small></span></button>;
        const first=x=>(x.student?.name||'Aluno').trim().split(/\s+/)[0];
@@ -104,25 +123,20 @@ export default function TeacherDashboard({onNavigate}){
         <div className="tdxTime"><b>{time(session)}</b><small>{session.duration?session.duration+' min':''}</small></div>
         {!duo?<>{who(rows[0])}{rowAction(rows[0])}</>
          :<><button type="button" className="tdxWho" onClick={()=>open('agenda')}><span className="tdAvatar tdxSplitAvatar" aria-hidden="true"><i>{initial(rows[0])}</i><i>{initial(rows[1])}</i></span><span><b>{first(rows[0])} &amp; {first(rows[1])}</b><small>{duoSub}</small></span></button>{rowAction(live&&pendingRow?pendingRow:rows[0])}</>}
-       </div>;})}</div>}
+       </div>;})}</div>
+     {doneSlots.length>0&&<button type="button" className="tdxDoneToggle" onClick={()=>setShowDone(v=>!v)}><Check size={14}/>{showDone?'Esconder sessões já feitas':(doneSlots.length===1?'1 sessão já feita hoje':doneSlots.length+' sessões já feitas hoje')+' · ver'}</button>}</>}
    </section>
-   {model.enabled&&summary.upcoming.length>0&&<section className="tdxSection">
-    <header><h2>Próximos dias</h2></header>
-    <div className="tdxList">{summary.upcoming.slice(0,6).map(s=><button type="button" className="tdxSlot tdxUpcoming" key={s.id} onClick={()=>open('agenda')}>
-     <div className="tdxDate"><small>{['dom','seg','ter','qua','qui','sex','sáb'][new Date(new Date(s.starts_at).toLocaleString('en-US',{timeZone:'Europe/Lisbon'})).getDay()]}</small><b>{new Date(s.starts_at).toLocaleDateString('pt-PT',{day:'numeric',timeZone:'Europe/Lisbon'})}</b></div>
-     <span className="tdxWhoText"><b>{(summary.members.get(s.id)||[]).filter(a=>a.status!=='cancelled').map(a=>studentById.get(a.student_id)?.name||'Aluno').join(', ')}</b><small>{time(s)} · {sessionKinds[s.kind]}</small></span>
-     <ChevronRight size={16}/>
-    </button>)}</div>
-   </section>}
   </>}
   </div><div className="tdxCol">
    <section className="tdxSection">
-    <header><h2>Precisa de atenção</h2></header>
-    {!loading&&attention.length?<div className="tdxAlerts">{attention.map(item=>{const Icon=item.icon;return <article key={item.id} className="tdxAlert">
-     <span className={'tdxIcon '+item.tone}><Icon size={16}/></span>
-     <button type="button" onClick={()=>item.href?navigate(item.href):open(item.page,item.student)}><b>{item.title}</b><small>{item.detail}</small></button>
-     {item.student?<Contact student={item.student}/>:<ChevronRight size={16} className="tdxGo"/>}
-    </article>;})}</div>
+    <header><h2>Precisa de atenção</h2>{!loading&&attention.length>0&&<span className="tdxTotal">{attention.length} no total</span>}</header>
+    {!loading&&attention.length?<>
+     {urgent.length>0&&<div className="tdxAlerts">{urgent.map(alertRow)}</div>}
+     {groups.length>0&&<div className="tdxTiles">{groups.map(g=><button type="button" key={g.key} className={'tdxTile '+g.tone+(group===g.key?' isOpen':'')} aria-expanded={group===g.key} onClick={()=>setGroup(v=>v===g.key?null:g.key)}>
+      <b>{g.items.length}</b><span>{g.label}</span><small>{g.detail(g.items)}</small>
+     </button>)}</div>}
+     {openGroup&&<div className="tdxGroup"><header><b>{openGroup.label}</b><button type="button" onClick={()=>setGroup(null)} aria-label="Fechar lista"><X size={16}/></button></header><div className="tdxAlerts">{openGroup.items.map(alertRow)}</div></div>}
+    </>
     :<p className="tdxEmpty">{loading?'A verificar assuntos pendentes…':error?'Os alertas não puderam ser atualizados.':'Tudo em dia. Sem assuntos pendentes neste momento.'}</p>}
    </section>
    {currentUser.systemRole==='owner'&&<section className="tdxSection">
@@ -136,10 +150,6 @@ export default function TeacherDashboard({onNavigate}){
      <div className="isTotal"><span>Total com treino pessoal</span><b>{money(combinedResult)}</b></div>
      <small>Antes de impostos.</small>
     </div>:<p className="tdxEmpty">{studioError||'A carregar os valores do estúdio…'}</p>}
-   </section>}
-   {model.enabled&&!loading&&!error&&<section className="tdxSection">
-    <header><h2>Receita · 6 meses</h2><button type="button" onClick={()=>open('payments')}>Ver pagamentos <ChevronRight size={14}/></button></header>
-    <div className="tdxChart" role="img" aria-label={summary.months.map(m=>m.label+': '+money(m.value)).join('; ')}>{summary.months.map((m,i)=><div key={m.key} className={i===5?'isCurrent':''}><i style={{height:Math.max(3,m.value/maxMonth*100)+'%'}} title={money(m.value)}/><small>{m.label}</small></div>)}</div>
    </section>}
   </div></div>
   {dialog?.type==='attendance'&&<AttendanceForm row={dialog.row} initialStatus={dialog.initialStatus} name={studentById.get(dialog.row.student_id)?.name||'Presença'} packs={packs} duration={model.sessions.find(x=>x.id===dialog.row.session_id)?.duration} onClose={()=>setDialog(null)} onSaved={saved}/>}
