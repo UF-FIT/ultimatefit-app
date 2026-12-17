@@ -1,7 +1,7 @@
 # ESTADO DA APP — ULTIMATE FIT
 
 > Ficheiro de contexto para cada conversa nova com o Claude. **Ler no início, atualizar sempre que algo é publicado.**
-> Última atualização: 16 dez 2026 (Acesso dos alunos: código no email, bloqueio 60 s, confirmação ao reenviar)
+> Última atualização: 17 dez 2026 (Meu treino do aluno redesenhado, opção 1)
 
 ## 1. Essencial
 
@@ -62,7 +62,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 **Aluno**
 - Barra de baixo: até 5 secções ficam todas visíveis; mais de 5 → 4 + "Menu" ao centro com as restantes. Avaliações saem da barra se a preferência for "não pretende"/"não aplicável".
 - Hoje: próxima sessão, treino do dia ("Começar"), desafio, cartão de Consistência (X/7 + calendário do mês com 🔥).
-- Treino: semana seg–dom com 🔥, plano, execução do treino. **Execução (PR #103)**: ao marcar a última série a atividade conclui-se sozinha ("Anular" 6 s); o descanso entre exercícios mostra o próximo exercício, séries, carga, último treino e vídeo; no fim, antes do resumo, alongamentos só dos músculos trabalhados (catálogo `lib/stretching`, cronómetro 30 s, "Saltar"; desliga com os alongamentos automáticos do plano). **Meu progresso**: escuro, resumo do mês, separadores Corpo (boneco frente/costas com mapa de calor) / Músculos / Exercícios.
+- Treino (**PR #108**, opção 1 de 3): semana em quadrados (amarelo = feito, contorno = dia escolhido), "N treinos esta semana", cartão "Hoje · quarta, 16 dez" com "Começar treino" (sugere o treino a seguir ao último feito, rotação 1→2→3→1), lista "O teu plano" (Feito/Próximo/Ainda não feito), Meu progresso com treinos/horas/kg do mês; sem plano = cartão pequeno. Estilos em `styles/training-compact.css`. **Execução (PR #103)**: ao marcar a última série a atividade conclui-se sozinha ("Anular" 6 s); o descanso entre exercícios mostra o próximo exercício, séries, carga, último treino e vídeo; no fim, antes do resumo, alongamentos só dos músculos trabalhados (catálogo `lib/stretching`, cronómetro 30 s, "Saltar"; desliga com os alongamentos automáticos do plano). **Meu progresso**: escuro, resumo do mês, separadores Corpo (boneco frente/costas com mapa de calor) / Músculos / Exercícios.
 - Agenda: vista Semana em lista por defeito, resumo do pack (3/8). Packs: "3/8 aulas feitas", próxima aula, packs anteriores recolhidos.
 - Pagamentos: estado do mês ("Pago", "Por pagar", "Em atraso" ou "Tudo regularizado"), atrasos, próximo pagamento, anteriores.
 - Desafios: entrar no desafio → Registar / Ranking / Dias.
@@ -101,6 +101,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 
 | PR | Alteração |
 |---|---|
+| #108 | Meu treino do aluno: treino de hoje em destaque, semana em quadrados amarelos, plano em lista, resumo do mês (opção 1 de 3) |
 | #103 | Treino: atividade conclui-se sozinha, próximo exercício + carga no descanso, alongamentos dos músculos trabalhados no fim |
 | #107 | Dashboard: indicadores do topo em frases curtas (opção 2 de 5, sem ícones) |
 | #104 | Dashboard: janela dos alertas ao centro com faixa colorida e atalho para a secção (opção 2) |
