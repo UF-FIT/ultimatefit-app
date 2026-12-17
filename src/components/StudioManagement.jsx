@@ -18,10 +18,6 @@ const phoneForWhatsApp=value=>{let phone=String(value||'').replace(/\D/g,'');if(
 const euroInput=value=>(Number(value||0)/100).toFixed(2).replace('.',',');
 const sumCents=rows=>(rows||[]).reduce((total,row)=>total+(Number(row.amount_cents)||0),0);
 const normalizeName=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
-const firstName=value=>String(value||'').trim().split(/\s+/)[0]||'';
-const methodLabels={mbway:'MB WAY',cash:'Dinheiro',transfer:'Transferência',other:'Outro'};
-export function receivedByName(key,settings){return key==='partner_a'?firstName(settings?.partner_a_name||'Rui'):key==='partner_b'?firstName(settings?.partner_b_name||'Manuel'):key==='studio'?'Estúdio':'';}
-export function paymentLabel(row,settings){return [methodLabels[row?.method]||'',receivedByName(row?.received_by,settings)].filter(Boolean).join(' · ');}
 const expensePayerLabel=(record,settings)=>record.expense_paid_by==='partner_a'?settings.partner_a_name:record.expense_paid_by==='partner_b'?settings.partner_b_name:record.expense_paid_by==='shared'?'Ambos os sócios':record.expense_paid_by==='studio'?'Conta do estúdio':'Não indicado';
 
 export function Card({children,className=''}){return <section className={'studioCard '+className}>{children}</section>;}
@@ -151,7 +147,7 @@ export default function StudioManagement({onNavigate}){
   {notice&&<Notice>{notice}</Notice>}
   {error&&<Notice type="error">{error} <button type="button" onClick={()=>setRevision(n=>n+1)}>Tentar novamente</button></Notice>}
   {!ready?null:<>
-   {tab==='month'&&<StudioMonthPanel settlement={payload?.settlement} onOpenPilates={()=>onNavigate?.('pilates')}
+   {tab==='month'&&<StudioMonthPanel
     summary={summary} result={studioResult} charges={charges} records={records} settings={profitSettings}
     partnerAPercent={partnerAPercent} partnerBPercent={partnerBPercent} partnerAShare={partnerAShare} partnerBShare={partnerBShare}
     partnerAWithdrawn={partnerAWithdrawn} partnerBWithdrawn={partnerBWithdrawn} withdrawals={monthlyWithdrawals}
@@ -178,7 +174,7 @@ export default function StudioManagement({onNavigate}){
 }
 
 // Separador Mês (opção B): resultado, divisão pelos sócios, entradas/saídas/pendentes e rendimento pessoal.
-function StudioMonthPanel({settlement,onOpenPilates,summary,result,charges,records,settings,partnerAPercent,partnerBPercent,partnerAShare,partnerBShare,partnerAWithdrawn,partnerBWithdrawn,withdrawals,personalTotal,personalLabel,personalReceived,withdrawalDetail,pendingIncomeCount,pendingExpenseCount,onOpen,onEditWithdrawal}){
+function StudioMonthPanel({summary,result,charges,records,settings,partnerAPercent,partnerBPercent,partnerAShare,partnerBShare,partnerAWithdrawn,partnerBWithdrawn,withdrawals,personalTotal,personalLabel,personalReceived,withdrawalDetail,pendingIncomeCount,pendingExpenseCount,onOpen,onEditWithdrawal}){
  const live=charges.filter(row=>row.status!=='cancelled');
  const paidCharges=live.filter(row=>row.status==='paid');
  const activeRecords=records.filter(row=>row.status!=='cancelled');
@@ -198,27 +194,9 @@ function StudioMonthPanel({settlement,onOpenPilates,summary,result,charges,recor
    <button type="button" className="ufFinRow" onClick={()=>onOpen('expense')}><i className="out">−</i><span><b>Saídas</b><small>{topExpense?topExpense.description:'Sem despesas neste mês'}</small></span><strong>{money(expenseTotal)}</strong><ChevronRight size={18}/></button>
    <button type="button" className="ufFinRow" onClick={()=>onOpen('pending')}><i className="wa">!</i><span><b>Pendentes</b><small>{pendingIncomeCount} por receber · {pendingExpenseCount} por pagar</small></span><strong className="wa">{money(pendingIncome)}</strong><ChevronRight size={18}/></button>
   </div>
-  {settlement&&<SettlementCard settlement={settlement} settings={settings} onOpenPilates={onOpenPilates}/>}
   <section className="ufFinPersonal"><small>{personalLabel}</small><strong>{money(personalTotal)}</strong>{withdrawalDetail?<em>Treino pessoal {money(personalReceived)} · levantamentos {money(withdrawalDetail)}</em>:null}</section>
   {withdrawals.length>0&&<><div className="ufFinSec"><b>Levantamentos do mês</b></div><div className="ufFinList">{withdrawals.map(row=><button type="button" key={row.id} className="ufFinRow" onClick={()=>onEditWithdrawal(row)}><i className="wa"><Wallet size={15}/></i><span><b>{row.partner_key==='partner_a'?settings.partner_a_name:settings.partner_b_name}</b><small>{new Date(row.withdrawn_on+'T12:00:00').toLocaleDateString('pt-PT')}{row.description?' · '+row.description:''}</small></span><strong>{money(row.amount_cents)}</strong><ChevronRight size={18}/></button>)}</div></>}
  </>;
-}
-
-// Acerto de contas: quanto entrou no bolso de cada sócio (MB WAY/dinheiro) e quem deve quanto a quem.
-function SettlementCard({settlement:s,settings,onOpenPilates}){
- const a=firstName(settings.partner_a_name),b=firstName(settings.partner_b_name);
- const amount=Math.abs(s.transfer);
- const verdict=amount<1?'Estão acertados, ninguém deve nada.':s.transfer>0?`${a} dá ${money(amount)} ao ${b}`:`${b} dá ${money(amount)} ao ${a}`;
- return <section className="ufFinSettle">
-  <div className="ufFinSettleHead"><small>Acerto de contas</small><Repeat size={15}/></div>
-  <strong className={amount<1?'':'go'}>{verdict}</strong>
-  <div className="ufFinSettleGrid">
-   <div><small>{a} recebeu</small><b>{money(s.receivedA)}</b>{s.paidA?<em>pagou {money(s.paidA)} de despesas</em>:null}</div>
-   <div><small>{b} recebeu</small><b>{money(s.receivedB)}</b>{s.paidB?<em>pagou {money(s.paidB)} de despesas</em>:null}</div>
-   <div><small>Caixa do estúdio</small><b>{money(s.receivedStudio)}</b></div>
-  </div>
-  {s.unassignedCount>0&&<button type="button" className="ufFinSettleWarn" onClick={onOpenPilates}><AlertCircle size={14}/> {s.unassignedCount} {s.unassignedCount===1?'pagamento':'pagamentos'} ({money(s.unassignedCents)}) sem indicação de quem recebeu. Não entram no acerto. <ChevronRight size={14}/></button>}
- </section>;
 }
 
 // Separador Movimentos: lista única do mês com filtro e os registos mensais automáticos.
@@ -410,7 +388,7 @@ function FinanceTrend({months,range,onRangeChange}){
  </Card>;
 }
 
-export function StudioMembersPanel({month,members,chargeByMember,busyId,onEdit,onAdd,onSetPaid,onRegisterPayment,invoices,onInvoice,settings}){
+export function StudioMembersPanel({month,members,chargeByMember,busyId,onEdit,onAdd,onSetPaid,invoices,onInvoice}){
  return <Card className="studioFullPanel">
   <header className="studioCardHeader"><div><h2>Alunos de Pilates</h2><p>Inscrições e mensalidades de {monthLabel(month)}. Registos independentes dos alunos de treino pessoal.</p></div><button type="button" onClick={onAdd}><Plus size={16}/> Adicionar aluno</button></header>
   {!members.length?<div className="studioEmpty">Ainda não há alunos de grupo. Adiciona apenas o primeiro e o último nome, valor e, se quiseres enviar lembretes, o WhatsApp.</div>:<div className="studioMemberList">{members.map(member=>{
@@ -420,8 +398,8 @@ export function StudioMembersPanel({month,members,chargeByMember,busyId,onEdit,o
    const whatsappMessage='Olá '+member.first_name+', tudo bem? Ainda não tenho registado o pagamento da mensalidade de Pilates referente a '+monthLabel(month)+' ('+money(charge?.amount_cents||member.monthly_fee_cents)+'). Quando puderes, envia-me o comprovativo. Obrigado!';
    return <article className="studioMemberRow" key={member.id}>
     <div className="studioMemberMain"><span className="studioMemberAvatar">{(member.first_name[0]||'')+(member.last_name[0]||'')}</span><div><strong>{memberName(member)}</strong><small>{money(charge?.amount_cents||member.monthly_fee_cents)} / mês · vence dia {member.due_day}</small></div></div>
-    <div className="studioMemberStatus"><span className={'studioTextStatus '+(charge?.status==='paid'?'paid':member.active?'pending':'muted')}>{statusText}</span>{charge?.status==='paid'&&charge.paid_on&&(onRegisterPayment?<button type="button" className="studioPaidInfo" onClick={()=>onRegisterPayment(member,charge)}>{new Date(charge.paid_on+'T12:00:00').toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit'})} · {paymentLabel(charge,settings)||<em>indicar quem recebeu</em>} <Edit3 size={11}/></button>:<small>Pago em {new Date(charge.paid_on+'T12:00:00').toLocaleDateString('pt-PT')}</small>)}</div>
-    <div className="studioRowActions">{onInvoice&&member.invoice_enabled&&charge?.status==='paid'&&<button type="button" className={'studioSmallButton secondary invButton'+(invoices?.has(charge.id)?' sent':'')} onClick={()=>onInvoice(member,charge)}>{invoices?.has(charge.id)?'Fatura enviada':'Fatura'}</button>}<button type="button" className="studioIconButton" aria-label={'Editar '+memberName(member)} onClick={()=>onEdit(member)}><Edit3 size={16}/></button>{member.active&&charge&&charge.status!=='cancelled'&&<button type="button" disabled={busyId===charge.id} className={charge.status==='paid'?'studioSmallButton secondary':'studioSmallButton primary'} onClick={()=>charge.status!=='paid'&&onRegisterPayment?onRegisterPayment(member,charge):onSetPaid(charge,charge.status!=='paid')}>{charge.status==='paid'?<><X size={15}/> Desfazer</>:<><Check size={15}/> Marcar pago</>}</button>}{member.active&&charge?.status==='pending'&&phone&&<a className="studioWhatsapp" href={'https://wa.me/'+phone+'?text='+encodeURIComponent(whatsappMessage)} target="_blank" rel="noopener noreferrer" aria-label={'Abrir WhatsApp para '+memberName(member)}><MessageCircle size={17}/> Pedir pagamento</a>}</div>
+    <div className="studioMemberStatus"><span className={'studioTextStatus '+(charge?.status==='paid'?'paid':member.active?'pending':'muted')}>{statusText}</span>{charge?.status==='paid'&&charge.paid_on&&<small>Pago em {new Date(charge.paid_on+'T12:00:00').toLocaleDateString('pt-PT')}</small>}</div>
+    <div className="studioRowActions">{onInvoice&&member.invoice_enabled&&charge?.status==='paid'&&<button type="button" className={'studioSmallButton secondary invButton'+(invoices?.has(charge.id)?' sent':'')} onClick={()=>onInvoice(member,charge)}>{invoices?.has(charge.id)?'Fatura enviada':'Fatura'}</button>}<button type="button" className="studioIconButton" aria-label={'Editar '+memberName(member)} onClick={()=>onEdit(member)}><Edit3 size={16}/></button>{member.active&&charge&&charge.status!=='cancelled'&&<button type="button" disabled={busyId===charge.id} className={charge.status==='paid'?'studioSmallButton secondary':'studioSmallButton primary'} onClick={()=>onSetPaid(charge,charge.status!=='paid')}>{charge.status==='paid'?<><X size={15}/> Desfazer</>:<><Check size={15}/> Marcar pago</>}</button>}{member.active&&charge?.status==='pending'&&phone&&<a className="studioWhatsapp" href={'https://wa.me/'+phone+'?text='+encodeURIComponent(whatsappMessage)} target="_blank" rel="noopener noreferrer" aria-label={'Abrir WhatsApp para '+memberName(member)}><MessageCircle size={17}/> Pedir pagamento</a>}</div>
     {!phone&&member.active&&<small className="studioMemberHint">Sem WhatsApp registado · <button type="button" onClick={()=>onEdit(member)}>Adicionar número</button></small>}
    </article>;
   })}</div>}
@@ -592,8 +570,8 @@ function FinanceDialog({month,profitSettings,record,template,recurring,onClose,o
   id:initial.id,direction:initial.direction,category:initial.category,description:initial.description,
   amount:euroInput(initial.amount_cents),due_day:initial.due_day||Number(initial.due_on?.slice(8,10)||8),
   starts_on:initial.starts_on||month+'-01',period:initial.period?.slice(0,7)||month,due_on:initial.due_on||today(),
-  status:initial.status||'pending',paid_on:initial.paid_on||today(),active:initial.active??true,expense_paid_by:initial.expense_paid_by??'unknown',received_by:initial.received_by||'',
- }:{direction:'expense',category:'rent',description:'',amount:'',due_day:'8',starts_on:month+'-01',period:month,due_on:today(),status:'pending',paid_on:today(),active:true,expense_paid_by:'studio',received_by:''});
+  status:initial.status||'pending',paid_on:initial.paid_on||today(),active:initial.active??true,expense_paid_by:initial.expense_paid_by??'unknown',
+ }:{direction:'expense',category:'rent',description:'',amount:'',due_day:'8',starts_on:month+'-01',period:month,due_on:today(),status:'pending',paid_on:today(),active:true,expense_paid_by:'studio'});
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const submitLock=useRef(false),requestId=useRef(crypto.randomUUID());
  const update=(key,value)=>setForm(previous=>({...previous,[key]:value}));
@@ -605,7 +583,7 @@ function FinanceDialog({month,profitSettings,record,template,recurring,onClose,o
    if(isRecurring){
     await onSave({id:template?.id,request_id:requestId.current,isRecurring:true,direction:form.direction,category:form.category,description:form.description,amount_cents,due_day:Number(form.due_day),starts_on:form.starts_on,active:form.active,ends_on:form.active?null:today(),expense_paid_by:form.direction==='expense'?form.expense_paid_by:'studio'});
    }else{
-    await onSave({id:record?.id,request_id:requestId.current,isRecurring:false,direction:form.direction,category:form.category,description:form.description,amount_cents,period:form.period+'-01',due_on:form.due_on,status:form.status,paid_on:form.status==='paid'?form.paid_on:null,method:'other',received_by:form.received_by||null,expense_paid_by:form.direction==='expense'?form.expense_paid_by:'studio'});
+    await onSave({id:record?.id,request_id:requestId.current,isRecurring:false,direction:form.direction,category:form.category,description:form.description,amount_cents,period:form.period+'-01',due_on:form.due_on,status:form.status,paid_on:form.status==='paid'?form.paid_on:null,method:'other',expense_paid_by:form.direction==='expense'?form.expense_paid_by:'studio'});
    }
   }catch(err){setError(err.message||'Não foi possível guardar o movimento.');}finally{submitLock.current=false;setBusy(false);}
  }
@@ -613,36 +591,10 @@ function FinanceDialog({month,profitSettings,record,template,recurring,onClose,o
   <p className="studioModalIntro">{isRecurring?'Este valor será gerado uma vez por mês. Os registos já existentes mantêm o histórico.':'Regista um rendimento adicional ou uma despesa do estúdio. Os valores entram nos totais quando marcados como pagos/recebidos.'}</p>
   <form onSubmit={submit}>
    <div className="studioFormGrid"><label>Tipo<select value={form.direction} onChange={event=>{const direction=event.target.value;update('direction',direction);update('category',direction==='income'?'trainer_rent':'rent');if(direction==='income')update('expense_paid_by','studio');}}><option value="income">Rendimento</option><option value="expense">Despesa</option></select></label><label>Categoria<select required value={form.category} onChange={event=>update('category',event.target.value)}>{categories.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><label className="studioWide">Descrição<input required maxLength={160} placeholder={form.direction==='income'?'Ex.: Mensalidade da Diana':'Ex.: Ordenado professor de Pilates'} value={form.description} onChange={event=>update('description',event.target.value)}/></label><label>Valor (€)<input inputMode="decimal" required placeholder="Ex.: 250,00" value={form.amount} onChange={event=>update('amount',event.target.value)}/></label>{form.direction==='expense'&&<label>Quem paga/financia<select value={form.expense_paid_by} onChange={event=>update('expense_paid_by',event.target.value)}><option value="unknown">Ainda não indicado</option><option value="studio">Conta do estúdio</option><option value="partner_a">{profitSettings.partner_a_name} paga</option><option value="partner_b">{profitSettings.partner_b_name} paga</option><option value="shared">Ambos os sócios, segundo a divisão</option></select></label>}
-    {isRecurring?<><label>Dia limite<input type="number" min="1" max="31" required value={form.due_day} onChange={event=>update('due_day',event.target.value)}/></label><label>Começa em<input type="date" required value={form.starts_on} onChange={event=>update('starts_on',event.target.value)}/></label><label className="studioCheckField"><input type="checkbox" checked={!!form.active} onChange={event=>{update('active',event.target.checked);if(event.target.checked&&template&&!template.active){update('starts_on',today());update('ends_on',null);}}}/> Ativo</label></>:<><label>Mês de referência<input type="month" required value={form.period} onChange={event=>update('period',event.target.value)}/></label><label>Data limite<input type="date" required value={form.due_on} onChange={event=>update('due_on',event.target.value)}/></label><label>Estado<select value={form.status} onChange={event=>update('status',event.target.value)}><option value="pending">{form.direction==='income'?'Por receber':'Por pagar'}</option><option value="paid">{form.direction==='income'?'Já recebido':'Já pago'}</option><option value="cancelled">Anulado</option></select></label>{form.status==='paid'&&form.direction==='income'&&<label>Quem recebeu<select value={form.received_by} onChange={event=>update('received_by',event.target.value)}><option value="">Ainda não indicado</option><option value="partner_a">{profitSettings.partner_a_name}</option><option value="partner_b">{profitSettings.partner_b_name}</option><option value="studio">Conta/caixa do estúdio</option></select></label>}{form.status==='paid'&&<label>Data de pagamento<input type="date" max={today()} required value={form.paid_on} onChange={event=>update('paid_on',event.target.value)}/></label>}</>}
+    {isRecurring?<><label>Dia limite<input type="number" min="1" max="31" required value={form.due_day} onChange={event=>update('due_day',event.target.value)}/></label><label>Começa em<input type="date" required value={form.starts_on} onChange={event=>update('starts_on',event.target.value)}/></label><label className="studioCheckField"><input type="checkbox" checked={!!form.active} onChange={event=>{update('active',event.target.checked);if(event.target.checked&&template&&!template.active){update('starts_on',today());update('ends_on',null);}}}/> Ativo</label></>:<><label>Mês de referência<input type="month" required value={form.period} onChange={event=>update('period',event.target.value)}/></label><label>Data limite<input type="date" required value={form.due_on} onChange={event=>update('due_on',event.target.value)}/></label><label>Estado<select value={form.status} onChange={event=>update('status',event.target.value)}><option value="pending">{form.direction==='income'?'Por receber':'Por pagar'}</option><option value="paid">{form.direction==='income'?'Já recebido':'Já pago'}</option><option value="cancelled">Anulado</option></select></label>{form.status==='paid'&&<label>Data de pagamento<input type="date" max={today()} required value={form.paid_on} onChange={event=>update('paid_on',event.target.value)}/></label>}</>}
    </div>
    {error&&<p className="studioFieldError" role="alert">{error}</p>}
    <footer><button type="button" className="secondary" disabled={busy} onClick={onClose}>Cancelar</button><button type="submit" className="primary" disabled={busy}>{busy?'A guardar…':'Guardar'}</button></footer>
-  </form>
- </Modal>;
-}
-
-// Registar como foi paga uma mensalidade e quem recebeu o dinheiro (para o acerto de contas entre sócios).
-const lastPaymentKey='uf-studio:last-payment';
-export function PaymentDialog({title,amountCents,charge,settings,onClose,onSave}){
- const last=(()=>{try{return JSON.parse(localStorage.getItem(lastPaymentKey)||'{}');}catch{return {};}})();
- const [method,setMethod]=useState(charge?.method||last.method||'mbway');
- const [receivedBy,setReceivedBy]=useState(charge?.received_by||last.received_by||'partner_a');
- const [paidOn,setPaidOn]=useState(charge?.paid_on||today());
- const [busy,setBusy]=useState(false),[error,setError]=useState('');
- const who=[['partner_a',receivedByName('partner_a',settings)],['partner_b',receivedByName('partner_b',settings)],['studio','Caixa do estúdio']];
- async function submit(event){
-  event.preventDefault();setBusy(true);setError('');
-  try{localStorage.setItem(lastPaymentKey,JSON.stringify({method,received_by:receivedBy}));await onSave({method,received_by:receivedBy,paid_on:paidOn});}
-  catch(err){setError(err.message||'Não foi possível registar o pagamento.');setBusy(false);}
- }
- return <Modal title={title} onClose={onClose}>
-  <form onSubmit={submit} className="studioPayForm">
-   <p className="studioPayAmount">{money(amountCents)}</p>
-   <fieldset><legend>Como pagou</legend><div className="studioPayChips">{[['mbway','MB WAY'],['cash','Dinheiro'],['transfer','Transferência']].map(([key,label])=><button type="button" key={key} className={method===key?'on':''} aria-pressed={method===key} onClick={()=>setMethod(key)}>{label}</button>)}</div></fieldset>
-   <fieldset><legend>Quem recebeu</legend><div className="studioPayChips">{who.map(([key,label])=><button type="button" key={key} className={receivedBy===key?'on':''} aria-pressed={receivedBy===key} onClick={()=>setReceivedBy(key)}>{label}</button>)}</div></fieldset>
-   <label>Data<input type="date" max={today()} required value={paidOn} onChange={event=>setPaidOn(event.target.value)}/></label>
-   {error&&<p className="studioFieldError" role="alert">{error}</p>}
-   <footer><button type="button" className="secondary" disabled={busy} onClick={onClose}>Cancelar</button><button type="submit" className="primary" disabled={busy}>{busy?'A guardar…':'Confirmar pagamento'}</button></footer>
   </form>
  </Modal>;
 }
