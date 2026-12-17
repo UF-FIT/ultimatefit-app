@@ -1,0 +1,22 @@
+/* Assiduidade: anel na lista de alunos (proposta B) e cartão na ficha do aluno */
+html body .studentDirectoryCard.ultimateStudentsListItem .ufAttMini{order:3;flex:none;display:flex;align-items:center;gap:10px;margin-left:auto}
+.ufAttMini .ufAttText{font-size:11.5px;line-height:1.35;color:#8e8e93;text-align:right;white-space:nowrap}
+.ufAttMini .ufAttText b.bad{color:#ef5350;font-weight:700}
+.ufAttRing{flex:none;display:block}
+.ufAttRing text{font-family:inherit}
+.ufAttCard{background:#101012;border:1px solid #2a2a2d;border-radius:16px;padding:16px;margin:12px 0}
+.ufAttCard header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+.ufAttCard header b{font-size:16px}.ufAttCard header small{color:#777;font-size:11.5px}
+.ufAttTop{display:flex;align-items:center;gap:16px}
+.ufAttFacts{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;flex:1;min-width:0}
+.ufAttFacts span:first-child{grid-column:1/-1}
+.ufAttFacts small{display:block;color:#8e8e93;font-size:11px}.ufAttFacts b{font-size:15px}
+.ufAttCard .good{color:#34c77b}.ufAttCard .warn{color:#F2A93B}.ufAttCard .bad{color:#ef5350}
+.ufAttBars{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:16px;align-items:end}
+.ufAttBar{display:flex;flex-direction:column;align-items:center;gap:4px}
+.ufAttCol{width:18px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:4px;overflow:hidden;background:#1a1a1d}
+.ufAttCol i{display:block;width:100%}
+.ufAttCol i.ok,.ufAttLegend i.ok{background:#34c77b}.ufAttCol i.miss,.ufAttLegend i.miss{background:#ef5350}.ufAttCol i.rest,.ufAttLegend i.rest{background:#3a3a3e}
+.ufAttBar small{font-size:11px;color:#8e8e93;text-transform:capitalize}.ufAttBar em{font-style:normal;font-size:10.5px;color:#ccc;font-weight:600}
+.ufAttLegend{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0 0;font-size:11px;color:#8e8e93}
+.ufAttLegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}

@@ -22,6 +22,7 @@ import { supabase } from '../lib/supabase';
 import { showSuccessHud } from '../lib/successHud';
 import { authEmailCooldownLeft, markAuthEmailSent, rateLimitMessage } from '../lib/authEmailCooldown';
 import TrainingActivityCalendar from './TrainingActivityCalendar';
+import { AttendanceProfileCard, AttendanceRing, useAttendanceSummary } from './AttendanceSummary';
 import ProfessorWorkoutAnalytics from './ProfessorWorkoutAnalytics';
 import {
   buildStudentAccessMessage, fetchAvailableTrainers, invokeStudentAction,
@@ -494,6 +495,7 @@ function StudentProfile({ student, currentUser, trainers, assessments, onBack, o
       {todos.length?<section className="ufSpTodo"><b>{todos.length===1?'1 coisa por fazer':`${todos.length} coisas por fazer`}</b>{todos.map(t=><button type="button" key={t.label} onClick={t.go}>{t.label}<ChevronRight size={15}/></button>)}</section>:<section className="ufSpTodo ok"><b>Tudo em dia</b><small>Plano ativo e avaliação em dia.</small></section>}
       <div className="ufSpKpis"><div><small>Esta semana</small><b>{weekCount} {weekCount===1?'treino':'treinos'}</b></div><div><small>Último treino</small><b>{shortDate(lastTraining)}</b></div></div>
       <TrainingActivityCalendar completions={studentCompletions} weekFirst/>
+      {currentUser.role !== 'aluno' && <AttendanceProfileCard studentId={student.id}/>}
       <div className="ufSpList">
         <SpRow icon={Apple} title="Plano alimentar" sub={student.nutritionEnabled?(foods[0]?.title||'Sem plano'):'Secção desligada para o aluno'} onClick={()=>onNavigate?.('nutrition',{studentId:student.id})}/>
         <SpRow icon={Flag} title="Desafios" sub="Ver desafios do aluno" onClick={()=>onNavigate?.('challenges',{studentId:student.id})}/>
@@ -540,6 +542,7 @@ export default function StudentDirectory({ onNavigate }) {
   const { data, currentUser, refreshStudents, studentsLoading, studentsError } = useApp();
   const canJoinCode = ['owner','admin','trainer'].includes(currentUser?.systemRole);
   const [joinRows, reloadJoinRows] = useJoinRequests(canJoinCode);
+  const attendance = useAttendanceSummary(currentUser?.role !== 'aluno', 1);
   const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get('separador') === 'pedidos' ? 'requests' : 'active');
   const location = useLocation();
   const routeNavigate = useNavigate();
@@ -645,7 +648,7 @@ export default function StudentDirectory({ onNavigate }) {
     </nav>
     {(error || studentsError) && <div className="errorBanner"><AlertTriangle size={18}/>{error || studentsError}</div>}
     {searchOpen&&<div className="ultimateStudentsSearch"><Search size={18}/><input autoFocus value={q} onChange={event=>setQ(event.target.value)} placeholder="Pesquisar aluno…" aria-label="Pesquisar aluno"/>{q&&<button type="button" onClick={()=>setQ('')} aria-label="Limpar pesquisa"><X size={18}/></button>}</div>}
-    {tab==='requests' ? <PendingJoinRequests rows={joinRows} reload={reloadJoinRows} showTrainer={false} onDecided={refreshStudents} emptyAction={<JoinCodeSheetButton className="primary" trainerName={currentUser.name||'o teu PT'}>Ver o meu código e QR</JoinCodeSheetButton>}/> : studentsLoading ? <div className="card pad loadingCard"><div className="loader"/><p>A carregar alunos…</p></div> : list.length ? <div className="studentDirectoryGrid">{list.map(student=><article className="studentDirectoryCard ultimateStudentsListItem" key={student.id} onClick={()=>setStudentRoute(student.id)}><StudentPhoto student={student}/><div className="studentCardIdentity"><span className="ultimateStudentsStatus"><i className={student.active?'active':'inactive'}/>{student.active?'Ativo':'Inativo'}</span><h3>{student.name}</h3><p>{student.age ?? '—'} anos</p><small><CalendarDays size={14}/> {formatDate(student.birth)}</small></div><button className="secondary full" onClick={event=>{event.stopPropagation();setStudentRoute(student.id)}}>Entrar no perfil <ChevronRight size={16}/></button></article>)}</div> : tab==='inactive' ? <div className="emptyState card pad"><Users size={36}/><h2>Sem alunos inativos</h2><p>Os alunos desativados aparecem aqui.</p></div> : <div className="emptyState card pad"><Users size={36}/><h2>Sem alunos</h2><p>Cria o primeiro registo real. O aluno receberá um email para definir a palavra-passe.</p><button className="primary" onClick={()=>setShowForm(true)}><Plus size={17}/>Novo aluno</button></div>}
+    {tab==='requests' ? <PendingJoinRequests rows={joinRows} reload={reloadJoinRows} showTrainer={false} onDecided={refreshStudents} emptyAction={<JoinCodeSheetButton className="primary" trainerName={currentUser.name||'o teu PT'}>Ver o meu código e QR</JoinCodeSheetButton>}/> : studentsLoading ? <div className="card pad loadingCard"><div className="loader"/><p>A carregar alunos…</p></div> : list.length ? <div className="studentDirectoryGrid">{list.map(student=><article className="studentDirectoryCard ultimateStudentsListItem" key={student.id} onClick={()=>setStudentRoute(student.id)}><StudentPhoto student={student}/><div className="studentCardIdentity"><span className="ultimateStudentsStatus"><i className={student.active?'active':'inactive'}/>{student.active?'Ativo':'Inativo'}</span><h3>{student.name}</h3><p>{student.age ?? '—'} anos</p><small><CalendarDays size={14}/> {formatDate(student.birth)}</small></div>{tab==='active'&&<AttendanceRing summary={attendance} studentId={student.id}/>}<button className="secondary full" onClick={event=>{event.stopPropagation();setStudentRoute(student.id)}}>Entrar no perfil <ChevronRight size={16}/></button></article>)}</div> : tab==='inactive' ? <div className="emptyState card pad"><Users size={36}/><h2>Sem alunos inativos</h2><p>Os alunos desativados aparecem aqui.</p></div> : <div className="emptyState card pad"><Users size={36}/><h2>Sem alunos</h2><p>Cria o primeiro registo real. O aluno receberá um email para definir a palavra-passe.</p><button className="primary" onClick={()=>setShowForm(true)}><Plus size={17}/>Novo aluno</button></div>}
   </>;
 }
 
