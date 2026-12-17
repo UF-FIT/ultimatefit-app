@@ -45,7 +45,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 ## 4. O que existe (resumo por área)
 
 **Professor / equipa**
-- Dashboard: 4 indicadores numa linha (Hoje, Semana, Pagamentos, Alunos). Hoje mostra só as próximas 3 sessões por fazer (feitas e mais tarde atrás de "ver todas"). **Precisa de atenção** em mosaicos por tipo com contagem (pagamentos, avaliações, sem avaliação inicial, sem treino, packs, conquistas); toque abre a lista numa janela ao centro (faixa com a cor do tipo, X, e botão Ver pagamentos/avaliações/alunos/packs). Pedidos de adesão e presenças por registar ficam em linha. Sem "Próximos dias" nem gráfico de receita (opção A de 5, 16 dez 2026).
+- Dashboard: 4 indicadores em frases curtas, 2×2 sem ícones ("9 sessões hoje", "32 sessões esta semana", "17 de 23 pagaram", "31 alunos ativos"). Hoje mostra só as próximas 3 sessões por fazer (feitas e mais tarde atrás de "ver todas"). **Precisa de atenção** em mosaicos por tipo com contagem (pagamentos, avaliações, sem avaliação inicial, sem treino, packs, conquistas); toque abre a lista numa janela ao centro (faixa com a cor do tipo, X, e botão Ver pagamentos/avaliações/alunos/packs). Pedidos de adesão e presenças por registar ficam em linha. Sem "Próximos dias" nem gráfico de receita (opção A de 5, 16 dez 2026).
 - Alunos: lista (Ativos / Pedidos / Inativos), código/QR de adesão ao estúdio. Ficha do aluno com separadores **Resumo · Treino · Avaliações · Ficha**, "Dar treino" (modo treinador) e "Ver como aluno".
 - Permissões por aluno: Agenda, Pagamentos, Nutrição (desligada por defeito), preferência de avaliação (Prevista / Não pretende realizar / Não aplicável).
 - Agenda: cabeçalho compacto (Packs, +), vista Dia em lista, vista Semana em grelha (com hoje ao centro); copiar semana. **Packs**: lista compacta por aluno, contagem feitas/total (ex. 3/8 = 3 aulas com presença), grupos A terminar (≤2) / Por renovar / Em curso + separador Terminados; toque → Renovar / Gerir duo.
@@ -102,6 +102,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 | PR | Alteração |
 |---|---|
 | #103 | Treino: atividade conclui-se sozinha, próximo exercício + carga no descanso, alongamentos dos músculos trabalhados no fim |
+| #107 | Dashboard: indicadores do topo em frases curtas (opção 2 de 5, sem ícones) |
 | #104 | Dashboard: janela dos alertas ao centro com faixa colorida e atalho para a secção (opção 2) |
 | #102 | Dashboard: lista de cada mosaico abre em janela pop-up (bottom sheet) |
 | #101 | Dashboard alinhado com a proposta A: indicadores numa linha, só as próximas 3 sessões |
