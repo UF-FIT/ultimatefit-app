@@ -94,6 +94,7 @@ export default function TeacherDashboard({onNavigate}){
  const groups=attentionGroups.map(g=>({...g,items:g.sort(attention.filter(item=>item.kind===g.key))})).filter(g=>g.items.length);
  const openGroup=groups.find(g=>g.key===group);
  const time=s=>localDateTime(s.starts_at).slice(11);
+ const monthName=new Date(day+'T12:00:00Z').toLocaleDateString('pt-PT',{month:'long',timeZone:'UTC'});
  const alertRow=item=>{const Icon=item.icon;return <article key={item.id} className="tdxAlert">
   <span className={'tdxIcon '+item.tone}><Icon size={16}/></span>
   <button type="button" onClick={()=>item.href?navigate(item.href):open(item.page,item.student)}><b>{item.title}</b><small>{item.detail}</small></button>
@@ -115,11 +116,12 @@ export default function TeacherDashboard({onNavigate}){
   </header>
   {error&&<div className="tdError" role="alert">{error}<button onClick={()=>setRevision(n=>n+1)}>Tentar novamente</button></div>}
   {notice&&<p className="tdNotice" role="status">{notice}</p>}
-  <div className="tdxKpis">
-   <button type="button" onClick={()=>open('agenda')}><b>{metric(model.enabled?summary.today.length:'—')}</b><span>Hoje</span><em className={pending.length?'isWarn':''}>{!model.enabled?'Em testes':pending.length?pending.length+' por registar':next?'Próxima '+time(next):'Agenda do dia'}</em></button>
-   <button type="button" onClick={()=>open('agenda')}><b>{metric(model.enabled?summary.week:'—')}</b><span>Semana</span><em>{model.enabled?hoursLabel(summary.weekMinutes)+' de trabalho':'Em testes'}</em></button>
-   <button type="button" onClick={()=>open('payments')}><b>{metric(model.enabled&&summary.paidPercent!=null?summary.paidPercent+'%':'—')}</b><span>Pagamentos</span><em className={summary.monthTotal&&summary.monthPaid<summary.monthTotal?'isWarn':''}>{!model.enabled?'Em testes':summary.monthTotal?(summary.monthPaid===summary.monthTotal?'todos pagos':`${summary.monthPaid} de ${summary.monthTotal} pagos`):'sem pagamentos este mês'}</em></button>
-   <button type="button" onClick={()=>open('students')}><b>{active.length}</b><span>Alunos</span><em>ativos</em></button>
+  {/* Indicadores em frases curtas (opção 2, sem ícones, 17 dez 2026): cada número diz o que conta e de que período. */}
+  <div className="tdxKpis tdxKpiPhrases">
+   <button type="button" onClick={()=>open('agenda')}><p><b>{metric(model.enabled?summary.today.length:'—')}</b> {summary.today.length===1?'sessão hoje':'sessões hoje'}</p><em className={pending.length?'isWarn':''}>{!model.enabled?'Em testes':pending.length?(pending.length===1?'1 presença por registar':pending.length+' presenças por registar'):next?'Próxima às '+time(next):'Sem mais sessões hoje'}</em></button>
+   <button type="button" onClick={()=>open('agenda')}><p><b>{metric(model.enabled?summary.week:'—')}</b> {summary.week===1?'sessão esta semana':'sessões esta semana'}</p><em>{model.enabled?hoursLabel(summary.weekMinutes).replace(/h$/,'')+(summary.weekMinutes%60?'':(summary.weekMinutes===60?' hora':' horas'))+' de treino':'Em testes'}</em></button>
+   <button type="button" onClick={()=>open('payments')}><p>{!model.enabled||!summary.monthTotal?<><b>{metric(model.enabled?'0':'—')}</b> mensalidades</>:<><b>{summary.monthPaid} de {summary.monthTotal}</b> pagaram</>}</p><em className={summary.monthTotal&&summary.monthPaid<summary.monthTotal?'isWarn':''}>{!model.enabled?'Em testes':summary.monthTotal?(summary.monthPaid===summary.monthTotal?'Todas pagas em ':'Mensalidades de ')+monthName:'Sem mensalidades este mês'}</em></button>
+   <button type="button" onClick={()=>open('students')}><p><b>{active.length}</b> {active.length===1?'aluno ativo':'alunos ativos'}</p><em>Os teus alunos</em></button>
   </div>
   <div className="tdxGrid"><div className="tdxCol">
   {!ready?null:!error&&<>
