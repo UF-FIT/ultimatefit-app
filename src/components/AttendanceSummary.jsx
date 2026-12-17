@@ -1,11 +1,11 @@
 import React,{useEffect,useState} from 'react';
-import {fetchAttendanceSummary,studentHistory,studentMonthSummary} from '../lib/attendance';
+import {fetchAttendanceSummary,studentHistory} from '../lib/attendance';
 import '../styles/attendance.css';
 
 const COLORS={good:'#34c77b',warn:'#F2A93B',bad:'#ef5350',none:'#8e8e93'};
 const plural=(n,one,many)=>`${n} ${n===1?one:many}`;
 
-// Carrega a assiduidade uma vez por ecrã (lista: 1 mês; ficha: 6 meses).
+// Carrega a assiduidade dos últimos meses uma vez por ficha.
 export function useAttendanceSummary(enabled,months=1){
  const [summary,setSummary]=useState(null);
  useEffect(()=>{if(!enabled)return;let on=true;fetchAttendanceSummary(months).then(s=>{if(on)setSummary(s);}).catch(()=>{});return()=>{on=false;};},[enabled,months]);
@@ -21,21 +21,6 @@ function Ring({done,missed,total,tone,label,size=52}){
   {b>0&&<circle cx={c} cy={c} r={r} fill="none" stroke={COLORS.bad} strokeWidth="5" strokeDasharray={`0 ${a+3} ${Math.max(b-3,1)} ${L}`} transform={`rotate(-90 ${c} ${c})`}/>}
   <text x={c} y={c+4.5} textAnchor="middle" fontWeight="800" fontSize={label.length>4?12:13.5} fill="#fff">{label}</text>
  </svg>;
-}
-
-// Proposta B: anel com presenças / previstas do mês corrente, à direita do cartão do aluno.
-export function AttendanceRing({summary,studentId}){
- const s=studentMonthSummary(summary,studentId);
- if(!s)return null;
- if(s.kind==='pack')return <div className="ufAttMini" title="Sem aulas marcadas este mês">
-  <span className="ufAttText">sem marcações<br/>pack em curso</span>
-  <Ring done={s.used} missed={0} total={s.total} tone="none" label={`${s.used}/${s.total}`}/>
- </div>;
- const firstLine=s.absent?<b className="bad">{plural(s.absent,'falta','faltas')}</b>:s.unregistered?<span>{plural(s.unregistered,'por registar','por registar')}</span>:<span>sem faltas</span>;
- return <div className="ufAttMini" aria-label={`Este mês: ${s.present} de ${s.expected} aulas, ${plural(s.absent,'falta','faltas')}`}>
-  <span className="ufAttText">{firstLine}<br/>{s.upcoming?`${s.upcoming} por vir`:'este mês'}</span>
-  <Ring done={s.present} missed={s.absent} total={s.expected} tone={s.tone} label={`${s.present}/${s.expected}`}/>
- </div>;
 }
 
 // Ficha do aluno › Resumo: mês corrente em anel + últimos 6 meses em barras.
