@@ -245,3 +245,15 @@ html body .tdxSheetBand button { all: unset; cursor: pointer; position: absolute
 html body .tdxSheetFoot button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 14px; border-radius: 14px; background: var(--y); color: #000; font-size: 14px; font-weight: 700; }
 @keyframes tdxPop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes tdxFade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Indicadores em frases curtas, 2×2 (opção 2 sem ícones, 17 dez 2026) */
+html body .tdx .tdxKpis.tdxKpiPhrases { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+html body .tdx .tdxKpiPhrases button { min-height: 0 !important; padding: 12px 14px !important; border-radius: 18px !important; justify-content: center; gap: 4px; }
+html body .tdx .tdxKpiPhrases p { order: 1; margin: 0; font-size: 13px; font-weight: 700; line-height: 1.25; color: #fff; }
+html body .tdx .tdxKpiPhrases p b { order: 0; margin: 0 !important; display: inline; font-family: Montserrat, sans-serif; font-size: 20px !important; font-weight: 800; color: inherit; }
+html body .tdx .tdxKpiPhrases em { order: 2; margin: 0 !important; font-size: 11px !important; font-weight: 500; color: #9ca3af; line-height: 1.3; }
+html body .tdx .tdxKpiPhrases em.isWarn { color: #ff8585; }
+html body .tdx .tdxKpiPhrases button:first-child p { color: #000; }
+html body .tdx .tdxKpiPhrases button:first-child em { color: #3f3a00; }
+html body .tdx .tdxKpiPhrases button:first-child em.isWarn { color: #7a1f1f; }
+@media (min-width: 1000px) { html body .tdx .tdxKpis.tdxKpiPhrases { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
