@@ -1,7 +1,7 @@
 # ESTADO DA APP — ULTIMATE FIT
 
 > Ficheiro de contexto para cada conversa nova com o Claude. **Ler no início, atualizar sempre que algo é publicado.**
-> Última atualização: 17 dez 2026 (Meu treino do aluno redesenhado, opção 1)
+> Última atualização: 17 dez 2026 (retirado "quem recebeu" do Pilates)
 
 ## 1. Essencial
 
@@ -54,8 +54,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 - Avaliações físicas + PAR-Q obrigatório e versionado. Ficha do aluno › Avaliações mostra a **próxima avaliação**: inicial até 7 dias após o registo; depois, prevista aos 60 dias da última e limite aos 90 (em breve 45 · recomendada 60 · em atraso 90). Lógica em `nextAssessmentForecast` (`src/lib/assessmentAlerts.js`). O formulário de avaliação mostra a idade à data da avaliação ao lado da data.
 - Pagamentos: mensalidades (com suspensão), packs, PT Duo; resumo do mês com barra de progresso.
 - Desafios: criação, ranking, registos diários.
-- Pilates (alunos em `studio_group_members`, mensalidades em `studio_group_charges`), Nutrição. "Marcar pago" pede método (MB WAY/Dinheiro/Transferência) e **quem recebeu** (`received_by`: partner_a=Rui, partner_b=Manuel, studio=caixa).
-- Gestão › Mês: cartão **Acerto de contas** (`partnerSettlement` em `src/lib/studio.js`): recebido por cada sócio menos despesas pagas do bolso, dividido pela % dos sócios → quem dá quanto a quem. Pagamentos sem `received_by` não entram (aviso no cartão). PT não entra (é rendimento de cada professor).
+- Pilates (alunos em `studio_group_members`, mensalidades em `studio_group_charges`), Nutrição. "Marcar pago" marca só como pago (sem método nem quem recebeu).
 - Gestão (finanças): separadores Mês / Movimentos / Relatórios.
 - Backoffice em mosaicos: Manutenção, Professores (lista compacta), Comunicações (campanhas de email).
 
@@ -109,6 +108,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 | #101 | Dashboard alinhado com a proposta A: indicadores numa linha, só as próximas 3 sessões |
 | #100 | Correção do #99: dashboard não abria (variável usada antes de declarada) |
 | #99 | Dashboard do professor: alertas em mosaicos por categoria, sessões feitas recolhidas, sem Próximos dias/Receita |
+| #109 | Retirado "quem recebeu" e Acerto de contas do Pilates (PR #98 revertido; Manuel não concordou). Coluna `received_by` apagada |
 | #98 | Pilates: registar como pagou e quem recebeu (Rui/Manuel/caixa); Gestão › Mês com Acerto de contas entre sócios |
 | #96 | Ecrã de loading: símbolo U com anel amarelo a rodar (opção 1 de 5), sem foto; anel contínuo entre arranque e app; saída sem "fantasma" do logótipo |
 | #95 | Nova/Editar avaliação: idade do aluno à data da avaliação ao lado da data (para a balança de bioimpedância) |

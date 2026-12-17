@@ -76,13 +76,8 @@ export async function loadStudioMonth(profileId,month){
   readAll(()=>supabase.from('studio_recurring_items').select('*').eq('owner_id',owner).order('active',{ascending:false}).order('description')),
   paidTotals(owner,month),personalTrainingTotals(period,nextMonth(month)),loadProfitSettings(owner,month),loadWithdrawals(owner,period,nextMonth(month)),
  ]);
- const [paidCharges,paidIncome]=await Promise.all([
-  readAll(()=>supabase.from('studio_group_charges').select('id,member_id,period,amount_cents,paid_on,method,received_by').eq('owner_id',owner).eq('status','paid').gte('paid_on',period).lt('paid_on',nextMonth(month))),
-  readAll(()=>supabase.from('studio_financial_records').select('id,description,amount_cents,paid_on,method,received_by').eq('owner_id',owner).eq('direction','income').eq('status','paid').gte('paid_on',period).lt('paid_on',nextMonth(month))),
- ]);
- const settlement=partnerSettlement({charges:paidCharges,incomeRecords:paidIncome,expenseRecords:records.filter(row=>row.direction==='expense'&&row.status==='paid'),partnerAPercent:Number(profitSettings.partner_a_percent??50)});
  const personalReceived=sum(personalRows);
- return {members,charges,records,recurringItems,summary,personalReceived,profitSettings,withdrawals,settlement,paidCharges};
+ return {members,charges,records,recurringItems,summary,personalReceived,profitSettings,withdrawals};
 }
 export async function loadStudioHistory(_profileId,throughMonth,count=12){
  const monthsToLoad=Math.max(1,Math.min(12,Number(count)||12));
@@ -208,14 +203,11 @@ export async function saveStudioMember(_profileId,row){
  if(row.id)return run(supabase.from('studio_group_members').update({...values,updated_at:new Date().toISOString()}).eq('owner_id',owner).eq('id',row.id).select('*').single());
  return run(supabase.from('studio_group_members').insert({...values,owner_id:owner,request_id:row.request_id}).select('*').single());
 }
-// paid=true aceita {method,received_by,paid_on}: como pagou (mbway/cash/transfer) e quem recebeu (partner_a/partner_b/studio).
-export async function setStudioChargePaid(_profileId,id,paid,details={}){
+export async function setStudioChargePaid(_profileId,id,paid){
  assertStudioWritable();
  const owner=await studioWorkspaceId();
  return run(supabase.from('studio_group_charges').update({
-  status:paid?'paid':'pending',paid_on:paid?(details.paid_on||rowToday()):null,
-  method:paid?(details.method||null):null,received_by:paid?(details.received_by||null):null,
-  updated_at:new Date().toISOString(),
+  status:paid?'paid':'pending',paid_on:paid?rowToday():null,method:null,updated_at:new Date().toISOString(),
  }).eq('owner_id',owner).eq('id',id).select('*').single());
 }
 export async function saveStudioFinancialRecord(_profileId,row){
@@ -225,7 +217,6 @@ export async function saveStudioFinancialRecord(_profileId,row){
   direction:row.direction,category:row.category,description:row.description.trim(),amount_cents:row.amount_cents,
   period:row.period,due_on:row.due_on,status:row.status,paid_on:row.status==='paid'?row.paid_on:null,
   method:row.status==='paid'?(row.method||'other'):null,
-  received_by:row.direction==='income'&&row.status==='paid'?(row.received_by||null):null,
   expense_paid_by:row.direction==='expense'?normalizedExpensePayer(row.expense_paid_by):'studio',updated_at:new Date().toISOString(),
  };
  if(row.id)return run(supabase.from('studio_financial_records').update(values).eq('owner_id',owner).eq('id',row.id).select('*').single());
@@ -253,7 +244,7 @@ export async function setStudioFinancialRecordPaid(_profileId,id,paid){
  assertStudioWritable();
  const owner=await studioWorkspaceId();
  return run(supabase.from('studio_financial_records').update({
-  status:paid?'paid':'pending',paid_on:paid?rowToday():null,method:null,...(paid?{}:{received_by:null}),updated_at:new Date().toISOString(),
+  status:paid?'paid':'pending',paid_on:paid?rowToday():null,method:null,updated_at:new Date().toISOString(),
  }).eq('owner_id',owner).eq('id',id).select('*').single());
 }
 function rowToday(){
@@ -275,11 +266,10 @@ export async function loadPilatesMonth(month){
   readAll(()=>supabase.from('studio_group_charges').select('*').eq('owner_id',owner).eq('period',period).order('due_on')),
   readAll(()=>supabase.from('studio_financial_records').select('*').eq('owner_id',owner).eq('source','pilates_teacher').eq('period',period).neq('status','cancelled')),
  ]);
- const profitSettings=await loadProfitSettings(owner,month).catch(()=>null);
  const paidIds=charges.filter(c=>c.status==='paid').map(c=>c.id);
  let invoices=[];
  if(paidIds.length){const res=await supabase.from('payment_invoices').select('payment_id,invoice_number,sent_to,sent_at').eq('source','pilates').in('payment_id',paidIds);if(!res.error)invoices=res.data||[];}
- return {settings,classes,members,charges,payouts,invoices,profitSettings};
+ return {settings,classes,members,charges,payouts,invoices};
 }
 export async function savePilatesClass(month,row){
  const owner=await studioWorkspaceId();
@@ -335,21 +325,4 @@ export async function deleteStudioMember(id){
  if(del.error)throw new Error(del.error.message);
  const res=await supabase.from('studio_group_members').delete().eq('owner_id',owner).eq('id',id);
  if(res.error)throw new Error(res.error.message);
-}
-
-// Acerto de contas entre sócios: o dinheiro que entrou ou saiu do bolso de cada um (MB WAY/dinheiro pessoal)
-// é dividido segundo as percentagens. O que fica na conta/caixa do estúdio não entra no acerto.
-// transfer>0: o sócio A dá esse valor ao B; transfer<0: o B dá ao A.
-export function partnerSettlement({charges=[],incomeRecords=[],expenseRecords=[],partnerAPercent=50}){
- const value=row=>Number(row.amount_cents)||0;
- const income=[...charges,...incomeRecords];
- const receivedA=income.filter(row=>row.received_by==='partner_a').reduce((t,row)=>t+value(row),0);
- const receivedB=income.filter(row=>row.received_by==='partner_b').reduce((t,row)=>t+value(row),0);
- const receivedStudio=income.filter(row=>row.received_by==='studio').reduce((t,row)=>t+value(row),0);
- const unassigned=income.filter(row=>!row.received_by);
- const paidA=expenseRecords.filter(row=>row.expense_paid_by==='partner_a').reduce((t,row)=>t+value(row),0);
- const paidB=expenseRecords.filter(row=>row.expense_paid_by==='partner_b').reduce((t,row)=>t+value(row),0);
- const netA=receivedA-paidA,netB=receivedB-paidB;
- const fairA=Math.round((netA+netB)*Number(partnerAPercent)/100);
- return {receivedA,receivedB,receivedStudio,paidA,paidB,netA,netB,transfer:netA-fairA,unassignedCount:unassigned.length,unassignedCents:unassigned.reduce((t,row)=>t+value(row),0)};
 }

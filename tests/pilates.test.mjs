@@ -28,33 +28,3 @@ test('um pagamento já registado sem aulas no mês continua visível', () => {
   assert.equal(row.due, 0);
   assert.equal(row.payout.status, 'paid');
 });
-
-const {partnerSettlement} = loadPure('src/lib/studio.js', ['partnerSettlement']);
-
-test('acerto de contas: quem recebeu mais no bolso dá a diferença ao outro', () => {
-  const s = partnerSettlement({
-    charges: [
-      {amount_cents: 3500, received_by: 'partner_a'},
-      {amount_cents: 3500, received_by: 'partner_a'},
-      {amount_cents: 4500, received_by: 'partner_b'},
-      {amount_cents: 3500, received_by: 'studio'},
-      {amount_cents: 3000, received_by: null},
-    ],
-    incomeRecords: [{amount_cents: 1000, received_by: 'partner_b'}],
-    expenseRecords: [{amount_cents: 500, expense_paid_by: 'partner_a'}, {amount_cents: 9999, expense_paid_by: 'studio'}],
-    partnerAPercent: 50,
-  });
-  assert.equal(s.receivedA, 7000);
-  assert.equal(s.receivedB, 5500);
-  assert.equal(s.receivedStudio, 3500);
-  assert.equal(s.netA, 6500);
-  assert.equal(s.netB, 5500);
-  assert.equal(s.transfer, 500); // Rui dá 5 € ao Manuel
-  assert.equal(s.unassignedCount, 1);
-  assert.equal(s.unassignedCents, 3000);
-});
-
-test('acerto de contas respeita a percentagem e pode ser ao contrário', () => {
-  const s = partnerSettlement({charges: [{amount_cents: 10000, received_by: 'partner_b'}], partnerAPercent: 60});
-  assert.equal(s.transfer, -6000); // Manuel dá 60 € ao Rui
-});
