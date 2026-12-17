@@ -222,6 +222,39 @@ function sessionShortName(session, index) {
   return `Treino ${index + 1}`;
 }
 
+const WEEKDAYS_LONG = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const WEEKDAYS_SHORT = ['dom.', 'seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.'];
+const MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+function isoToDate(iso) {
+  const [year, month, day] = String(iso || '').split('-').map(Number);
+  return new Date(year, (month || 1) - 1, day || 1, 12);
+}
+
+// "quarta, 16 dez"
+function longDayLabel(iso) {
+  const date = isoToDate(iso);
+  return `${WEEKDAYS_LONG[date.getDay()]}, ${date.getDate()} ${MONTHS_SHORT[date.getMonth()]}`;
+}
+
+// "seg., 14 dez"
+function shortDayLabel(iso) {
+  const date = isoToDate(iso);
+  return `${WEEKDAYS_SHORT[date.getDay()]}, ${date.getDate()} ${MONTHS_SHORT[date.getMonth()]}`;
+}
+
+// Treino sugerido: o que vem a seguir ao último feito deste plano (rotação 1 → 2 → 3 → 1).
+function suggestedSessionFor(plan, completions = []) {
+  const sessions = plan?.sessions || [];
+  if (!sessions.length) return null;
+  const last = completions
+    .filter(item => item.planId === plan.id && item.sessionId && item.completedOn)
+    .sort((a, b) => String(a.completedOn).localeCompare(String(b.completedOn)))
+    .pop();
+  const index = last ? sessions.findIndex(session => session.id === last.sessionId) : -1;
+  return sessions[index >= 0 ? (index + 1) % sessions.length : 0];
+}
+
 function itemPrescription(item) {
   const sets = Number(item.sets) || 0;
   const volume = item.durationSeconds && !item.reps ? `${sets ? sets + ' × ' : ''}${Number(item.durationSeconds) >= 60 ? Math.round(Number(item.durationSeconds) / 60) + ' min' : item.durationSeconds + 's'}` : item.reps ? `${sets ? sets + ' × ' : ''}${item.reps}` : sets ? `${sets} séries` : '';
@@ -237,24 +270,6 @@ function sessionDistribution(session) {
     totals.set(group, (totals.get(group) || 0) + sets); total += sets;
   }));
   return [...totals.entries()].map(([group, sets]) => ({ group, percent: total ? Math.round(sets / total * 100) : 0 })).sort((a, b) => b.percent - a.percent);
-}
-
-function streakWeeks(completions = []) {
-  const days = new Set(completions.map(item => item.completedOn).filter(Boolean));
-  if (!days.size) return 0;
-  const weeks = new Set();
-  days.forEach(value => {
-    const [year, month, day] = value.split('-').map(Number);
-    const monday = startOfWeek(new Date(year, month - 1, day, 12));
-    weeks.add(isoLocal(monday));
-  });
-  let cursor = startOfWeek(new Date());
-  let streak = 0;
-  while (weeks.has(isoLocal(cursor))) {
-    streak += 1;
-    cursor = addDays(cursor, -7);
-  }
-  return streak;
 }
 
 function groupHistoryRows(setHistory, legacyLoads, activity) {
@@ -309,7 +324,7 @@ function WeekStrip({ completions, selectedDate, onSelect }) {
   const completed = useMemo(() => new Set(completions.map(item => item.completedOn).filter(Boolean)), [completions]);
   const base = addDays(startOfWeek(new Date()), offset * 7);
   const days = Array.from({ length: 7 }, (_, index) => addDays(base, index));
-  const labels = ['seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.', 'dom.'];
+  const labels = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
 
   function move(delta) {
     setOffset(current => current + delta);
@@ -333,15 +348,15 @@ function WeekStrip({ completions, selectedDate, onSelect }) {
         const iso = isoLocal(date);
         const done = completed.has(iso);
         const selected = selectedDate === iso;
+        const today = iso === isoLocal();
         return <button
           type="button"
-          className={cx('ufTrainingDay', selected && 'selected', done && 'completed')}
+          className={cx('ufTrainingDay', selected && 'selected', done && 'completed', today && 'today')}
           key={iso}
           onClick={() => onSelect(iso)}
         >
           <span>{labels[index]}</span>
-          <b>{date.getDate()}</b>
-          {done && <i aria-label="Treino realizado">🔥</i>}
+          <b aria-label={done ? 'Treino realizado' : undefined}>{date.getDate()}</b>
         </button>;
       })}
     </div>
@@ -1310,8 +1325,33 @@ export default function StudentTrainingExperience({ student, plans = [], complet
   const [previewRun, setPreviewRun] = useState(null);
 
   const selectedPlan = publishedPlans.find(plan=>plan.id===selectedPlanId) || publishedPlans[0] || null;
-  const selectedSession = selectedPlan?.sessions?.find(session=>session.id===selectedSessionId) || selectedPlan?.sessions?.[0] || null;
-  const streak = streakWeeks(completions);
+  const suggestedSession = useMemo(() => suggestedSessionFor(selectedPlan, completions), [selectedPlan, completions]);
+  const selectedSession = selectedPlan?.sessions?.find(session=>session.id===selectedSessionId) || suggestedSession || null;
+  const todayIso = isoLocal();
+  const weekStartIso = isoLocal(startOfWeek(new Date()));
+  const weekWorkouts = new Set(completions.map(item => item.completedOn).filter(day => day && day >= weekStartIso && day <= todayIso)).size;
+  const todayDone = completions.some(item => item.completedOn === todayIso);
+  const lastDoneBySession = useMemo(() => {
+    const map = new Map();
+    completions.forEach(item => {
+      if (!item.sessionId || !item.completedOn) return;
+      if (!map.has(item.sessionId) || map.get(item.sessionId) < item.completedOn) map.set(item.sessionId, item.completedOn);
+    });
+    return map;
+  }, [completions]);
+  const monthStats = useMemo(() => {
+    const monthPrefix = todayIso.slice(0, 7);
+    const days = new Set(completions.map(item => item.completedOn).filter(day => day && day.startsWith(monthPrefix)));
+    const runs = workoutRuns.filter(run => run.status === 'completed' && String(run.workoutDate || '').startsWith(monthPrefix));
+    const seconds = runs.reduce((sum, run) => sum + (Number(run.summary?.durationSeconds) || 0), 0);
+    const kg = runs.reduce((sum, run) => sum + (Number(run.summary?.volumeKg) || 0), 0);
+    return {
+      month: MONTHS_SHORT[new Date().getMonth()],
+      workouts: days.size,
+      hours: seconds >= 3600 ? `${Math.round(seconds / 360) / 10}`.replace('.', ',') + 'h' : seconds > 0 ? `${Math.round(seconds / 60)} min` : '',
+      volume: kg >= 1000 ? `${(Math.round(kg / 100) / 10)}`.replace('.', ',') + ' t' : kg > 0 ? `${Math.round(kg)} kg` : '',
+    };
+  }, [completions, workoutRuns, todayIso]);
   const lastCompletionDate = useMemo(() => (completions || [])
     .map(item => item.completedOn)
     .filter(Boolean)
@@ -1328,7 +1368,7 @@ export default function StudentTrainingExperience({ student, plans = [], complet
   useEffect(() => {
     if (!selectedPlan) return;
     const exists = selectedPlan.sessions?.some(session=>session.id===selectedSessionId);
-    if (!exists) setSelectedSessionId(selectedPlan.sessions?.[0]?.id || '');
+    if (selectedSessionId && !exists) setSelectedSessionId('');
   }, [selectedPlan?.id, selectedPlan?.sessions?.length]);
 
   useEffect(() => {
@@ -1439,6 +1479,7 @@ export default function StudentTrainingExperience({ student, plans = [], complet
     setLastSummary(summary);
     setView('home');
     setActiveRun(null);
+    setSelectedSessionId('');
     window.dispatchEvent(new Event('uf:exercise-load-saved'));
     setSelectedDate(activeRun.workoutDate);
     try {
@@ -1471,7 +1512,7 @@ export default function StudentTrainingExperience({ student, plans = [], complet
     <div className="ufStudentTrainingExperience">
       <div className="ufCxHead">
         <div><h1>{trainerMode ? (student?.name || 'Aluno') : 'Meu treino'}</h1>{selectedPlan && <small>{selectedPlan.title}{trainerMode ? ' · modo treinador' : ''}</small>}</div>
-        <span className="ufCxStreak"><Flame size={15}/>{streak} {streak===1?'sem.':'sem.'}</span>
+        {weekWorkouts > 0 && <span className="ufCxStreak"><Flame size={15}/><b>{weekWorkouts}</b> {weekWorkouts===1?'treino':'treinos'} esta semana</span>}
       </div>
 
       <WeekStrip completions={completions} selectedDate={selectedDate} onSelect={setSelectedDate}/>
@@ -1480,10 +1521,10 @@ export default function StudentTrainingExperience({ student, plans = [], complet
         {selectedDateRuns.map(run => {
           const summary = run.summary || {};
           return <article className="ufTrainingHistoryCard" key={run.id}>
-            <div className="ufTrainingHistoryIcon">🔥</div>
+            <div className="ufTrainingHistoryIcon"><CheckCircle2 size={20}/></div>
             <div className="ufTrainingHistoryMain">
-              <b>{run.planTitle || 'Treino realizado'}</b>
-              <span>{run.sessionTitle || selectedDate}</span>
+              <b>{run.sessionTitle || run.planTitle || 'Treino realizado'}</b>
+              <span>{selectedDate === todayIso ? 'Feito hoje' : `Feito ${longDayLabel(selectedDate)}`}</span>
               <div className="ufTrainingHistoryMeta">
                 {summary.durationSeconds != null && <small><Timer size={12}/>{formatDuration(summary.durationSeconds)}</small>}
                 {summary.volumeKg != null && <small><Dumbbell size={12}/>{formatKg(summary.volumeKg)} kg</small>}
@@ -1492,15 +1533,17 @@ export default function StudentTrainingExperience({ student, plans = [], complet
             </div>
           </article>;
         })}
-      </div> : dayCompletion && <div className="ufTrainingDayHistoryNotice"><span>🔥</span><div><b>{dayCompletionPlan?.title || 'Treino realizado'}</b><small>{dayCompletionSession?.title ? `${dayCompletionSession.title} · ${selectedDate}` : selectedDate}</small></div></div>}
+      </div> : dayCompletion && <div className="ufTrainingDayHistoryNotice"><span><CheckCircle2 size={20}/></span><div><b>{dayCompletionSession?.title || dayCompletionPlan?.title || 'Treino realizado'}</b><small>{selectedDate === todayIso ? 'Feito hoje' : `Feito ${longDayLabel(selectedDate)}`}</small></div></div>}
 
       {error && <div className="errorBanner">{error}</div>}
       {lastSummary && <div className="ufTrainingSuccessNote"><CheckCircle2/><span>Treino concluído · {lastSummary.completionPercent}% · {formatDuration(lastSummary.durationSeconds)}</span></div>}
 
       {!selectedPlan ? <section className="ufTrainingNoPlan">
         <Dumbbell/>
-        <h2>Ainda não tens um plano publicado</h2>
-        <p>Quando o teu professor publicar o plano, aparecerá aqui.</p>
+        <div>
+          <h2>Ainda não tens plano</h2>
+          <p>O teu professor está a prepará-lo. Quando estiver pronto, aparece aqui.</p>
+        </div>
       </section> : activeRun && activeRun.ledBy && !trainerMode ? <section className="ufTrainingCurrentCard active-run ufTrainerLock">
         <h2>{activeRun.sessionTitle || activeRun.planTitle || selectedPlan.title}</h2>
         {getViewAs() ? <>
@@ -1512,19 +1555,35 @@ export default function StudentTrainingExperience({ student, plans = [], complet
         <h2>{activeRun.sessionTitle || activeRun.planTitle || selectedPlan.title}</h2>
         {trainerMode && !activeRun.ledBy && <p>O aluno tem este treino aberto na app dele. Ao continuar, passas a ser tu a registá-lo.</p>}
         <button type="button" className="ufBigYellowButton" disabled={busy} onClick={resumeActiveRun}>{busy?'A carregar…':trainerMode?'Continuar a registar':'Continuar treino'}</button>
-      </section> : <section className="ufTrainingCurrentCard ufCxCard">
-        <span className="ufCxKicker">Treino de hoje</span>
+      </section> : <><section className="ufTrainingCurrentCard ufCxCard ufCxToday">
+        <span className="ufCxKicker">{todayDone ? 'Próximo treino' : `Hoje · ${longDayLabel(todayIso)}`}</span>
         {publishedPlans.length > 1 && <select className="ufCxPlanSelect" aria-label="Plano" value={selectedPlan.id} onChange={event=>{setSelectedPlanId(event.target.value);setSelectedSessionId('');}}>
           {publishedPlans.map(plan=><option key={plan.id} value={plan.id}>{plan.title}</option>)}
         </select>}
-        {(selectedPlan.sessions || []).length > 1 && <div className="ufCxTabs">{(selectedPlan.sessions || []).map((session,index)=><button key={session.id||index} type="button" className={session.id===selectedSession?.id?'on':''} onClick={()=>setSelectedSessionId(session.id)}>{sessionShortName(session,index)}</button>)}</div>}
-        <h2>{sessionGroups(selectedSession).join(', ') || selectedSession?.description || 'Treino'}</h2>
-        <small className="ufCxMeta">{sessionExerciseCount(selectedSession)} exercícios · ~{sessionMinutes(selectedSession)} min · último: {(() => { const last = completions.filter(item => item.sessionId === selectedSession?.id).map(item => item.completedOn).sort().pop(); return last ? `${last.slice(8,10)}/${last.slice(5,7)}` : 'nunca'; })()}</small>
-        <button type="button" className="ufBigYellowButton" disabled={busy} onClick={()=>begin(selectedSession)}><Play size={17}/>{busy?'A iniciar…':'Iniciar treino'}</button>
+        <h2>{(() => { const index = (selectedPlan.sessions || []).findIndex(session => session.id === selectedSession?.id); const groups = sessionGroups(selectedSession).join(', ') || selectedSession?.description || ''; return (selectedPlan.sessions || []).length > 1 ? `${sessionShortName(selectedSession, Math.max(0, index))}${groups ? ' · ' + groups : ''}` : (groups || 'Treino'); })()}</h2>
+        <small className="ufCxMeta">{sessionExerciseCount(selectedSession)} exercícios · cerca de {sessionMinutes(selectedSession)} min</small>
+        <button type="button" className="ufBigYellowButton" disabled={busy} onClick={()=>begin(selectedSession)}><Play size={17}/>{busy?'A iniciar…':'Começar treino'}</button>
         <button type="button" className="ufCxLink" onClick={()=>setView('plan')}>Ver exercícios ›</button>
-      </section>}
+      </section>
+      {(selectedPlan.sessions || []).length > 1 && <section className="ufCxPlanList">
+        <span className="ufCxKicker">O teu plano</span>
+        {(selectedPlan.sessions || []).map((session, index) => {
+          const last = lastDoneBySession.get(session.id);
+          const on = session.id === selectedSession?.id;
+          const next = session.id === suggestedSession?.id;
+          const groups = sessionGroups(session).join(', ') || session.description || '';
+          return <button key={session.id || index} type="button" className={cx('ufCxPlanItem', on && 'on')} onClick={() => setSelectedSessionId(session.id)}>
+            <span className="ufCxPlanNum">{index + 1}</span>
+            <span className="ufCxPlanText">
+              <b>{sessionShortName(session, index)}{groups ? ` · ${groups}` : ''}</b>
+              <small className={next && last !== todayIso ? 'next' : ''}>{last === todayIso ? 'Feito hoje' : next ? 'Próximo' : last ? `Feito ${shortDayLabel(last)}` : 'Ainda não feito'}</small>
+            </span>
+            <ChevronRight size={18}/>
+          </button>;
+        })}
+      </section>}</>}
 
-      <StudentTrainingProgress studentId={studentId} onOpenPage={()=>setView('progress')}/>
+      <StudentTrainingProgress studentId={studentId} onOpenPage={()=>setView('progress')} stats={monthStats}/>
 
       {daysSinceLastWorkout != null && daysSinceLastWorkout >= 7 && <p className="ufCxCaution">● {daysSinceLastWorkout} dias sem treinar — recomeça com calma.</p>}
     </div>

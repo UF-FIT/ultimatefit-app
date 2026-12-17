@@ -238,7 +238,7 @@ function MuscleBodyMap({ records }) {
   </div>;
 }
 
-export default function StudentTrainingProgress({ studentId, onOpenPage }) {
+export default function StudentTrainingProgress({ studentId, onOpenPage, stats }) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState('muscle');
   const [offset, setOffset] = useState(0);
@@ -306,7 +306,14 @@ export default function StudentTrainingProgress({ studentId, onOpenPage }) {
       onClick={() => onOpenPage ? onOpenPage() : setOpen(value => !value)}
       aria-expanded={onOpenPage ? false : open}
     >
-      <span>Meu progresso</span>
+      <span className="studentTrainingProgressLabel">
+        <span>Meu progresso</span>
+        {stats && stats.workouts > 0 && <span className="studentTrainingProgressStats">
+          <small><b>{stats.workouts}</b> {stats.workouts === 1 ? 'treino' : 'treinos'} em {stats.month}.</small>
+          {stats.hours && <small><b>{stats.hours}</b> a treinar</small>}
+          {stats.volume && <small><b>{stats.volume}</b> levantados</small>}
+        </span>}
+      </span>
       {onOpenPage ? <ChevronRight size={24}/> : open ? <ChevronDown size={24}/> : <ChevronRight size={24}/>}
     </button>
 
