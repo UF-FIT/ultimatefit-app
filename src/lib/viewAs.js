@@ -28,7 +28,7 @@ const readOnlyError=()=>new Error(VIEW_AS_MESSAGE);
 const READ_RPCS=new Set([
  'can_manage_assessment_student','can_manage_challenges_global','challenge_leaderboard','challenge_participant_counts',
  'current_student_has_required_parq','get_student_module_permissions','invoice_enabled_students','parq_status_for_student',
- 'payment_access','payment_can_manage','pt_snapshot','student_module_access','studio_personal_training_summary',
+ 'payment_access','payment_can_manage','pt_attendance_summary','pt_snapshot','student_module_access','studio_personal_training_summary',
  'studio_workspace_id','trainer_has_permission',
 ]);
 const READ_RPC=/^(get|can|is|has|list|my)_/i;

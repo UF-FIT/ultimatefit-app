@@ -22,6 +22,7 @@ import { supabase } from '../lib/supabase';
 import { showSuccessHud } from '../lib/successHud';
 import { authEmailCooldownLeft, markAuthEmailSent, rateLimitMessage } from '../lib/authEmailCooldown';
 import TrainingActivityCalendar from './TrainingActivityCalendar';
+import { AttendanceProfileCard } from './AttendanceSummary';
 import ProfessorWorkoutAnalytics from './ProfessorWorkoutAnalytics';
 import {
   buildStudentAccessMessage, fetchAvailableTrainers, invokeStudentAction,
@@ -494,6 +495,7 @@ function StudentProfile({ student, currentUser, trainers, assessments, onBack, o
       {todos.length?<section className="ufSpTodo"><b>{todos.length===1?'1 coisa por fazer':`${todos.length} coisas por fazer`}</b>{todos.map(t=><button type="button" key={t.label} onClick={t.go}>{t.label}<ChevronRight size={15}/></button>)}</section>:<section className="ufSpTodo ok"><b>Tudo em dia</b><small>Plano ativo e avaliação em dia.</small></section>}
       <div className="ufSpKpis"><div><small>Esta semana</small><b>{weekCount} {weekCount===1?'treino':'treinos'}</b></div><div><small>Último treino</small><b>{shortDate(lastTraining)}</b></div></div>
       <TrainingActivityCalendar completions={studentCompletions} weekFirst/>
+      {currentUser.role !== 'aluno' && <AttendanceProfileCard studentId={student.id}/>}
       <div className="ufSpList">
         <SpRow icon={Apple} title="Plano alimentar" sub={student.nutritionEnabled?(foods[0]?.title||'Sem plano'):'Secção desligada para o aluno'} onClick={()=>onNavigate?.('nutrition',{studentId:student.id})}/>
         <SpRow icon={Flag} title="Desafios" sub="Ver desafios do aluno" onClick={()=>onNavigate?.('challenges',{studentId:student.id})}/>
