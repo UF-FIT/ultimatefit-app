@@ -79,11 +79,15 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 
 - Loading (arranque `index.html` + `AppLoadingScreen`): símbolo U + anel amarelo, fundo preto, sem foto (escolha do Rui, 15 dez 2026).
 
+## Faturas-recibo dos alunos (21 dez 2026)
+- Emitidas pelo Claude no FIZ (app.fiz.co, plano Base grátis, conta do Rui), no browser da app Claude: "Repetir" a última fatura do aluno, mudar Observações para o mês, Emitir. **Não** enviar pelo FIZ.
+- Email ao aluno a partir de **geral@ultimatefit.pt** (Brevo, design "Pagamento recebido", opção C), com o PDF em anexo e cópia oculta para geral@: inserir linha em `invoice_email_outbox` (pdf_url = link temporário do PDF do FIZ) e chamar `invoice_outbox_send(id)` → edge function `send-fiz-invoice`.
+- Alunos: Maria Fernanda (Treino 70 €), Filipe (Treino Duo 120 €). Novembro emitido e enviado (FR FIZ.CO/7 e /8). Todos os meses o Claude pede OK ao Rui antes de emitir.
+
 ## 6. Pendente / em pausa
 
 **Em pausa (só retomar quando o Rui pedir)**
 - **MB WAY**: branch `mbway` (não publicado). Edge function `mbway` e migração `20261208233000_mbway_payments.sql` já aplicadas na BD. Cada professor recebe à parte.
-- **Faturas para alunos**.
 
 **Do lado do Rui (por fazer)**
 - Aprovar a eliminação da tabela `app_notices` (dizer "apaga a tabela").
