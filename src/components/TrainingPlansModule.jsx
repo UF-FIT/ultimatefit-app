@@ -5,18 +5,20 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Archive, Check, Play, ArchiveRestore, CalendarDays, CheckCircle2, ChevronDown, ChevronRight,
   CirclePlay, Copy, Dumbbell, Edit3, Eye, FilePenLine, GripVertical, Layers3, LockKeyhole,
-  ListPlus, Plus, Save, Search, Timer, Trash2, UserRound, X
+  ListPlus, MoreHorizontal, Plus, Save, Search, Timer, Trash2, UserRound, X
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import ExerciseMedia from './ExerciseMedia';
 import StudentTrainingExperience from './StudentTrainingExperience';
 import {
-  archiveWorkoutPlan, restoreWorkoutPlan, canManageWorkoutPlans, deleteWorkoutPlanPermanently, formatSeconds, saveWorkoutPlan, recordWorkoutCompletion
+  archiveWorkoutPlan, restoreWorkoutPlan, canManageWorkoutPlans, deleteWorkoutPlanPermanently, formatSeconds, saveWorkoutPlan, recordWorkoutCompletion, updateWorkoutPlanSettings
 } from '../lib/training';
 import { getSessionStretchingRecommendations, stretchingRules } from '../lib/stretching';
+import { showSuccessHud } from '../lib/successHud';
 import '../styles/training-plans-fix.css';
 import '../styles/plans-by-student.css';
 import '../styles/plan-editor-wizard.css';
+import '../styles/plan-viewer-actions.css';
 
 const cx = (...items) => items.filter(Boolean).join(' ');
 const workoutTitle = index => `Treino ${String.fromCharCode(65 + index)}`;
@@ -124,12 +126,49 @@ function AutomaticStretching({ session, studentFacing = false }) {
   </section>;
 }
 
-function PlanViewer({ plan, student, canManage, readOnlyReason = '', blockTypes = [], onBack, onEdit, onArchive, onRestore, onDelete, onDuplicate, onPreview, previewMode = false, onExitPreview, studentView = false, completions = [], completionBusy = false, onCompleteSession }) {
+// Ações do professor sobre o plano: Editar e Publicar sempre à vista, o resto no menu "…".
+function PlanMainActions({ plan, busy, onEdit, onPublish, onRestore }) {
+  return <>
+    <button type="button" className="secondary" disabled={Boolean(busy)} onClick={onEdit}><Edit3 size={17}/>Editar</button>
+    {plan.status === 'archived'
+      ? <button type="button" className="primary" disabled={Boolean(busy)} onClick={onRestore}><ArchiveRestore size={17}/>{plan.publishedAt ? 'Reativar plano' : 'Restaurar rascunho'}</button>
+      : plan.status === 'published'
+        ? <span className="planPublishedState" role="status"><CheckCircle2 size={17}/>Publicado</span>
+        : <button type="button" className="primary" disabled={Boolean(busy)} onClick={onPublish}><Check size={18}/>{busy === 'status' ? 'A publicar…' : 'Publicar plano'}</button>}
+  </>;
+}
+
+function PlanMoreMenu({ plan, busy, onPreview, onDuplicate, onUnpublish, onArchive, onDelete }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = event => { if (event.key === 'Escape') setOpen(false); };
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, [open]);
+  const choose = action => () => { setOpen(false); action(); };
+  return <div className="planMoreMenu">
+    <button type="button" className="planMoreButton" aria-label="Mais ações do plano" aria-haspopup="menu" aria-expanded={open} disabled={Boolean(busy)} onClick={() => setOpen(value => !value)}><MoreHorizontal size={20}/></button>
+    {open && <>
+      <div className="planMoreBackdrop" onClick={() => setOpen(false)}/>
+      <div className="planMoreList" role="menu">
+        <button type="button" role="menuitem" onClick={choose(onPreview)}><Eye size={17}/>Ver como aluno</button>
+        <button type="button" role="menuitem" onClick={choose(onDuplicate)}><Copy size={17}/>Duplicar plano</button>
+        {plan.status === 'published' && <button type="button" role="menuitem" onClick={choose(onUnpublish)}><FilePenLine size={17}/>Passar a rascunho</button>}
+        {plan.status !== 'archived' && <button type="button" role="menuitem" onClick={choose(onArchive)}><Archive size={17}/>Arquivar</button>}
+        <button type="button" role="menuitem" className="danger" onClick={choose(onDelete)}><Trash2 size={17}/>Eliminar definitivamente</button>
+      </div>
+    </>}
+  </div>;
+}
+
+function PlanViewer({ plan, student, canManage, readOnlyReason = '', blockTypes = [], onBack, onEdit, busy = '', actionError = '', onPublish, onUnpublish, onToggleStretching, onArchive, onRestore, onDelete, onDuplicate, onPreview, previewMode = false, onExitPreview, studentView = false, completions = [], completionBusy = false, onCompleteSession }) {
   const [openExercise, setOpenExercise] = useState(null);
   const [label, tone] = planStatus(plan);
   const typeByCode = Object.fromEntries(blockTypes.map(type => [type.code, type]));
   const todayCompletion = completions.find(item => item.completedOn === localToday());
-  return <div className={cx('trainingViewer', previewMode && 'studentPreviewMode')} data-student-id={plan.studentId || student?.id || ''}>
+  const mainActions = canManage ? <PlanMainActions plan={plan} busy={busy} onEdit={onEdit} onPublish={onPublish} onRestore={onRestore}/> : null;
+  return <div className={cx('trainingViewer', canManage && 'planManaged', previewMode && 'studentPreviewMode')} data-student-id={plan.studentId || student?.id || ''}>
     {previewMode ? <div className="studentPreviewBanner"><div><Eye size={18}/><span><b>Pré-visualização · visão do aluno</b><small>Estás a ver este plano sem os controlos de edição do professor.</small></span></div><button className="secondary" onClick={onExitPreview}>Voltar à visão do professor</button></div> : <button className="backButton" onClick={onBack}><ArrowLeft size={17}/>Voltar aos planos</button>}
     <section className="trainingPlanHero card pad">
       <div>
@@ -137,13 +176,22 @@ function PlanViewer({ plan, student, canManage, readOnlyReason = '', blockTypes 
         <h1>{plan.title}</h1>
         <p>{plan.description || plan.goal || 'Plano de treino individual.'}</p>
         <div className="trainingHeroMeta">
-          <Badge tone={tone}>{label}</Badge>
+          <Badge tone={tone}>{canManage && plan.status === 'draft' ? 'Rascunho · o aluno não vê' : label}</Badge>
           {student && <span><UserRound size={14}/>{student.name}</span>}
           {(plan.startDate || plan.endDate) && <span><CalendarDays size={14}/>{plan.startDate || '—'} → {plan.endDate || '—'}</span>}
         </div>
       </div>
-      {canManage && <div className="trainingHeroActions"><button className="secondary" onClick={onPreview}><Eye size={16}/>Ver como aluno</button><button className="secondary" onClick={onDuplicate}><Copy size={16}/>Duplicar plano</button><button className="secondary" onClick={onEdit}><Edit3 size={16}/>Editar</button>{plan.status === 'archived' ? <button className="primary" onClick={onRestore}><ArchiveRestore size={16}/>{plan.publishedAt ? 'Reativar plano' : 'Restaurar rascunho'}</button> : <button className="secondary" onClick={onArchive}><Archive size={16}/>Arquivar</button>}<button className="secondary destructiveButton" onClick={onDelete}><Trash2 size={16}/>Eliminar definitivamente</button></div>}
+      {canManage && <PlanMoreMenu plan={plan} busy={busy} onPreview={onPreview} onDuplicate={onDuplicate} onUnpublish={onUnpublish} onArchive={onArchive} onDelete={onDelete}/>}
+      {canManage && <div className="planHeroControls">
+        <div className="ufWizSwitch planStretchSwitch">
+          <div><b>Alongamentos automáticos</b><small>Junta alongamentos no fim de cada treino.</small></div>
+          <label className="switchControl" title="Ativar ou desativar alongamentos automáticos"><input type="checkbox" aria-label="Alongamentos automáticos" checked={plan.autoStretchingEnabled !== false} disabled={Boolean(busy)} onChange={event => onToggleStretching(event.target.checked)}/><span aria-hidden="true"></span></label>
+        </div>
+        <div className="planActionsInline">{mainActions}</div>
+      </div>}
+      {canManage && actionError && <div className="errorBanner planActionError" role="alert">{actionError}</div>}
     </section>
+    {canManage && createPortal(<div className="planActionsBar">{mainActions}</div>, document.body)}
     {readOnlyReason && !studentView && !previewMode && <div className="trainingReadOnlyBanner"><LockKeyhole size={18}/><div><b>Plano em modo só de leitura</b><span>{readOnlyReason}</span></div></div>}
 
     <div className="trainingSessionsView">
@@ -291,7 +339,9 @@ function PlanEditor({ initialPlan, students, exercises, blockTypes = [], onCance
     finally { setBusy(false); }
   }
 
-  const stepTitles = ['Dados do plano', 'Treinos', 'Rever e publicar'];
+  // Um plano já publicado guarda-se como publicado: nunca desaparece ao aluno por engano.
+  const isPublished = Boolean(initialPlan?.id) && initialPlan.status === 'published';
+  const stepTitles = ['Dados do plano', 'Treinos', isPublished ? 'Rever e guardar' : 'Rever e publicar'];
   const goStep = next => {
     setError('');
     if (next > 1 && !draft.studentId) { setStep(1); setError('Seleciona o aluno.'); return; }
@@ -383,11 +433,13 @@ function PlanEditor({ initialPlan, students, exercises, blockTypes = [], onCance
 
     <div className="trainingStickyActions ufWizBar">
       {step < 3 ? <>
-        <button type="button" className="secondary" disabled={busy} onClick={() => step === 1 ? onCancel() : submit('draft')}>{step === 1 ? 'Cancelar' : <><Save size={16}/>Guardar rascunho</>}</button>
+        <button type="button" className="secondary" disabled={busy} onClick={() => step === 1 ? onCancel() : submit(isPublished ? 'published' : 'draft')}>{step === 1 ? 'Cancelar' : <><Save size={16}/>{isPublished ? 'Guardar' : 'Guardar rascunho'}</>}</button>
         <button type="button" className="primary" disabled={busy} onClick={() => goStep(step + 1)}>Seguinte<ChevronRight size={17}/></button>
       </> : <>
-        <button type="button" className="secondary" disabled={busy} onClick={() => submit('draft')}><Save size={16}/>Guardar rascunho</button>
-        <button type="button" className="primary" disabled={busy} onClick={() => submit('published')}><CheckCircle2 size={17}/>{busy ? 'A guardar…' : 'Publicar plano'}</button>
+        {isPublished
+          ? <button type="button" className="secondary" disabled={busy} onClick={() => goStep(2)}><ArrowLeft size={16}/>Anterior</button>
+          : <button type="button" className="secondary" disabled={busy} onClick={() => submit('draft')}><Save size={16}/>Guardar rascunho</button>}
+        <button type="button" className="primary" disabled={busy} onClick={() => submit('published')}><CheckCircle2 size={17}/>{busy ? 'A guardar…' : isPublished ? 'Guardar alterações' : 'Publicar plano'}</button>
       </>}
     </div>
   </div>;
@@ -405,6 +457,7 @@ export default function TrainingPlansModule({ context = {}, onNavigate }) {
   const [duplicateOpen, setDuplicateOpen] = useState(false);
   const [duplicateStudentId, setDuplicateStudentId] = useState('');
   const [completionBusy, setCompletionBusy] = useState(false);
+  const [planBusy, setPlanBusy] = useState('');
   const [filterStudent, setFilterStudent] = useState(context.studentId || 'all');
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
@@ -426,7 +479,7 @@ export default function TrainingPlansModule({ context = {}, onNavigate }) {
   const [planSearchOpen, setPlanSearchOpen] = useState(false);
   useEffect(() => { if (currentUser.role !== 'aluno') canManageWorkoutPlans().then(setCanManage); }, [currentUser.id, currentUser.role]);
   useEffect(() => { if (context.studentId) setFilterStudent(context.studentId); }, [context.studentId]);
-  useEffect(() => { setActivePlanId(planIdFromUrl); setPreviewMode(false); }, [planIdFromUrl]);
+  useEffect(() => { setActivePlanId(planIdFromUrl); setPreviewMode(false); setError(''); }, [planIdFromUrl]);
 
   const setPlanRoute = (planId, { replace = false } = {}) => {
     const params = new URLSearchParams(location.search);
@@ -455,13 +508,32 @@ export default function TrainingPlansModule({ context = {}, onNavigate }) {
     const readOnlyReason = currentUser.role !== 'aluno' && !canManageActivePlan
       ? `Este aluno está associado a ${responsibleTrainerName}. Podes consultar o plano, mas apenas o professor responsável pode criar, editar, arquivar, restaurar, duplicar ou eliminar os seus planos.`
       : '';
+    const changePlan = async (kind, changes, failure, done) => {
+      if (!canManageActivePlan || planBusy) return;
+      setPlanBusy(kind); setError('');
+      try {
+        await updateWorkoutPlanSettings(activePlan, changes);
+        await refreshTraining();
+        if (done) showSuccessHud(done[0], done[1], 2200);
+      } catch (err) { setError(err.message || failure); }
+      finally { setPlanBusy(''); }
+    };
+    const publishPlan = () => {
+      if (!activePlan.sessions.some(session => session.blocks.some(block => block.items.length))) { setError('Para publicar, adiciona pelo menos um exercício ao plano.'); return; }
+      changePlan('status', { status: 'published' }, 'Não foi possível publicar o plano.', ['Plano publicado', 'O aluno já o pode ver na app.']);
+    };
+    const unpublishPlan = () => {
+      if (!window.confirm('Passar este plano a rascunho? O aluno deixa de o ver até voltares a publicar.')) return;
+      changePlan('status', { status: 'draft' }, 'Não foi possível passar o plano a rascunho.');
+    };
+    const toggleStretching = enabled => changePlan('stretching', { autoStretchingEnabled: enabled }, 'Não foi possível alterar os alongamentos.');
     const openDuplicate=()=>{if(!canManageActivePlan)return;setDuplicateStudentId(activePlan.studentId);setDuplicateOpen(true)};
     const confirmDuplicate=()=>{
       const target=duplicateStudentId||activePlan.studentId;
       setDuplicateOpen(false);setPreviewMode(false);setPlanRoute('', { replace: true });setEditing(duplicatePlanFor(activePlan,target));
     };
     return <>
-      <PlanViewer plan={activePlan} student={student} canManage={canManageActivePlan && !previewMode} readOnlyReason={readOnlyReason} blockTypes={data.blockTypes||[]} previewMode={previewMode} studentView={currentUser.role==='aluno'} completions={(data.workoutCompletions||[]).filter(item=>item.studentId===activePlan.studentId)} completionBusy={completionBusy} onCompleteSession={async session=>{if(!student||currentUser.role!=='aluno')return;setCompletionBusy(true);setError('');try{await recordWorkoutCompletion({studentId:student.id,planId:activePlan.id,sessionId:session.id,completedOn:localToday(),source:'student'});await refreshTraining()}catch(err){setError(err.message||'Não foi possível registar o treino.')}finally{setCompletionBusy(false)}}} onExitPreview={()=>setPreviewMode(false)} onBack={() => {setPreviewMode(false);setPlanRoute('')}} onPreview={()=>setPreviewMode(true)} onDuplicate={openDuplicate} onEdit={() => setEditing(deepCopyPlan(activePlan))} onArchive={async () => { if (!window.confirm('Arquivar este plano? O aluno deixará de o ver como plano ativo. Poderás reativá-lo mais tarde.')) return; try { await archiveWorkoutPlan(activePlan.id); await refreshTraining(); setPlanRoute('', { replace: true }); } catch (err) { setError(err.message); } }} onRestore={async () => { const wasPublished = Boolean(activePlan.publishedAt); const message = wasPublished ? 'Reativar este plano? Voltará a ficar publicado e visível para o aluno.' : 'Restaurar este plano? Voltará ao estado de rascunho.'; if (!window.confirm(message)) return; try { await restoreWorkoutPlan(activePlan.id); await refreshTraining(); } catch (err) { setError(err.message || 'Não foi possível restaurar o plano.'); } }} onDelete={async () => { if (!window.confirm('Eliminar definitivamente este plano de treino? Esta ação não pode ser anulada. Os registos de treinos já concluídos pelo aluno são preservados.')) return; try { await deleteWorkoutPlanPermanently(activePlan.id); await refreshTraining(); setPreviewMode(false); setPlanRoute('', { replace: true }); } catch (err) { setError(err.message||'Não foi possível eliminar o plano.'); } }}/>
+      <PlanViewer plan={activePlan} student={student} canManage={canManageActivePlan && !previewMode} readOnlyReason={readOnlyReason} blockTypes={data.blockTypes||[]} previewMode={previewMode} studentView={currentUser.role==='aluno'} completions={(data.workoutCompletions||[]).filter(item=>item.studentId===activePlan.studentId)} completionBusy={completionBusy} onCompleteSession={async session=>{if(!student||currentUser.role!=='aluno')return;setCompletionBusy(true);setError('');try{await recordWorkoutCompletion({studentId:student.id,planId:activePlan.id,sessionId:session.id,completedOn:localToday(),source:'student'});await refreshTraining()}catch(err){setError(err.message||'Não foi possível registar o treino.')}finally{setCompletionBusy(false)}}} onExitPreview={()=>setPreviewMode(false)} onBack={() => {setPreviewMode(false);setPlanRoute('')}} onPreview={()=>setPreviewMode(true)} onDuplicate={openDuplicate} onEdit={() => setEditing(deepCopyPlan(activePlan))} busy={planBusy} actionError={error} onPublish={publishPlan} onUnpublish={unpublishPlan} onToggleStretching={toggleStretching} onArchive={async () => { if (!window.confirm('Arquivar este plano? O aluno deixará de o ver como plano ativo. Poderás reativá-lo mais tarde.')) return; try { await archiveWorkoutPlan(activePlan.id); await refreshTraining(); setPlanRoute('', { replace: true }); } catch (err) { setError(err.message); } }} onRestore={async () => { const wasPublished = Boolean(activePlan.publishedAt); const message = wasPublished ? 'Reativar este plano? Voltará a ficar publicado e visível para o aluno.' : 'Restaurar este plano? Voltará ao estado de rascunho.'; if (!window.confirm(message)) return; try { await restoreWorkoutPlan(activePlan.id); await refreshTraining(); } catch (err) { setError(err.message || 'Não foi possível restaurar o plano.'); } }} onDelete={async () => { if (!window.confirm('Eliminar definitivamente este plano de treino? Esta ação não pode ser anulada. Os registos de treinos já concluídos pelo aluno são preservados.')) return; try { await deleteWorkoutPlanPermanently(activePlan.id); await refreshTraining(); setPreviewMode(false); setPlanRoute('', { replace: true }); } catch (err) { setError(err.message||'Não foi possível eliminar o plano.'); } }}/>
       {duplicateOpen && <div className="overlay" onClick={()=>setDuplicateOpen(false)}><div className="modal duplicatePlanModal" onClick={event=>event.stopPropagation()}><div className="title"><div><span className="eyebrow">DUPLICAR PLANO</span><h2>Aplicar a outro aluno</h2></div><button className="iconButton" onClick={()=>setDuplicateOpen(false)}><X/></button></div><p>É criada uma nova cópia em rascunho. O plano original não é alterado.</p><label className="duplicatePlanStudent">Aluno<select value={duplicateStudentId} onChange={event=>setDuplicateStudentId(event.target.value)}>{manageableStudents.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label><div className="modalActions"><button className="secondary" onClick={()=>setDuplicateOpen(false)}>Cancelar</button><button className="primary" onClick={confirmDuplicate}><Copy size={16}/>Criar cópia</button></div></div></div>}
     </>;
   }

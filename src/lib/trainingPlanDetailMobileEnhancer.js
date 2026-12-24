@@ -142,11 +142,6 @@ function enhanceViewer(viewer){
   if(!hero||!sessionsWrap||!sessions.length) return;
 
   formatPlanStatus(hero);
-  const deleteButton=[...hero.querySelectorAll('.trainingHeroActions button')].find(btn=>/eliminar/i.test(btn.textContent||''));
-  if(deleteButton){
-    const textNodes=[...deleteButton.childNodes].filter(node=>node.nodeType===Node.TEXT_NODE);
-    textNodes.forEach(node=>{if(/eliminar/i.test(node.textContent||'')) node.textContent='Eliminar';});
-  }
 
   const infos=sessions.map(sessionInfo);
   const totalSets=infos.reduce((sum,item)=>sum+item.sets,0);
@@ -191,6 +186,14 @@ function enhanceViewer(viewer){
   back.innerHTML='← Voltar ao resumo do plano';
   back.hidden=true;
   back.addEventListener('click',closeSession);
+
+  // Plano com um só treino: os exercícios aparecem logo, sem o passo "Treinos do plano".
+  if(sessions.length===1){
+    sessionsWrap.after(summary);
+    const header=sessions[0].querySelector(':scope > .trainingSessionTitle');
+    if(header&&header.getAttribute('aria-expanded')!=='true') header.click();
+    return;
+  }
 
   sessionsWrap.before(summary,list,back);
   sessionsWrap.classList.add('uf-plan-sessions-collapsed');

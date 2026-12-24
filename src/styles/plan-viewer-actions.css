@@ -1,0 +1,48 @@
+/* Plano de treino visto pelo professor · opção A (barra em baixo com Editar e Publicar, 24 dez 2026) */
+
+/* Interruptor (no plano e no editor) */
+.ufWizSwitch .switchControl{position:relative;flex:none;display:block;width:50px;height:30px;margin:0;cursor:pointer}
+.ufWizSwitch .switchControl input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.ufWizSwitch .switchControl>span{position:absolute;inset:0;border-radius:999px;background:#3a3a40;transition:background-color .18s ease}
+.ufWizSwitch .switchControl>span::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .18s ease,background-color .18s ease}
+.ufWizSwitch .switchControl input:checked+span{background:#facc15}
+.ufWizSwitch .switchControl input:checked+span::after{transform:translateX(20px);background:#0a0a0a}
+.ufWizSwitch .switchControl input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+.ufWizSwitch .switchControl input:disabled+span{opacity:.6}
+
+/* Topo do plano */
+.trainingViewer.planManaged>.trainingPlanHero{position:relative!important;flex-wrap:wrap;overflow:visible!important}
+.trainingViewer.planManaged>.trainingPlanHero>div:first-child{flex:1;min-width:0;padding-right:56px}
+.planHeroControls{flex:1 0 100%;display:flex;align-items:center;gap:12px}
+.planStretchSwitch{flex:1;min-width:0}
+.planActionError{flex:1 0 100%;margin:0}
+.planActionsInline{display:flex;align-items:center;gap:8px}
+html body .planActionsInline>button,html body .planActionsBar>button,.planPublishedState{display:inline-flex!important;align-items:center;justify-content:center;gap:8px;height:48px!important;min-height:0!important;margin:0!important;padding:0 20px!important;border-radius:999px!important;font:700 15px Montserrat,sans-serif!important;white-space:nowrap}
+.planPublishedState{background:#10301d;color:#6ee7a0}
+.planActionsBar{display:none}
+
+/* Menu "…" */
+.planMoreMenu{position:absolute;top:14px;right:14px;z-index:6}
+html body .planMoreMenu .planMoreButton{display:grid!important;place-items:center;width:44px!important;height:44px!important;min-height:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:#1d1d21!important;color:#fff!important;cursor:pointer}
+.planMoreBackdrop{position:fixed;inset:0;z-index:1}
+.planMoreList{position:absolute;z-index:2;top:50px;right:0;width:250px;padding:6px;border-radius:20px;background:#1b1b1f;border:1px solid #2f2f34;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+html body .planMoreMenu .planMoreList button{display:flex!important;align-items:center;justify-content:flex-start;gap:12px;width:100%!important;height:46px!important;min-height:0!important;margin:0!important;padding:0 14px!important;border:0!important;border-radius:14px!important;background:transparent!important;color:#fff!important;font:600 14px Montserrat,sans-serif!important;text-align:left;cursor:pointer}
+html body .planMoreMenu .planMoreList button:hover{background:#28282d!important}
+html body .planMoreMenu .planMoreList button.danger{color:#ff9292!important}
+
+@media (max-width:760px){
+  html body .trainingViewer.planManaged>.trainingPlanHero .eyebrow,html body .trainingViewer.planManaged>.trainingPlanHero h1::after{display:none!important}
+  html body .appShell .content .trainingViewer.planManaged>.trainingPlanHero h1{margin:0 0 6px!important;font:800 24px/1.15 Montserrat,sans-serif!important;letter-spacing:0!important;text-transform:none!important}
+  html body .trainingViewer.planManaged .trainingHeroMeta{margin-bottom:0!important}
+  html body .trainingViewer.planManaged .trainingHeroMeta .badge{font-size:11px!important;padding:5px 10px!important;border-radius:999px!important}
+  html body .trainingViewer.planManaged .trainingHeroMeta>span:not(.badge){font-size:12px!important}
+  html body .appShell .content .trainingViewer.planManaged>.trainingPlanHero{padding:0!important;margin-bottom:12px!important;border:0!important;background:none!important}
+  html body .trainingViewer.planManaged>.trainingPlanHero>div:first-child{padding-right:56px}
+  .planMoreMenu{top:0;right:0}
+  .planHeroControls{margin-top:14px}
+  .planActionsInline{display:none}
+  .planActionError{margin-top:10px}
+  .planActionsBar{position:fixed;z-index:30;left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:8px;padding:6px;border-radius:999px;background:rgba(14,14,15,.96);border:1px solid #232323}
+  html body .planActionsBar>button,.planActionsBar>.planPublishedState{width:100%!important;padding:0 10px!important}
+  .trainingViewer.planManaged{padding-bottom:84px!important}
+}
