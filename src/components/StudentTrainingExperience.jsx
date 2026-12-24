@@ -28,6 +28,7 @@ import '../styles/training-compact.css';
 import { getViewAs, setViewAs } from '../lib/viewAs';
 import { getSessionStretchingRecommendations } from '../lib/stretching';
 
+const MAX_SESSION_STRETCHES = 3;
 const cx = (...items) => items.filter(Boolean).join(' ');
 const cloneValue = value => typeof structuredClone === 'function'
   ? structuredClone(value)
@@ -673,7 +674,7 @@ function GuidedActivity({ activity, historyRows, onChangeSet, onToggleSet, onVid
           {activity.sets.map((set,index)=><div className={cx('ufGuidedTimedRow',set.completed&&'done')} key={set.index}>
             <b>{set.index}</b>
             <span>{set.durationSeconds || activity.durationSeconds}s</span>
-            <button type="button" className={cx('ufGuidedSetDone', set.completed && 'done')} onClick={()=>onToggleSet(index)} disabled={readOnly}>{set.completed?<Check/>:<Circle/>}</button>
+            <button type="button" className={cx('ufSetDoneButton', set.completed && 'done')} onClick={()=>onToggleSet(index)} disabled={readOnly} aria-pressed={set.completed}>{set.completed?<><Check size={15}/>Feito</>:'Concluído'}</button>
           </div>)}
         </div> : activity.sets?.length ? <div className="ufGuidedSets">
           <div className="ufGuidedSetLabels"><span></span><span>Reps</span><span>Carga (kg)</span><span>Último treino</span><span></span></div>
@@ -684,7 +685,7 @@ function GuidedActivity({ activity, historyRows, onChangeSet, onToggleSet, onVid
               <input inputMode="numeric" value={set.reps} readOnly={readOnly} onChange={event=>onChangeSet(index,{reps:Math.max(1,Number(event.target.value)||1)})}/>
               <GuidedWeightInput key={`${activity.activityIndex}:${set.index}`} value={set.weightKg} readOnly={readOnly} onChange={weightKg=>onChangeSet(index,{weightKg})}/>
               <span>{latest ? (latest.weight == null ? `${latest.reps} reps` : `${latest.reps} × ${formatKg(latest.weight)} kg`) : '—'}</span>
-              <button type="button" className={cx('ufGuidedSetDone', set.completed && 'done')} onClick={()=>onToggleSet(index)} disabled={readOnly}>{set.completed?<Check/>:<Circle/>}</button>
+              <button type="button" className={cx('ufSetDoneButton', set.completed && 'done')} onClick={()=>onToggleSet(index)} disabled={readOnly} aria-pressed={set.completed}>{set.completed?<><Check size={15}/>Feito</>:'Concluído'}</button>
             </div>;
           })}
         </div> : null}
@@ -773,9 +774,7 @@ function WorkoutRunner({
   const [saveError, setSaveError] = useState('');
   const [completionError, setCompletionError] = useState('');
   const [previewIndex, setPreviewIndex] = useState(null);
-  const [undoInfo, setUndoInfo] = useState(null);
   const [stretchDone, setStretchDone] = useState(false);
-  const autoCompleteBlockedRef = useRef('');
   const browseTouchRef = useRef(null);
   const finalising = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -931,42 +930,6 @@ function WorkoutRunner({
   const currentRequiresSets = currentSets.length > 0;
   const currentSetsComplete = !currentRequiresSets || currentSets.every(set => set.completed);
   const canCompleteCurrent = Boolean(current) && currentSetsComplete;
-  const currentSetsSignature = currentSets.map(set => (set.completed ? '1' : '0')).join('');
-
-  // Quando todas as séries do exercício atual estão marcadas, a atividade conclui-se sozinha
-  // (modo guiado). Fica disponível "Anular" durante alguns segundos.
-  useEffect(() => {
-    if (mode !== 'guided' || busy || summaryOpen || !current) return undefined;
-    if (['completed', 'skipped'].includes(current.status)) return undefined;
-    if (!currentRequiresSets || !currentSetsComplete) {
-      if (autoCompleteBlockedRef.current === current.key) autoCompleteBlockedRef.current = '';
-      return undefined;
-    }
-    if (autoCompleteBlockedRef.current === current.key) return undefined;
-    const timer = window.setTimeout(() => {
-      if (finalising.current) return;
-      const snapshot = cloneValue(stateRef.current);
-      requestComplete(current.activityIndex, false);
-      setUndoInfo({ snapshot, key: current.key, name: current.useAlternative && current.alternative ? current.alternative.name : current.name, at: Date.now() });
-    }, 900);
-    return () => window.clearTimeout(timer);
-  }, [mode, busy, summaryOpen, current?.key, current?.status, currentSetsSignature]);
-
-  useEffect(() => {
-    if (!undoInfo) return undefined;
-    const timer = window.setTimeout(() => setUndoInfo(null), 6000);
-    return () => window.clearTimeout(timer);
-  }, [undoInfo]);
-
-  function undoAutoComplete() {
-    if (!undoInfo || finalising.current || busy) return;
-    autoCompleteBlockedRef.current = undoInfo.key;
-    stateRef.current = undoInfo.snapshot;
-    setState(undoInfo.snapshot);
-    setSummaryOpen(false);
-    setUndoInfo(null);
-  }
-
   // Alongamentos no fim: só dos grupos musculares das atividades feitas nesta sessão.
   const stretchingPlan = useMemo(() => {
     if (!stretchingEnabled) return { stretches: [], groups: [] };
@@ -976,7 +939,19 @@ function WorkoutRunner({
       return { exercise: { group: (alt && alt.group) || item.group, name: alt ? alt.name : item.name } };
     });
     const groups = [...new Set(items.map(item => item.exercise.group).filter(group => group && !/^outro$|texto livre/i.test(group)))];
-    return { stretches: getSessionStretchingRecommendations({ blocks: [{ items }] }), groups };
+    // No máximo 3, dando prioridade às zonas com mais séries feitas na sessão.
+    const weight = new Map();
+    done.forEach((activity, index) => {
+      const sets = Math.max(1, (activity.sets || []).filter(set => set.completed).length);
+      getSessionStretchingRecommendations({ blocks: [{ items: [items[index]] }] })
+        .forEach(stretch => weight.set(stretch.key, (weight.get(stretch.key) || 0) + sets));
+    });
+    const stretches = getSessionStretchingRecommendations({ blocks: [{ items }] })
+      .map((stretch, order) => ({ stretch, order, score: weight.get(stretch.key) || 0 }))
+      .sort((x, y) => y.score - x.score || x.order - y.order)
+      .slice(0, MAX_SESSION_STRETCHES)
+      .map(entry => entry.stretch);
+    return { stretches, groups };
   }, [stretchingEnabled, activities]);
   const showStretching = summaryOpen && !stretchDone && !busy && !completionError && stretchingPlan.stretches.length > 0;
   const restNextActivity = state.rest?.active && state.rest?.kind !== 'set' ? current : null;
@@ -986,9 +961,27 @@ function WorkoutRunner({
 
   function moveExercisePreview(offset) {
     if (!activities.length) return;
-    const from = previewIndex == null ? actualIndex : previewIndex;
-    const target = Math.max(0, Math.min(activities.length - 1, from + offset));
-    setPreviewIndex(target === actualIndex ? null : target);
+    goToActivity(Math.max(0, Math.min(activities.length - 1, actualIndex + offset)));
+  }
+
+  // Mapa de exercícios: o aluno pode ir para qualquer exercício, por qualquer ordem.
+  // Um exercício saltado ou concluído volta a ficar aberto para registar/editar.
+  function goToActivity(index) {
+    if (busy || index === actualIndex || !activities[index]) return;
+    patchState(next => {
+      const now = new Date().toISOString();
+      const previous = next.activities[next.currentIndex];
+      if (previous && previous.status === 'active' && !(previous.sets || []).some(set => set.completed)) previous.status = 'pending';
+      const target = next.activities[index];
+      if (target.status !== 'active') {
+        target.status = 'active';
+        target.startedAt ||= now;
+        target.completedAt = null;
+        target.skippedAt = null;
+      }
+      next.currentIndex = index;
+      next.rest = { active:false, startedAt:null, endsAt:null, afterActivityIndex:null };
+    });
   }
 
   function handleExerciseTouchStart(event) {
@@ -1206,6 +1199,20 @@ function WorkoutRunner({
       {saveStatus==='saving' ? 'A guardar progresso…' : saveStatus==='error' ? 'Progresso por sincronizar' : 'Progresso guardado'}
     </div>}
     {mode === 'guided' ? <>
+      {activities.length > 1 && <div className="ufExerciseMap">
+        <span className="ufExerciseMapLabel">Exercícios · toca para mudar (qualquer ordem)</span>
+        <div className="ufExerciseMapDots">
+          {activities.map((item, index) => <button
+            type="button"
+            key={item.key || index}
+            className={cx(item.status === 'completed' && 'done', item.status === 'skipped' && 'skipped', index === actualIndex && 'current')}
+            onClick={() => goToActivity(index)}
+            disabled={busy}
+            aria-current={index === actualIndex ? 'step' : undefined}
+            aria-label={`Exercício ${index + 1}: ${item.type === 'manual' ? 'Texto livre' : item.name}${item.status === 'completed' ? ' (concluído)' : item.status === 'skipped' ? ' (saltado)' : ''}`}
+          >{item.status === 'completed' && index !== actualIndex ? <Check size={15}/> : index + 1}</button>)}
+        </div>
+      </div>}
       <GuidedActivity
         activity={displayActivity}
         historyRows={historyRows}
@@ -1230,8 +1237,8 @@ function WorkoutRunner({
         <div className="ufGuidedProgressSegments">{activities.map((item,index)=><span key={item.key||index} className={cx(item.status==='completed'&&'done',item.status==='skipped'&&'skipped',index===state.currentIndex&&'current')}/>)}</div>
         <div className={cx('ufGuidedBottomActions', isPreviewing && 'previewing')}>
           {isPreviewing ? <button type="button" className="ufReturnToCurrentButton" onClick={()=>setPreviewIndex(null)}><ArrowLeft/>Voltar ao exercício atual</button> : <>
-            <button type="button" className="ufSkipButton" onClick={()=>skipActivity(current.activityIndex)} disabled={busy}><X/>Pular</button>
-            <button type="button" className="ufCompleteActivityButton" onClick={()=>requestComplete(current.activityIndex, false)} disabled={busy || !canCompleteCurrent} aria-disabled={busy || !canCompleteCurrent} title={!canCompleteCurrent ? 'Conclui primeiro todas as séries desta atividade.' : undefined}><CheckCircle2/>Completar atividade</button>
+            <button type="button" className="ufSkipButton" onClick={()=>skipActivity(current.activityIndex)} disabled={busy}><X/>Saltar</button>
+            <button type="button" className="ufCompleteActivityButton" onClick={()=>requestComplete(current.activityIndex, false)} disabled={busy || !canCompleteCurrent} aria-disabled={busy || !canCompleteCurrent} title={!canCompleteCurrent ? 'Conclui primeiro todas as séries deste exercício.' : undefined}><CheckCircle2/>{currentRequiresSets && !currentSetsComplete ? `Concluir exercício (${currentSets.filter(set => set.completed).length}/${currentSets.length})` : 'Concluir exercício'}</button>
           </>}
         </div>
       </div>
@@ -1285,10 +1292,6 @@ function WorkoutRunner({
       onDone={()=>setStretchDone(true)}
     />}
     {summaryOpen && !showStretching && <SummaryScreen run={run} state={state} elapsed={elapsed} busy={busy} error={completionError} onBackToRun={()=>setSummaryOpen(false)} onFinish={finalise}/>}
-    {undoInfo && createPortal(<div className="ufAutoCompleteToast" role="status">
-      <span><CheckCircle2 size={17}/>{undoInfo.name} concluído</span>
-      <button type="button" onClick={undoAutoComplete}>Anular</button>
-    </div>, document.body)}
     {exitPromptOpen && <ExitWorkoutModal
       busy={busy}
       error={saveError}
