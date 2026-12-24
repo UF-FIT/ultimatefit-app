@@ -465,6 +465,33 @@ export async function saveWorkoutPlan(plan) {
   return data;
 }
 
+// Muda só o estado ou os alongamentos do plano. Não passa por save_workout_plan, que apaga e
+// recria os treinos (os registos já feitos pelo aluno perderiam a ligação ao treino).
+export async function updateWorkoutPlanSettings(plan, { status, autoStretchingEnabled } = {}) {
+  if (!plan?.id) throw new Error('Plano de treino inválido.');
+  const { data: { session } } = await supabase.auth.getSession();
+  const userId = session?.user?.id;
+  if (!userId) throw new Error('Sessão inválida. Volta a entrar na app.');
+  const changes = { updated_by: userId };
+  if (typeof autoStretchingEnabled === 'boolean') changes.auto_stretching_enabled = autoStretchingEnabled;
+  if (status === 'published' || status === 'draft') {
+    changes.status = status;
+    if (status === 'published') {
+      changes.is_active = true;
+      if (!plan.publishedAt) { changes.published_at = new Date().toISOString(); changes.published_by = userId; }
+    }
+  }
+  const save = extra => supabase.from('workout_plans').update({ ...changes, ...extra }).eq('id', plan.id).select('id');
+  let { data, error } = await save();
+  // Plano criado por outro professor: passa para o professor atual, tal como ao guardar no editor.
+  if (error?.code === '42501') {
+    const { data: trainerId } = await supabase.rpc('current_trainer_id');
+    if (trainerId) ({ data, error } = await save({ trainer_id: trainerId }));
+  }
+  if (error) throw error.code === '42501' ? new Error('Sem permissão para alterar este plano.') : error;
+  if (!data?.length) throw new Error('Sem permissão para alterar este plano.');
+}
+
 export async function archiveWorkoutPlan(planId) {
   const { error } = await supabase.rpc('archive_workout_plan', { target_plan_id: planId });
   if (error) throw error;
