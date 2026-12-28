@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 // biblioteca de QR só descarregada quando é precisa
 const QRCode = { toDataURL: (...args) => import('qrcode').then(m => (m.default || m).toDataURL(...args)) };
-import { AlertTriangle, Check, ChevronRight, Copy, Download, Mail, UserCog } from 'lucide-react';
+import { AlertTriangle, Check, ChevronRight, Copy, Download, Mail, Tv, UserCog } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { downloadStudioPoster } from './JoinCodePanel';
 import { STUDIO_JOIN_URL } from '../lib/joinCodes';
@@ -61,6 +61,11 @@ export default function BackofficeHome({ runtime, runtimeLoading, runtimeSaving,
         <span className="ufBoIc"><Mail size={17} /></span>
         <div><b>Comunicações</b><small>{stats.lastSent ? `Último: ${dateFmt.format(new Date(stats.lastSent))}` : 'Emails aos alunos'}</small></div>
         <span className="ufBoLink">Nova campanha<ChevronRight size={14} /></span>
+      </button>
+      <button type="button" className="ufBoTile tap" onClick={() => onOpen('screens')}>
+        <span className="ufBoIc"><Tv size={17} /></span>
+        <div><b>Ecrãs</b><small>Televisões do estúdio</small></div>
+        <span className="ufBoLink">Gerir<ChevronRight size={14} /></span>
       </button>
     </div>
     <StudioQrRow />

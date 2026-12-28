@@ -17,6 +17,12 @@
       ]
     },
     {
+      "source": "/(tv|tv/.*|tv\\.html|tv-sw\\.js)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store, max-age=0, must-revalidate" }
+      ]
+    },
+    {
       "source": "/manifest.webmanifest",
       "headers": [
         { "key": "Cache-Control", "value": "no-store, max-age=0, must-revalidate" }
@@ -42,6 +48,8 @@
     }
   ],
   "rewrites": [
+    { "source": "/tv", "destination": "/tv.html" },
+    { "source": "/tv/:code", "destination": "/tv.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
