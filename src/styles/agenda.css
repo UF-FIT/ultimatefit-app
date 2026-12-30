@@ -218,3 +218,4 @@ html body .ufAgenda .ufPkOldToggle{appearance:none;font:inherit;font-size:12.5px
 .ufAgendaEvent small.hasPack span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .ufAgendaEvent small.hasPack em{flex:none}
 .ufAgendaEvent.isOverlap .ufAgPackNo{font-size:8px;line-height:1.1}
+.ufAgendaEvent.isOverlap .ufAgendaEventNames{flex:none}
