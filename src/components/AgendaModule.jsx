@@ -4,7 +4,7 @@ import {createPortal} from 'react-dom';
 import {CalendarDays,Plus} from 'lucide-react';
 import {useApp} from '../contexts/AppContext';
 import {fetchPayments,paymentRpc,today} from '../lib/payments';
-import {addDays,agendaRpc,attendanceLabels,attendanceView,fetchPackNumbers,pastDateWarning,sessionPackLabels,savedSessionMessage,localDateTime,monday,sessionKinds,shortDate} from '../lib/agenda';
+import {addDays,agendaRpc,attendanceLabels,attendanceView,eventNameOptions,fetchPackNumbers,fitName,repeatedFirstNames,pastDateWarning,sessionPackLabels,savedSessionMessage,localDateTime,monday,sessionKinds,shortDate} from '../lib/agenda';
 import '../styles/payments.css';
 import '../styles/agenda.css';
 import {supabase} from '../lib/supabase';
@@ -138,6 +138,13 @@ function AttendanceActions({row,name,onMore,onSaved}){
  </div>;
 }
 
+// Largura do texto dos nomes na grelha (mesma letra que .ufAgendaEvent strong).
+let measureContext;
+function textWidth(text,size,weight=700){
+ measureContext=measureContext||document.createElement('canvas').getContext('2d');
+ measureContext.font=weight+' '+size+'px Montserrat, sans-serif';
+ return measureContext.measureText(text).width;
+}
 function useMedia(query){
  const [match,setMatch]=useState(()=>window.matchMedia(query).matches);
  useEffect(()=>{const media=window.matchMedia(query);const update=()=>setMatch(media.matches);update();media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[query]);
@@ -174,11 +181,12 @@ export default function AgendaModule(){
  const daySessions=weekEvents.filter(s=>s.sessionDate===day).sort((a,b)=>a.startMinutes-b.startMinutes||a.id.localeCompare(b.id));
  const firstHour=weekEvents.length?Math.floor(Math.min(...weekEvents.map(s=>s.startMinutes))/60):7;
  const lastHour=weekEvents.length?Math.ceil(Math.max(...weekEvents.map(s=>s.endMinutes))/60):22;
- const startHour=Math.max(0,Math.min(7,firstHour));
+ const startHour=Math.max(0,Math.min(6,firstHour));
  const endHour=Math.min(24,Math.max(22,lastHour));
  const hourCount=Math.max(1,endHour-startHour);
  const tall=useMedia('(min-width: 1000px) and (min-height: 1080px)');
- const hourHeight=tall?56:44; // ecrãs altos: horas mais altas, para os nomes caberem em duas linhas
+ const wide=useMedia('(min-width: 1000px)');
+ const hourHeight=tall?56:44; // ecrãs altos: horas mais altas
  const hours=Array.from({length:hourCount},(_,i)=>startHour+i);
  // Aluno: a agenda abre no primeiro treino marcado da semana (a partir de hoje, se a semana for a atual).
  const autoWeekRef=useRef(''),calendarRef=useRef(null);
@@ -200,7 +208,27 @@ export default function AgendaModule(){
   const first=weekEvents.filter(s=>s.sessionDate===day).sort((a,b)=>a.startMinutes-b.startMinutes)[0];
   if(first&&box.scrollHeight>box.clientHeight+4){box.scrollTop=Math.max(0,((first.startMinutes-startHour*60)/60)*hourHeight-hourHeight);}
  },[view,ready,day,week,weekEvents.length]);
+ // Largura real de cada dia, para escolher o nome mais completo que cabe numa linha.
+ const [dayWidth,setDayWidth]=useState(0),[,setFontsLoaded]=useState(0);
+ const showGrid=manager&&view==='week'&&ready&&!error;
+ useLayoutEffect(()=>{
+  const column=showGrid&&calendarRef.current?.querySelector('.ufAgendaTimelineDay');
+  if(!column)return;
+  const read=()=>setDayWidth(column.clientWidth);
+  read();
+  const observer=new ResizeObserver(read);observer.observe(column);
+  return()=>observer.disconnect();
+ },[showGrid,week]);
+ // As larguras só batem certo depois de a letra Montserrat carregar: volta a medir nessa altura.
+ useEffect(()=>{
+  const fonts=document.fonts;if(!showGrid||!fonts)return;
+  let on=true;const again=()=>{if(on)setFontsLoaded(n=>n+1);};
+  fonts.addEventListener?.('loadingdone',again);
+  Promise.all(['700 10px Montserrat','800 10px Montserrat'].map(font=>fonts.load(font))).then(again,()=>{});
+  return()=>{on=false;fonts.removeEventListener?.('loadingdone',again);};
+ },[showGrid]);
  const packOptions=snapshot.packs.filter(p=>payments.find(pay=>pay.id===p.payment_id)?.status!=='cancelled');
+ const repeatedNames=repeatedFirstNames(students.map(s=>s.name));
  const eventNames=session=>session.members.map(a=>students.find(st=>st.id===a.student_id)?.name||'Aluno').join(' + ');
  const eventKind=session=>sessionKinds[session.kind]||'Sessão';
  // "2 de 10": em que aula do pack vai o aluno. Com packs diferentes na mesma sessão, leva o primeiro nome.
@@ -230,7 +258,7 @@ export default function AgendaModule(){
       <div className="ufAgendaTimeLabels" aria-hidden="true">{hours.map((hour,i)=><span key={hour} style={{top:(i*hourHeight)+'px'}}>{String(hour).padStart(2,'0')}:00</span>)}</div>
       {weekDays.map(date=><div key={date} className={'ufAgendaTimelineDay'+(date===day?' isSelected':'')+(date===todayValue?' isToday':'')} style={{height:(hourCount*hourHeight)+'px'}} role="group" aria-label={shortDate(date)}>
        {hours.map((hour,i)=><span key={hour} className="ufAgendaHourRule" style={{top:(i*hourHeight)+'px'}} aria-hidden="true"/>)}
-       {weekEvents.filter(session=>session.sessionDate===date).map(session=>{const top=((session.startMinutes-startHour*60)/60)*hourHeight;const height=Math.max(20,(session.duration/60)*hourHeight);const names=eventNames(session);const time=localDateTime(session.starts_at).slice(11);const shortNames=session.members.map(a=>(students.find(st=>st.id===a.student_id)?.name||'Aluno').split(' ')[0]).join(' + ');const laneWidth=100/session.laneCount;const pack=packText(session);const roomy=height>=38&&session.laneCount===1;return <button key={session.id} type="button" className={'ufAgendaEvent'+(session.kind==='group'||session.kind==='duo'?' isGroup':'')+(session.kind==='online'?' isOnline':'')+(session.laneCount>1?' isOverlap':'')+(height>=28?' isTwoLine':'')} style={{top:top+'px',height:height+'px',left:'calc('+session.laneIndex*laneWidth+'% + 4px)',width:'calc('+laneWidth+'% - 8px)',right:'auto'}} aria-label={time+' · '+names+' · '+eventKind(session)+(pack?' · '+pack:'')} title={time+' · '+names+' · '+eventKind(session)+(pack?' · '+pack:'')} onClick={()=>{setDay(date);setView('day');}}><strong><time>{time}</time>{pack&&session.laneCount===1&&!roomy&&<em className="ufAgPackNo"> {pack}</em>}{session.laneCount>1?<><span className="ufAgendaEventNames">{shortNames}</span>{pack&&<em className="ufAgPackNo">{pack}</em>}</>:<> {names}</>}</strong>{roomy&&<small className={pack?'hasPack':undefined}><span>{eventKind(session)}</span>{pack&&<em className="ufAgPackNo">· {pack}</em>}</small>}</button>;})}
+       {weekEvents.filter(session=>session.sessionDate===date).map(session=>{const top=((session.startMinutes-startHour*60)/60)*hourHeight;const height=Math.max(20,(session.duration/60)*hourHeight);const names=eventNames(session);const time=localDateTime(session.starts_at).slice(11);const laneWidth=100/session.laneCount;const pack=packText(session);const roomy=height>=38&&session.laneCount===1;const single=session.laneCount===1;const nameSize=single?wide?10.5:10:wide?8.5:8;const room=dayWidth*laneWidth/100-8-(wide?10:12)-(single?textWidth(time+' ',nameSize,800)+(pack&&!roomy?textWidth(pack+' ',nameSize):0):0)-1.5;const shownNames=fitName(eventNameOptions(session.members.map(a=>students.find(st=>st.id===a.student_id)?.name||'Aluno'),repeatedNames),room,text=>textWidth(text,nameSize));return <button key={session.id} type="button" className={'ufAgendaEvent'+(session.kind==='group'||session.kind==='duo'?' isGroup':'')+(session.kind==='online'?' isOnline':'')+(session.laneCount>1?' isOverlap':'')} style={{top:top+'px',height:height+'px',left:'calc('+session.laneIndex*laneWidth+'% + 4px)',width:'calc('+laneWidth+'% - 8px)',right:'auto'}} aria-label={time+' · '+names+' · '+eventKind(session)+(pack?' · '+pack:'')} title={time+' · '+names+' · '+eventKind(session)+(pack?' · '+pack:'')} onClick={()=>{setDay(date);setView('day');}}><strong><time>{time}</time>{pack&&session.laneCount===1&&!roomy&&<em className="ufAgPackNo"> {pack}</em>}{session.laneCount>1?<><span className="ufAgendaEventNames">{shownNames}</span>{pack&&<em className="ufAgPackNo">{pack}</em>}</>:<> {shownNames}</>}</strong>{roomy&&<small className={pack?'hasPack':undefined}><span>{eventKind(session)}</span>{pack&&<em className="ufAgPackNo">· {pack}</em>}</small>}</button>;})}
       </div>)}
      </div>
     </div>:<>
