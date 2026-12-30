@@ -211,3 +211,28 @@ html body .ufAgenda .ufPkOldToggle{appearance:none;font:inherit;font-size:12.5px
 .ufPkSheet dl{margin:16px 0 0;display:grid;gap:0}
 .ufPkSheet dl div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #1f1f23;font-size:13.5px}
 .ufPkSheet dt{color:#8b8b93}.ufPkSheet dd{margin:0;font-weight:600}
+
+/* Computador: a semana do professor ocupa toda a largura livre, do menu à margem direita. */
+@media(min-width:1000px){
+ .ufAgenda.isWide{max-width:none}
+ html body .content:has(>.ufAgenda.isWide){max-width:none;padding:18px 24px 12px}
+ .isWide .ufAgendaWeekDay{min-height:62px!important}
+ html body .isWide .ufAgendaWeekDay small{font-size:13px}
+ html body .isWide .ufAgendaWeekDay strong{width:30px;height:30px;font-size:16px}
+ .isWide .ufAgendaTimeLabels span{font-size:12px}
+ .isWide .ufAgendaEvent{padding:2px 8px!important}
+ .isWide .ufAgendaEvent strong{font-size:13px}
+ .isWide .ufAgendaEvent small{font-size:11.5px}
+ .isWide .ufAgendaEvent.isOverlap{padding:2px 5px!important}
+ .isWide .ufAgendaEvent.isOverlap time{font-size:11px}
+ .isWide .ufAgendaEventNames{font-size:11px;line-height:1.15}
+ .isWide .ufAgendaEvent.isOverlap.isShort strong{flex-direction:row;align-items:center;gap:4px}
+ .isWide .ufAgendaEvent.isOverlap.isShort .ufAgendaEventNames{display:block;flex:1;min-width:0;white-space:nowrap}
+ .isWide .ufAgendaTimeLabels span:first-child{transform:translateY(3px)}
+}
+@media(min-width:1000px) and (max-width:1500px){
+ .isWide .ufAgendaEvent{padding:2px 5px!important}
+ .isWide .ufAgendaEvent strong{font-size:11.5px}
+ .isWide .ufAgendaEvent small{font-size:10.5px}
+ .isWide .ufAgendaEvent.isOverlap time,.isWide .ufAgendaEventNames{font-size:10px}
+}
