@@ -100,7 +100,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 
 | PR | Alteração |
 |---|---|
-| #PRNUM | Agenda no computador: #114 revertido (o Rui experimentou e não gostou) |
+| #115 | Agenda no computador: #114 revertido (o Rui experimentou e não gostou) |
 | #114 | Agenda no computador: semana do menu à margem direita, horas até ao fundo do ecrã, letras maiores |
 | #112 | Treino opção B: mapa de exercícios por qualquer ordem, "Concluído" por série sem fecho automático, máx. 3 alongamentos |
 | #111 | Plano de treino (professor): Editar e Publicar sempre à vista, interruptor dos alongamentos no plano, menu "…" (opção A de 3) |
