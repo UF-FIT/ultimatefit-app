@@ -84,3 +84,18 @@ export function eventNameOptions(names,repeated=new Set()){
  return [...new Set(options.filter(Boolean))];
 }
 export function fitName(options,width,measure){return options.find(option=>measure(option)<=width)||options[options.length-1];}
+
+// Estado do registo de uma sessão na semana do professor:
+// missing = já começou e falta registar alguém; done = tudo registado; cancelled = todos cancelados; upcoming = ainda não começou.
+export function sessionRegisterState(session,members,now=Date.now()){
+ const active=(members||[]).filter(m=>m.status!=='cancelled');
+ if(!active.length)return members?.length?'cancelled':'upcoming';
+ if(active.every(m=>m.status!=='booked'))return 'done';
+ return new Date(session.starts_at).getTime()<now?'missing':'upcoming';
+}
+// Símbolos de uma sessão registada: um por aluno; a partir de 3 alunos, um por estado com a contagem.
+export function registerMarks(members){
+ const list=(members||[]).filter(m=>m.status==='present'||m.status==='absent').map(m=>m.status);
+ if(list.length<3)return list.map(status=>({status,count:1}));
+ return ['present','absent'].map(status=>({status,count:list.filter(s=>s===status).length})).filter(m=>m.count);
+}
