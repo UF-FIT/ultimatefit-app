@@ -224,3 +224,12 @@ html body .ufPayments .ufPkOldToggle{appearance:none;font:inherit;font-size:12.5
 .ufPkMoney small{display:block;font-size:11.5px;color:#8b8b93}
 .ufPkMoney b{display:block;margin-top:3px;font-size:21px;font-weight:800;color:#fff}
 .ufPkMoney b.y{color:var(--y)}
+
+/* Computador: a semana do professor mostra sempre os 7 dias, sem deslizar para o lado, com nomes em duas linhas. */
+@media(min-width:1000px){
+ .ufAgenda.isWeekGrid{max-width:1400px;margin-left:auto;margin-right:auto}
+ .isWeekGrid .ufAgendaCalendar{overflow:hidden}
+ .isWeekGrid .ufAgendaWeekHeader,.isWeekGrid .ufAgendaTimeline{grid-template-columns:52px repeat(7,minmax(0,1fr));min-width:0}
+ .isWeekGrid .ufAgendaEvent{padding:1px 4px!important;gap:0}
+ .isWeekGrid .ufAgendaEvent.isTwoLine:not(.isOverlap) strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:10.5px;line-height:1.18}
+}
