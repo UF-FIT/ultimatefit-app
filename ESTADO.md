@@ -1,7 +1,7 @@
 # ESTADO DA APP — ULTIMATE FIT
 
 > Ficheiro de contexto para cada conversa nova com o Claude. **Ler no início, atualizar sempre que algo é publicado.**
-> Última atualização: 30 dez 2026 (faixa amarela quando há uma versão nova da app)
+> Última atualização: 30 dez 2026 (Packs passam da Agenda para Pagamentos; número da aula do pack na Agenda)
 
 ## 1. Essencial
 
@@ -48,11 +48,11 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 - Dashboard: 4 indicadores em frases curtas, 2×2 sem ícones ("9 sessões hoje", "32 sessões esta semana", "17 de 23 pagaram", "31 alunos ativos"). Hoje mostra só as próximas 3 sessões por fazer (feitas e mais tarde atrás de "ver todas"). **Precisa de atenção** em mosaicos por tipo com contagem (pagamentos, avaliações, sem avaliação inicial, sem treino, packs, conquistas); toque abre a lista numa janela ao centro (faixa com a cor do tipo, X, e botão Ver pagamentos/avaliações/alunos/packs). Pedidos de adesão e presenças por registar ficam em linha. Sem "Próximos dias" nem gráfico de receita (opção A de 5, 16 dez 2026).
 - Alunos: lista (Ativos / Pedidos / Inativos), código/QR de adesão ao estúdio. Ficha do aluno com separadores **Resumo · Treino · Avaliações · Ficha**, "Dar treino" (modo treinador) e "Ver como aluno". Resumo tem o cartão **Assiduidade** (PR #110, opção B): anel do mês (presenças/previstas, faltas a vermelho), faltas do mês, % de presença em 6 meses e barras por mês. Previstas = marcações da Agenda (presente + faltou + por registar + por vir); a cor só conta aulas já passadas. Dados via RPC `pt_attendance_summary` (RLS). **Não** aparece na lista de Alunos (decisão do Rui).
 - Permissões por aluno: Agenda, Pagamentos, Nutrição (desligada por defeito), preferência de avaliação (Prevista / Não pretende realizar / Não aplicável).
-- Agenda: cabeçalho compacto (Packs, +), vista Dia em lista, vista Semana em grelha (com hoje ao centro); copiar semana. **Packs**: lista compacta por aluno, contagem feitas/total (ex. 3/8 = 3 aulas com presença), grupos A terminar (≤2) / Por renovar / Em curso + separador Terminados; toque → Renovar / Gerir duo.
+- Agenda: cabeçalho compacto (+), vista Dia em lista, vista Semana em grelha (com hoje ao centro); copiar semana. Cada sessão com pack mostra o número da aula ("Personal Training · 2 de 10"), por ordem de data: contam presenças, faltas descontadas e aulas por registar; canceladas e faltas sem desconto não têm número; acima do total = "pack esgotado" (`numberPackSessions` em `lib/agenda.js`).
 - Tipos de sessão: **Personal Training**, **PT Duo** (exatamente 2), **Group Training** (3+), Avaliação, Treino online.
 - Planos de treino (editor por passos). **Ecrã do plano (PR #111, opção A de 3)**: barra fixa em baixo com Editar e Publicar plano, interruptor dos alongamentos automáticos abaixo do título, restantes ações no menu "…" (inclui "Passar a rascunho"). Editar um plano publicado guarda-o como publicado. Com um só treino, os exercícios aparecem logo. Publicar/alongamentos usam `updateWorkoutPlanSettings` (não recria os treinos, ao contrário de `save_workout_plan`). Estilos em `styles/plan-viewer-actions.css`. Biblioteca de exercícios (por grupo muscular).
 - Avaliações físicas + PAR-Q obrigatório e versionado. Ficha do aluno › Avaliações mostra a **próxima avaliação**: inicial até 7 dias após o registo; depois, prevista aos 60 dias da última e limite aos 90 (em breve 45 · recomendada 60 · em atraso 90). Lógica em `nextAssessmentForecast` (`src/lib/assessmentAlerts.js`). O formulário de avaliação mostra a idade à data da avaliação ao lado da data.
-- Pagamentos: mensalidades (com suspensão), packs, PT Duo; resumo do mês com barra de progresso.
+- Pagamentos: separadores **Por receber / Pagos / Packs**; mensalidades (com suspensão), PT Duo. Em Pagos, o total do mês divide-se em mensalidades e packs. **Packs** (`components/Packs.jsx`, link direto `/pagamentos?ver=packs`): recebido no mês, valor a renovar, grupos A terminar (≤2) / Por renovar / Em curso + Terminados; contagem feitas/total; toque → Renovar / Gerir duo. Cada pack já é um registo em `student_payments` (kind `package`): nunca somar outra vez.
 - Desafios: criação, ranking, registos diários.
 - Pilates (alunos em `studio_group_members`, mensalidades em `studio_group_charges`), Nutrição. "Marcar pago" marca só como pago (sem método nem quem recebeu).
 - Gestão (finanças): separadores Mês / Movimentos / Relatórios.
@@ -101,6 +101,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 
 | PR | Alteração |
 |---|---|
+| #117 | Packs saem da Agenda e passam para Pagamentos (separador, opção A de 3); número da aula do pack em cada sessão da Agenda |
 | #116 | Faixa amarela no topo quando há uma versão nova da app (opção 2 de 3) |
 | #115 | Agenda no computador: #114 revertido (o Rui experimentou e não gostou) |
 | #114 | Agenda no computador: semana do menu à margem direita, horas até ao fundo do ecrã, letras maiores |
