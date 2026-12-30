@@ -73,3 +73,23 @@ test('nomes na grelha: uma linha, apelido só quando distingue', () => {
   assert.equal(fitName(duo, 40, text => text.length), 'Elisabete + Filipe Oliveira');
   assert.equal(fitName(eventNameOptions(['Marta Modelo dos Santos Rocha'], repeated), 20, text => text.length), 'Marta Modelo Rocha');
 });
+
+const register = loadPure('src/lib/agenda.js', ['sessionRegisterState', 'registerMarks']);
+const at = (starts_at, ...statuses) => register.sessionRegisterState({starts_at}, statuses.map(status => ({status})), Date.parse('2026-12-30T12:00:00Z'));
+
+test('semana: só treinos já começados e com alguém por registar pedem registo', () => {
+  assert.equal(at('2026-12-30T08:00:00Z', 'booked'), 'missing');
+  assert.equal(at('2026-12-30T08:00:00Z', 'present', 'booked'), 'missing');
+  assert.equal(at('2026-12-30T18:00:00Z', 'booked'), 'upcoming');
+  assert.equal(at('2026-12-30T08:00:00Z', 'present', 'absent'), 'done');
+  assert.equal(at('2026-12-30T08:00:00Z', 'cancelled', 'booked'), 'missing');
+  assert.equal(at('2026-12-30T08:00:00Z', 'cancelled', 'present'), 'done');
+  assert.equal(at('2026-12-30T08:00:00Z', 'cancelled'), 'cancelled');
+});
+
+test('semana: um símbolo por aluno no duo, contagem a partir de 3', () => {
+  const marks = (...statuses) => JSON.parse(JSON.stringify(register.registerMarks(statuses.map(status => ({status})))));
+  assert.deepEqual(marks('present', 'absent'), [{status: 'present', count: 1}, {status: 'absent', count: 1}]);
+  assert.deepEqual(marks('present', 'cancelled'), [{status: 'present', count: 1}]);
+  assert.deepEqual(marks('present', 'present', 'absent'), [{status: 'present', count: 2}, {status: 'absent', count: 1}]);
+});
