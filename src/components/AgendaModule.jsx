@@ -4,7 +4,7 @@ import {createPortal} from 'react-dom';
 import {CalendarDays,Package,Plus} from 'lucide-react';
 import {useApp} from '../contexts/AppContext';
 import {cents,fetchPayments,money,paymentRpc,today} from '../lib/payments';
-import {addDays,agendaRpc,attendanceLabels,attendanceView,pastDateWarning,savedSessionMessage,localDateTime,monday,sessionKinds,shortDate} from '../lib/agenda';
+import {addDays,agendaRpc,attendanceLabels,attendanceView,fetchPackNumbers,pastDateWarning,sessionPackLabels,savedSessionMessage,localDateTime,monday,sessionKinds,shortDate} from '../lib/agenda';
 import '../styles/payments.css';
 import '../styles/agenda.css';
 import {supabase} from '../lib/supabase';
@@ -268,7 +268,7 @@ export default function AgendaModule(){
  const {data,currentUser}=useApp();
  const [day,setDay]=useState(today());
  const [view,setView]=useState(()=>currentUser?.role==='aluno'?'week':typeof window!=='undefined'&&window.matchMedia('(max-width: 760px)').matches?'day':'week');
- const [access,setAccess]=useState(null),[snapshot,setSnapshot]=useState({sessions:[],attendance:[],packs:[]}),[payments,setPayments]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[dialog,setDialog]=useState(null),[tab,setTab]=useState('agenda'),[openId,setOpenId]=useState(null),[revision,setRevision]=useState(0),[toast,setToast]=useState(null);
+ const [access,setAccess]=useState(null),[snapshot,setSnapshot]=useState({sessions:[],attendance:[],packs:[]}),[payments,setPayments]=useState([]),[packNumbers,setPackNumbers]=useState({}),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[dialog,setDialog]=useState(null),[tab,setTab]=useState('agenda'),[openId,setOpenId]=useState(null),[revision,setRevision]=useState(0),[toast,setToast]=useState(null);
  const ready=useReady(loading);
  const quietRef=useRef(false),toastTimer=useRef(null);
  const week=monday(day),manager=access==='manage';
@@ -277,7 +277,7 @@ export default function AgendaModule(){
  const shortDays=['seg.','ter.','qua.','qui.','sex.','sáb.','dom.'];
  const fullDays=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
  const students=data.students.filter(s=>manager?s.trainerIds?.includes(currentUser.id)&&!s.deletedAt:s.userId===currentUser.id).sort((a,b)=>a.name.localeCompare(b.name,'pt-PT'));
- useEffect(()=>{let active=true;const quiet=quietRef.current;quietRef.current=false;if(!quiet)setLoading(true);setError('');(async()=>{try{const mode=await paymentRpc('student_module_access',{p_module:'agenda'});if(!active)return;setAccess(mode);if(mode==='none')return;const [result,financial]=await Promise.all([agendaRpc('pt_snapshot',{p_week:week}),fetchPayments()]);if(active){setSnapshot(result);setPayments(financial.payments);}}catch(err){if(active&&!quiet)setError(err.message);}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[week,currentUser.id,revision]);
+ useEffect(()=>{let active=true;const quiet=quietRef.current;quietRef.current=false;if(!quiet)setLoading(true);setError('');(async()=>{try{const mode=await paymentRpc('student_module_access',{p_module:'agenda'});if(!active)return;setAccess(mode);if(mode==='none')return;const [result,financial]=await Promise.all([agendaRpc('pt_snapshot',{p_week:week}),fetchPayments()]);const numbers=await fetchPackNumbers(result.attendance).catch(()=>({}));if(active){setSnapshot(result);setPayments(financial.payments);setPackNumbers(numbers);}}catch(err){if(active&&!quiet)setError(err.message);}finally{if(active)setLoading(false);}})();return()=>{active=false;};},[week,currentUser.id,revision]);
  useEffect(()=>()=>clearTimeout(toastTimer.current),[]);
  const markedPresent=(message,row)=>{
   setSnapshot(s=>({...s,attendance:s.attendance.map(a=>a.session_id===row.session_id&&a.student_id===row.student_id?{...a,status:'present',deduct:!!row.pack_id}:a)}));
@@ -323,6 +323,8 @@ export default function AgendaModule(){
  const packOptions=snapshot.packs.filter(p=>payments.find(pay=>pay.id===p.payment_id)?.status!=='cancelled');
  const eventNames=session=>session.members.map(a=>students.find(st=>st.id===a.student_id)?.name||'Aluno').join(' + ');
  const eventKind=session=>sessionKinds[session.kind]||'Sessão';
+ // "2 de 10": em que aula do pack vai o aluno. Com packs diferentes na mesma sessão, leva o primeiro nome.
+ const packText=session=>{const labels=sessionPackLabels(session.members,snapshot.packs,packNumbers);return labels.map(l=>(labels.length>1?(students.find(st=>st.id===l.student_id)?.name||'Aluno').split(' ')[0]+' ':'')+l.text).join(', ');};
  if(access==='none')return <section className="ufPayments"><h1>Agenda</h1><p>Esta funcionalidade ainda não está disponível para esta conta.</p></section>;
  if(!ready) return <PageLoader/>;
  return <section className="ufPayments ufAgenda">
@@ -348,7 +350,7 @@ export default function AgendaModule(){
       <div className="ufAgendaTimeLabels" aria-hidden="true">{hours.map((hour,i)=><span key={hour} style={{top:(i*hourHeight)+'px'}}>{String(hour).padStart(2,'0')}:00</span>)}</div>
       {weekDays.map(date=><div key={date} className={'ufAgendaTimelineDay'+(date===day?' isSelected':'')+(date===todayValue?' isToday':'')} style={{height:(hourCount*hourHeight)+'px'}} role="group" aria-label={shortDate(date)}>
        {hours.map((hour,i)=><span key={hour} className="ufAgendaHourRule" style={{top:(i*hourHeight)+'px'}} aria-hidden="true"/>)}
-       {weekEvents.filter(session=>session.sessionDate===date).map(session=>{const top=((session.startMinutes-startHour*60)/60)*hourHeight;const height=Math.max(20,(session.duration/60)*hourHeight);const names=eventNames(session);const time=localDateTime(session.starts_at).slice(11);const shortNames=session.members.map(a=>(students.find(st=>st.id===a.student_id)?.name||'Aluno').split(' ')[0]).join(' + ');const laneWidth=100/session.laneCount;return <button key={session.id} type="button" className={'ufAgendaEvent'+(session.kind==='group'||session.kind==='duo'?' isGroup':'')+(session.kind==='online'?' isOnline':'')+(session.laneCount>1?' isOverlap':'')} style={{top:top+'px',height:height+'px',left:'calc('+session.laneIndex*laneWidth+'% + 4px)',width:'calc('+laneWidth+'% - 8px)',right:'auto'}} aria-label={time+' · '+names+' · '+eventKind(session)} title={time+' · '+names+' · '+eventKind(session)} onClick={()=>{setDay(date);setView('day');}}><strong><time>{time}</time>{session.laneCount>1?<span className="ufAgendaEventNames">{shortNames}</span>:<> {names}</>}</strong>{height>=38&&session.laneCount===1&&<small>{eventKind(session)}</small>}</button>;})}
+       {weekEvents.filter(session=>session.sessionDate===date).map(session=>{const top=((session.startMinutes-startHour*60)/60)*hourHeight;const height=Math.max(20,(session.duration/60)*hourHeight);const names=eventNames(session);const time=localDateTime(session.starts_at).slice(11);const shortNames=session.members.map(a=>(students.find(st=>st.id===a.student_id)?.name||'Aluno').split(' ')[0]).join(' + ');const laneWidth=100/session.laneCount;const pack=packText(session);const roomy=height>=38&&session.laneCount===1;return <button key={session.id} type="button" className={'ufAgendaEvent'+(session.kind==='group'||session.kind==='duo'?' isGroup':'')+(session.kind==='online'?' isOnline':'')+(session.laneCount>1?' isOverlap':'')} style={{top:top+'px',height:height+'px',left:'calc('+session.laneIndex*laneWidth+'% + 4px)',width:'calc('+laneWidth+'% - 8px)',right:'auto'}} aria-label={time+' · '+names+' · '+eventKind(session)+(pack?' · '+pack:'')} title={time+' · '+names+' · '+eventKind(session)+(pack?' · '+pack:'')} onClick={()=>{setDay(date);setView('day');}}><strong><time>{time}</time>{pack&&session.laneCount===1&&!roomy&&<em className="ufAgPackNo"> {pack}</em>}{session.laneCount>1?<><span className="ufAgendaEventNames">{shortNames}</span>{pack&&<em className="ufAgPackNo">{pack}</em>}</>:<> {names}</>}</strong>{roomy&&<small className={pack?'hasPack':undefined}><span>{eventKind(session)}</span>{pack&&<em className="ufAgPackNo">· {pack}</em>}</small>}</button>;})}
       </div>)}
      </div>
     </div>:<>
@@ -363,7 +365,7 @@ export default function AgendaModule(){
        return <article key={s.id} className={'ufAgRow'+(open?' open':'')+(s.kind==='duo'||s.kind==='group'?' isGroup':'')}>
         <button type="button" className="ufAgRowMain" onClick={()=>manager&&setOpenId(open?null:s.id)} aria-expanded={manager?open:undefined}>
          <span className="ufAgTime"><b>{s.local.slice(11)}</b><small>{end}</small></span>
-         <span className="ufAgWho"><b>{manager?eventNames(s).replace(/ \+ /g,' & '):eventKind(s)}</b><small>{manager?eventKind(s):`${s.duration} min`}{s.location?' · '+s.location:''}</small></span>
+         <span className="ufAgWho"><b>{manager?eventNames(s).replace(/ \+ /g,' & '):eventKind(s)}</b><small>{manager?eventKind(s):`${s.duration} min`}{packText(s)&&<> · <em className="ufAgPackNo">{packText(s)}</em></>}{s.location?' · '+s.location:''}</small></span>
          <em className={'ufAgChip '+chip[1]}>{chip[0]}</em>
         </button>
         {manager&&open&&<div className="ufAgDetail">

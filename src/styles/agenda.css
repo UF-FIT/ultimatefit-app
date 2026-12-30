@@ -211,3 +211,10 @@ html body .ufAgenda .ufPkOldToggle{appearance:none;font:inherit;font-size:12.5px
 .ufPkSheet dl{margin:16px 0 0;display:grid;gap:0}
 .ufPkSheet dl div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #1f1f23;font-size:13.5px}
 .ufPkSheet dt{color:#8b8b93}.ufPkSheet dd{margin:0;font-weight:600}
+
+/* Número da aula dentro do pack ("2 de 10"): nunca é cortado, encurta-se primeiro o tipo de sessão */
+.ufAgPackNo{font-style:normal;font-weight:700;color:var(--y)}
+.ufAgendaEvent small.hasPack{display:flex;gap:3px;width:100%}
+.ufAgendaEvent small.hasPack span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ufAgendaEvent small.hasPack em{flex:none}
+.ufAgendaEvent.isOverlap .ufAgPackNo{font-size:8px;line-height:1.1}
