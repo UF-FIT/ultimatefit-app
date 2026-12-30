@@ -65,6 +65,7 @@ import { startTrainingPlansMobileRedesignEnhancer } from './lib/trainingPlansMob
 import { startTrainingPlanDetailMobileEnhancer } from './lib/trainingPlanDetailMobileEnhancer';
 import { startStudentAccessResendEnhancer } from './lib/studentAccessResendEnhancer';
 import { startStudentAvatarPickerEnhancer } from './lib/studentAvatarPickerEnhancer';
+import { startUpdateBanner } from './lib/updateBanner';
 
 const hostname = window.location.hostname.toLowerCase();
 const canonicalAppOrigin = 'https://app.ultimatefit.pt';
@@ -184,4 +185,5 @@ if (entryPath) {
   startTrainingPlanDetailMobileEnhancer();
   startStudentAccessResendEnhancer();
   startStudentAvatarPickerEnhancer();
+  startUpdateBanner();
 }

@@ -1,0 +1,19 @@
+/* Faixa "Há uma versão nova da app". z-index baixo de propósito: janelas e o treino em curso ficam por cima. */
+.ufHasUpdateBanner{--uf-update-h:54px}
+#uf-update-banner{position:sticky;top:0;z-index:6;box-sizing:border-box;height:var(--uf-update-h);display:flex;align-items:center;justify-content:center;gap:22px;padding:0 16px;background:#facc15;color:#0a0a0a;font-family:Montserrat,sans-serif}
+#uf-update-banner span{display:flex;align-items:center;gap:9px;min-width:0}
+#uf-update-banner svg{flex:none}
+#uf-update-banner b{font-size:15px;font-weight:700;line-height:1.2}
+html body #uf-update-banner button{flex:none;width:auto !important;height:38px !important;min-height:0 !important;margin:0 !important;padding:0 18px !important;border:0 !important;border-radius:999px !important;background:#0a0a0a !important;color:#fff !important;font:700 13px/1 Montserrat,sans-serif !important;letter-spacing:0 !important;text-transform:none !important;cursor:pointer}
+html body #uf-update-banner button:focus-visible{outline:2px solid #0a0a0a;outline-offset:2px}
+.ufHasUpdateBanner .appShell{min-height:calc(100vh - var(--uf-update-h))}
+.ufHasUpdateBanner .topbar{top:var(--uf-update-h)}
+.ufHasUpdateBanner .sidebar{top:var(--uf-update-h);height:calc(100vh - var(--uf-update-h))}
+@media (max-width:760px){
+  /* no iPhone a faixa fica com a margem da barra de estado, e o cabeçalho deixa de a precisar */
+  .ufHasUpdateBanner{--uf-update-h:calc(56px + env(safe-area-inset-top,0px))}
+  #uf-update-banner{justify-content:space-between;gap:10px;padding:env(safe-area-inset-top,0px) 14px 0}
+  #uf-update-banner b{font-size:13px}
+  html body #uf-update-banner button{padding:0 14px !important}
+  html.ufHasUpdateBanner .topbar{height:68px;padding-top:0}
+}
