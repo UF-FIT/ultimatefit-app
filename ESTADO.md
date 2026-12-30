@@ -1,7 +1,7 @@
 # ESTADO DA APP — ULTIMATE FIT
 
 > Ficheiro de contexto para cada conversa nova com o Claude. **Ler no início, atualizar sempre que algo é publicado.**
-> Última atualização: 30 dez 2026 (Agenda: semana a toda a largura no computador)
+> Última atualização: 30 dez 2026 (Agenda larga no computador retirada, a pedido do Rui)
 
 ## 1. Essencial
 
@@ -48,7 +48,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 - Dashboard: 4 indicadores em frases curtas, 2×2 sem ícones ("9 sessões hoje", "32 sessões esta semana", "17 de 23 pagaram", "31 alunos ativos"). Hoje mostra só as próximas 3 sessões por fazer (feitas e mais tarde atrás de "ver todas"). **Precisa de atenção** em mosaicos por tipo com contagem (pagamentos, avaliações, sem avaliação inicial, sem treino, packs, conquistas); toque abre a lista numa janela ao centro (faixa com a cor do tipo, X, e botão Ver pagamentos/avaliações/alunos/packs). Pedidos de adesão e presenças por registar ficam em linha. Sem "Próximos dias" nem gráfico de receita (opção A de 5, 16 dez 2026).
 - Alunos: lista (Ativos / Pedidos / Inativos), código/QR de adesão ao estúdio. Ficha do aluno com separadores **Resumo · Treino · Avaliações · Ficha**, "Dar treino" (modo treinador) e "Ver como aluno". Resumo tem o cartão **Assiduidade** (PR #110, opção B): anel do mês (presenças/previstas, faltas a vermelho), faltas do mês, % de presença em 6 meses e barras por mês. Previstas = marcações da Agenda (presente + faltou + por registar + por vir); a cor só conta aulas já passadas. Dados via RPC `pt_attendance_summary` (RLS). **Não** aparece na lista de Alunos (decisão do Rui).
 - Permissões por aluno: Agenda, Pagamentos, Nutrição (desligada por defeito), preferência de avaliação (Prevista / Não pretende realizar / Não aplicável).
-- Agenda: cabeçalho compacto (Packs, +), vista Dia em lista, vista Semana em grelha (com hoje ao centro; no computador, ≥1000 px, ocupa toda a largura e estica até ao fundo do ecrã); copiar semana. **Packs**: lista compacta por aluno, contagem feitas/total (ex. 3/8 = 3 aulas com presença), grupos A terminar (≤2) / Por renovar / Em curso + separador Terminados; toque → Renovar / Gerir duo.
+- Agenda: cabeçalho compacto (Packs, +), vista Dia em lista, vista Semana em grelha (com hoje ao centro); copiar semana. **Packs**: lista compacta por aluno, contagem feitas/total (ex. 3/8 = 3 aulas com presença), grupos A terminar (≤2) / Por renovar / Em curso + separador Terminados; toque → Renovar / Gerir duo.
 - Tipos de sessão: **Personal Training**, **PT Duo** (exatamente 2), **Group Training** (3+), Avaliação, Treino online.
 - Planos de treino (editor por passos). **Ecrã do plano (PR #111, opção A de 3)**: barra fixa em baixo com Editar e Publicar plano, interruptor dos alongamentos automáticos abaixo do título, restantes ações no menu "…" (inclui "Passar a rascunho"). Editar um plano publicado guarda-o como publicado. Com um só treino, os exercícios aparecem logo. Publicar/alongamentos usam `updateWorkoutPlanSettings` (não recria os treinos, ao contrário de `save_workout_plan`). Estilos em `styles/plan-viewer-actions.css`. Biblioteca de exercícios (por grupo muscular).
 - Avaliações físicas + PAR-Q obrigatório e versionado. Ficha do aluno › Avaliações mostra a **próxima avaliação**: inicial até 7 dias após o registo; depois, prevista aos 60 dias da última e limite aos 90 (em breve 45 · recomendada 60 · em atraso 90). Lógica em `nextAssessmentForecast` (`src/lib/assessmentAlerts.js`). O formulário de avaliação mostra a idade à data da avaliação ao lado da data.
@@ -100,6 +100,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 
 | PR | Alteração |
 |---|---|
+| #115 | Agenda no computador: #114 revertido (o Rui experimentou e não gostou) |
 | #114 | Agenda no computador: semana do menu à margem direita, horas até ao fundo do ecrã, letras maiores |
 | #112 | Treino opção B: mapa de exercícios por qualquer ordem, "Concluído" por série sem fecho automático, máx. 3 alongamentos |
 | #111 | Plano de treino (professor): Editar e Publicar sempre à vista, interruptor dos alongamentos no plano, menu "…" (opção A de 3) |
