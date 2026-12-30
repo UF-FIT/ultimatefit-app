@@ -1,7 +1,7 @@
 # ESTADO DA APP — ULTIMATE FIT
 
 > Ficheiro de contexto para cada conversa nova com o Claude. **Ler no início, atualizar sempre que algo é publicado.**
-> Última atualização: 30 dez 2026 (Agenda larga no computador retirada, a pedido do Rui)
+> Última atualização: 30 dez 2026 (faixa amarela quando há uma versão nova da app)
 
 ## 1. Essencial
 
@@ -26,7 +26,7 @@
 6. Atualizar este ficheiro.
 
 Notas técnicas:
-- Testes: `npm test` (34 testes). Verificação rápida de sintaxe: esbuild no ficheiro alterado.
+- Testes: `npm test` (42 testes). Verificação rápida de sintaxe: esbuild no ficheiro alterado.
 - Há "enhancers" antigos que mexem no DOM (`src/lib/*Enhancer*`). Ex.: `mobileNavigationLayoutEnhancer.js` monta a barra de baixo a partir dos botões da sidebar. Evitar que o React redesenhe zonas alteradas por eles (causa erros "The object can not be found here").
 - **Arranque rápido (15 dez 2026)**: bundle inicial ~0,9 MB. jsPDF (`lib/assessmentPdf`), recharts (só via `components/charts/LazyLineChart`) e qrcode são carregados à parte: não importar estas bibliotecas diretamente em ecrãs. Fotos assinadas em lote (`createSignedUrls`). Cache local (`uf-view:auth-profile`, `uf-view:app-data:<id>`, `uf-view:runtime`): ao reabrir, a app mostra os dados guardados e atualiza em segundo plano. Enhancers usam `getSession()` (local), não `getUser()` (rede).
 - Os estilos globais de botões inflacionam botões novos → usar `html body .classe ...!important` quando necessário.
@@ -77,6 +77,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 
 - **Acesso dos alunos (PR #105)**: emails de convite/recuperação trazem botão + código de 6 dígitos (`{{ .Token }}`). Ecrã `/repor-palavra-passe` permite entrar com email + código; Login › Esqueci-me tem "Já tenho o código". Reenvios bloqueados 60 s (`lib/authEmailCooldown.js`); erro 429 do Supabase traduzido. Cada email novo anula o anterior. Ao reenviar na ficha aparece confirmação rápida ao centro (visto verde, 3 s, `lib/successHud.js`, opção C escolhida pelo Rui). Modelos em `supabase/email-templates/` (aplicar no painel Authentication → Emails).
 
+- **Aviso de versão nova (PR #116, opção 2 de 3)**: faixa amarela no topo, sem ×, com "Atualizar". `lib/updateBanner.js` compara os ficheiros `/assets/` do index.html publicado com os carregados, ao voltar à app e de 15 em 15 min. Fica por baixo das janelas e do treino em curso. Nos links de teste da Vercel, `?ver-aviso=1` mostra a faixa.
 - Loading (arranque `index.html` + `AppLoadingScreen`): símbolo U + anel amarelo, fundo preto, sem foto (escolha do Rui, 15 dez 2026).
 
 ## 6. Pendente / em pausa
@@ -100,6 +101,7 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 
 | PR | Alteração |
 |---|---|
+| #116 | Faixa amarela no topo quando há uma versão nova da app (opção 2 de 3) |
 | #115 | Agenda no computador: #114 revertido (o Rui experimentou e não gostou) |
 | #114 | Agenda no computador: semana do menu à margem direita, horas até ao fundo do ecrã, letras maiores |
 | #112 | Treino opção B: mapa de exercícios por qualquer ordem, "Concluído" por série sem fecho automático, máx. 3 alongamentos |
