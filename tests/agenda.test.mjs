@@ -41,3 +41,19 @@ test('aviso quando a data escolhida ficou bem para trás', () => {
   assert.equal(more.pastDateWarning('2026-11-30', '2026-12-02'), '');
   assert.equal(more.pastDateWarning('2026-12-10', '2026-12-02'), '');
 });
+
+test('número da aula dentro do pack', () => {
+  const {numberPackSessions, sessionPackLabels} = loadPure('src/lib/agenda.js', ['numberPackSessions', 'sessionPackLabels']);
+  const row = (session_id, day, status, deduct, student_id = 'a', pack_id = 'p') => ({session_id, student_id, pack_id, status, deduct, starts_at: `2026-12-${day}T10:00:00+00:00`});
+  const rows = [
+    row('s4', '20', 'booked', false), row('s1', '01', 'present', true), row('s1', '01', 'present', true, 'b'),
+    row('s2', '05', 'cancelled', false), row('s2b', '06', 'absent', false), row('s3', '10', 'absent', true), row('s5', '22', 'booked', false),
+  ];
+  const n = numberPackSessions(rows);
+  assert.deepEqual({...n}, {'p:s1': 1, 'p:s3': 2, 'p:s4': 3, 'p:s5': 4});
+  const labels = (id, total = 10) => Array.from(sessionPackLabels(rows.filter(r => r.session_id === id), [{id: 'p', total}], n), l => l.text);
+  assert.deepEqual(labels('s1'), ['1 de 10']);
+  assert.deepEqual(labels('s2'), []);
+  assert.deepEqual(labels('s5'), ['4 de 10']);
+  assert.deepEqual(labels('s5', 3), ['pack esgotado']);
+});

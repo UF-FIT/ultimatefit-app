@@ -22,3 +22,41 @@ export function savedSessionMessage(startsLocal){if(!startsLocal)return 'Sessão
 // Aviso quando a data escolhida ficou mais de 7 dias para trás (ex.: mês trocado sem querer).
 export function pastDateWarning(date,reference=todayLisbonDate()){if(!date)return '';const diff=Math.round((new Date(reference+'T12:00:00Z')-new Date(date+'T12:00:00Z'))/86400000);return diff>7?'Atenção: esta data foi há '+diff+' dias ('+longDate(date)+'). Confirma que é mesmo esta.':'';}
 export function todayLisbonDate(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Lisbon',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+
+// Número de cada aula dentro do seu pack ("2 de 10"), por ordem de data.
+// Contam as aulas que gastaram o pack (presença ou falta descontada) e as ainda por registar;
+// canceladas e faltas sem desconto não têm número. Num pack duo, a sessão conta uma só vez.
+export function numberPackSessions(rows){
+ const byPack=new Map();
+ for(const row of rows||[]){
+  if(!row.pack_id||!row.starts_at||!(row.deduct||row.status==='booked'))continue;
+  if(!byPack.has(row.pack_id))byPack.set(row.pack_id,new Map());
+  byPack.get(row.pack_id).set(row.session_id,row.starts_at);
+ }
+ const numbers={};
+ for(const [pack,sessions] of byPack)[...sessions].sort((a,b)=>new Date(a[1])-new Date(b[1])||a[0].localeCompare(b[0])).forEach(([session],i)=>{numbers[pack+':'+session]=i+1;});
+ return numbers;
+}
+// Só pede as aulas dos packs que aparecem na semana aberta. Se falhar, a agenda abre na mesma, sem números.
+export async function fetchPackNumbers(attendance){
+ const ids=[...new Set((attendance||[]).map(a=>a.pack_id).filter(Boolean))];
+ if(!ids.length)return {};
+ const rows=[];
+ for(let from=0;;from+=1000){
+  const {data,error}=await supabase.from('pt_attendance').select('session_id,student_id,pack_id,status,deduct,pt_sessions(starts_at)').in('pack_id',ids).order('session_id').order('student_id').range(from,from+999);
+  if(error)return {};
+  rows.push(...data);
+  if(data.length<1000)break;
+ }
+ return numberPackSessions(rows.map(r=>({...r,starts_at:r.pt_sessions?.starts_at})));
+}
+// Etiquetas de uma sessão: uma só se o pack for o mesmo (duo partilhado); com packs diferentes, uma por aluno.
+export function sessionPackLabels(members,packs,numbers){
+ const found=new Map();
+ for(const m of members||[]){
+  const number=numbers?.[m.pack_id+':'+m.session_id],pack=(packs||[]).find(p=>p.id===m.pack_id);
+  if(!number||!pack||!(m.deduct||m.status==='booked'))continue;
+  if(!found.has(pack.id))found.set(pack.id,{student_id:m.student_id,text:number>pack.total?'pack esgotado':number+' de '+pack.total});
+ }
+ return [...found.values()];
+}

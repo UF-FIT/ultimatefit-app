@@ -1,11 +1,13 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import PageLoader,{useReady} from './PageLoader';
 import {createPortal} from 'react-dom';
-import {Check,Mail,MoreHorizontal,Search,X} from 'lucide-react';
+import {Check,Mail,MoreHorizontal,Plus,Search,X} from 'lucide-react';
 import {useApp} from '../contexts/AppContext';
 import {cents,fetchPayments,fetchPaymentDuos,fetchCompletedPackSessions,money,paymentKinds,paymentMethods,paymentRpc,paymentState,stateLabels,today,ensureMonthlyPayments} from '../lib/payments';
 import '../styles/payments.css';
 import '../styles/payments-c.css';
+import {agendaRpc,monday} from '../lib/agenda';
+import {PackForm,PackPartnerForm,PacksManager,packGroups} from './Packs';
 import InvoiceDialog from './InvoiceDialog';
 import {invoiceEnabledStudents,loadInvoices} from '../lib/invoices';
 
@@ -362,12 +364,14 @@ function StudentPayments({payments}){
  </div>;
 }
 
+// Os packs vêm da agenda (é lá que as presenças os gastam). Se falhar, os pagamentos abrem na mesma.
+const fetchPacks=()=>agendaRpc('pt_snapshot',{p_week:monday(today())}).then(result=>({packs:result?.packs||[],packsError:''}),err=>({packs:[],packsError:err.message||'Tenta novamente.'}));
 export default function PaymentsModule(){
  const {data,currentUser}=useApp();
- const [access,setAccess]=useState(null),[records,setRecords]=useState({payments:[],billing:[],duos:[],settlements:[]}),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const [access,setAccess]=useState(null),[records,setRecords]=useState({payments:[],billing:[],duos:[],settlements:[],packs:[],packsError:''}),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const ready=useReady(loading);
  const [month,setMonth]=useState(today().slice(0,7)),[filter,setFilter]=useState('all'),[search,setSearch]=useState(''),[dialog,setDialog]=useState(null),[busy,setBusy]=useState(false);
- const [tab,setTab]=useState('open'),[menuOpen,setMenuOpen]=useState(false),[searchOpen,setSearchOpen]=useState(false);
+ const [tab,setTab]=useState(()=>new URLSearchParams(window.location.search).get('ver')==='packs'?'packs':'open'),[menuOpen,setMenuOpen]=useState(false),[searchOpen,setSearchOpen]=useState(false);
  const manager=access==='manage';
  const [invoiceEnabled,setInvoiceEnabled]=useState(new Set()),[invoices,setInvoices]=useState(new Map()),[invoiceRevision,setInvoiceRevision]=useState(0);
  const students=useMemo(()=>data.students.filter(s=>manager?s.trainerIds?.includes(currentUser.id)&&!s.deletedAt:s.userId===currentUser.id).sort((a,b)=>a.name.localeCompare(b.name,'pt-PT')),[data.students,currentUser.id,manager]);
@@ -376,8 +380,8 @@ export default function PaymentsModule(){
   try{
    const mode=await paymentRpc('payment_access');
    const payments=mode==='none'?{payments:[],billing:[]}:await fetchPayments();
-   const duoData=mode==='manage'?await fetchPaymentDuos():{duos:[],settlements:[]};
-   setAccess(mode);setRecords({...payments,...duoData});
+   const [duoData,packData]=mode==='manage'?await Promise.all([fetchPaymentDuos(),fetchPacks()]):[{duos:[],settlements:[]},{packs:[],packsError:''}];
+   setAccess(mode);setRecords({...payments,...duoData,...packData});
   }catch(err){setError('Não foi possível carregar os pagamentos. '+err.message);}finally{setLoading(false);}
  }
  useEffect(()=>{
@@ -386,8 +390,8 @@ export default function PaymentsModule(){
    const created=mode==='manage'?await ensureMonthlyPayments(currentUser.id):0;
    if(active&&created)setNotice(created===1?'1 mensalidade deste mês foi criada automaticamente.':created+' mensalidades deste mês foram criadas automaticamente.');
    const payments=mode==='none'?{payments:[],billing:[]}:await fetchPayments();
-   const duoData=mode==='manage'?await fetchPaymentDuos():{duos:[],settlements:[]};
-   if(active){setAccess(mode);setRecords({...payments,...duoData});}
+   const [duoData,packData]=mode==='manage'?await Promise.all([fetchPaymentDuos(),fetchPacks()]):[{duos:[],settlements:[]},{packs:[],packsError:''}];
+   if(active){setAccess(mode);setRecords({...payments,...duoData,...packData});}
   }).catch(err=>{if(active)setError('Não foi possível carregar os pagamentos. '+err.message);}).finally(()=>{if(active)setLoading(false);});
   return()=>{active=false;};
  },[currentUser.id]);
@@ -408,6 +412,8 @@ export default function PaymentsModule(){
  if(!ready) return <PageLoader/>;
  const dialogs=<>
   {dialog?.type==='payment'&&<PaymentForm row={dialog.row} markPaid={!!dialog.markPaid} students={students} month={month} onClose={()=>setDialog(null)} onSaved={saved}/>}
+  {dialog?.type==='pack'&&<PackForm students={students} packs={records.packs} payments={records.payments} template={dialog.template} onClose={()=>setDialog(null)} onSaved={saved}/>}
+  {dialog?.type==='pack-partner'&&<PackPartnerForm pack={dialog.pack} students={students} onClose={()=>setDialog(null)} onSaved={saved}/>}
   {dialog?.type==='billing'&&<BillingForm students={students.filter(s=>s.active)} billing={records.billing} duos={records.duos||[]} onClose={()=>setDialog(null)} onSaved={saved}/>}
   {dialog?.type==='duos'&&<PaymentDuoManager duos={records.duos} students={students.filter(s=>s.active)} onClose={()=>setDialog(null)} onSaved={saved}/>}
   {dialog?.type==='joint'&&<SharedPaymentForm duo={dialog.duo} members={dialog.members} settlement={dialog.settlement} students={students} month={month} onClose={()=>setDialog(null)} onSaved={saved}/>}
@@ -420,20 +426,26 @@ export default function PaymentsModule(){
  </>;
  const countState=st=>{let n=0;for(const r of rows){const k=paymentState(r);if(st(k))n++;}return n;};
  if(manager){
-  const openRows=rows.filter(r=>r.status==='pending'),paidMonth=sum(records.payments.filter(p=>p.status==='paid'&&p.paid_on?.slice(0,7)===month)),overdueAll=sum(records.payments.filter(p=>paymentState(p)==='overdue'));
-  const menu=[['Novo pagamento',()=>setDialog({type:'payment'})],['Definir mensalidades',()=>setDialog({type:'billing'})],['Gerar mensalidades do mês',()=>setDialog({type:'generate'})],['Gerir duos de pagamento',()=>setDialog({type:'duos'})],[tab==='cancelled'?'Voltar aos pagamentos':'Ver anulados',()=>setTab(tab==='cancelled'?'open':'cancelled')]];
+  const openRows=rows.filter(r=>r.status==='pending'),paidRows=records.payments.filter(p=>p.status==='paid'&&p.paid_on?.slice(0,7)===month),paidMonth=sum(paidRows),overdueAll=sum(records.payments.filter(p=>paymentState(p)==='overdue'));
+  const groups=packGroups(records.packs,students,records.payments);
+  const euros=value=>money(value).replace(',00','');
+  const paidPacks=sum(paidRows.filter(p=>p.kind==='package')),paidMonthly=sum(paidRows.filter(p=>p.kind==='monthly')),paidOther=paidMonth-paidPacks-paidMonthly;
+  const menu=[['Novo pagamento',()=>setDialog({type:'payment'})],['Novo pack',()=>setDialog({type:'pack'})],['Definir mensalidades',()=>setDialog({type:'billing'})],['Gerar mensalidades do mês',()=>setDialog({type:'generate'})],['Gerir duos de pagamento',()=>setDialog({type:'duos'})],[tab==='cancelled'?'Voltar aos pagamentos':'Ver anulados',()=>setTab(tab==='cancelled'?'open':'cancelled')]];
   return <section className="ufPayments ufPayC">
-   <div className="ufPayHead"><h1>Pagamentos</h1><div className="ufPayHeadBtns"><button type="button" className="ufPayRound" aria-label="Pesquisar aluno" aria-expanded={searchOpen} onClick={()=>setSearchOpen(v=>!v)}><Search size={18}/></button><button type="button" className="ufPayRound" aria-label="Mais opções" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}><MoreHorizontal size={20}/></button>
+   <div className="ufPayHead"><h1>Pagamentos</h1><div className="ufPayHeadBtns"><button type="button" className="ufPayRound" aria-label="Pesquisar aluno" aria-expanded={searchOpen} onClick={()=>setSearchOpen(v=>!v)}><Search size={18}/></button><button type="button" className="ufPayRound" aria-label="Mais opções" aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)}><MoreHorizontal size={20}/></button>{tab==='packs'&&<button type="button" className="ufPayRound add" aria-label="Novo pack" title="Novo pack" onClick={()=>setDialog({type:'pack'})}><Plus size={22}/></button>}
     {menuOpen&&<><div className="ufPayMenuBackdrop" onClick={()=>setMenuOpen(false)}/><div className="ufPayMenu" role="menu">{menu.map(([label,fn])=><button key={label} type="button" role="menuitem" onClick={()=>{setMenuOpen(false);fn();}}>{label}</button>)}</div></>}</div></div>
    {error&&<div role="alert" className="ufPaymentError">{error}<button onClick={reload}>Tentar novamente</button></div>}
    {notice&&<p className="ufPaymentNotice" role="status">{notice}</p>}
-   {tab!=='cancelled'?<div className="ufPaySeg" role="tablist"><button type="button" role="tab" aria-selected={tab==='open'} className={tab==='open'?'on':''} onClick={()=>setTab('open')}>Por receber · {countState(k=>k==='pending'||k==='overdue')}</button><button type="button" role="tab" aria-selected={tab==='paid'} className={tab==='paid'?'on':''} onClick={()=>setTab('paid')}>Pagos · {countState(k=>k==='paid')}</button></div>
+   {tab!=='cancelled'?<div className="ufPaySeg" role="tablist"><button type="button" role="tab" aria-selected={tab==='open'} className={tab==='open'?'on':''} onClick={()=>setTab('open')}>Por receber · {countState(k=>k==='pending'||k==='overdue')}</button><button type="button" role="tab" aria-selected={tab==='paid'} className={tab==='paid'?'on':''} onClick={()=>setTab('paid')}>Pagos · {countState(k=>k==='paid')}</button><button type="button" role="tab" aria-selected={tab==='packs'} className={tab==='packs'?'on':''} onClick={()=>setTab('packs')}>Packs · {groups.activeCount}</button></div>
     :<div className="ufPaySeg"><button type="button" className="on">Anulados · {countState(k=>k==='cancelled')}</button></div>}
    {searchOpen&&<div className="ufPaySearch"><Search size={16}/><input autoFocus type="search" placeholder="Pesquisar aluno" aria-label="Pesquisar aluno" value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button type="button" aria-label="Limpar" onClick={()=>setSearch('')}><X size={16}/></button>}</div>}
    <div className="ufPayMonthRow"><div className="ufPayMonth"><button type="button" aria-label="Mês anterior" onClick={()=>moveMonth(-1)}>‹</button><span>{monthLabel(month).replace(' de ',' ')}</span><button type="button" aria-label="Mês seguinte" onClick={()=>moveMonth(1)}>›</button></div>
     <span className="ufPayTotal">{tab==='paid'?money(paidMonth).replace(',00','')+' recebido':tab==='open'?money(sum(openRows)).replace(',00','')+' por receber':''}</span></div>
+   {tab==='paid'&&paidMonth>0&&<p className="ufPaySplit"><span>Mensalidades <b>{euros(paidMonthly)}</b></span><span>Packs <b>{euros(paidPacks)}</b></span>{paidOther>0&&<span>Outros <b>{euros(paidOther)}</b></span>}</p>}
    {tab==='open'&&overdueAll>0&&<p className="ufPayOverdue">{money(overdueAll).replace(',00','')} em atraso no total (todos os meses)</p>}
-   <PaymentList compact rows={rows} duos={records.duos} settlements={records.settlements} students={students} manager={manager} filter={tab} search={search} month={month} onEdit={(row,opts={})=>setDialog({type:'payment',row,markPaid:!!opts.markPaid})} onJoint={item=>setDialog({type:'joint',duo:item.duo,members:item.members,settlement:item.settlement})} onRequest={item=>setDialog({type:'request',item})} invoiceEnabled={invoiceEnabled} invoices={invoices} onInvoice={row=>setDialog({type:'invoice',row})}/>
+   {tab==='packs'?(records.packsError?<div role="alert" className="ufPaymentError">Não foi possível carregar os packs. {records.packsError}<button type="button" onClick={reload}>Tentar novamente</button></div>
+    :<PacksManager groups={groups} search={search} received={paidPacks} receivedLabel={'Recebido em '+monthLabel(month).split(' ')[0]} setDialog={setDialog}/>)
+   :<PaymentList compact rows={rows} duos={records.duos} settlements={records.settlements} students={students} manager={manager} filter={tab} search={search} month={month} onEdit={(row,opts={})=>setDialog({type:'payment',row,markPaid:!!opts.markPaid})} onJoint={item=>setDialog({type:'joint',duo:item.duo,members:item.members,settlement:item.settlement})} onRequest={item=>setDialog({type:'request',item})} invoiceEnabled={invoiceEnabled} invoices={invoices} onInvoice={row=>setDialog({type:'invoice',row})}/>}
    {tab==='open'&&<p className="ufPayHint">✉ pedir pagamento por WhatsApp · ✓ registar pago</p>}
    <div className="ufPaymentHistory"><h2>Recebimentos · últimos 6 meses</h2><div>{history.map(h=><figure key={h.key}><span>{money(h.value)}</span><i style={{height:Math.max(2,h.value/max*80)+'px'}}/><figcaption>{h.label}</figcaption></figure>)}</div></div>
    {dialogs}

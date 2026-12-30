@@ -1,7 +1,7 @@
 import {supabase} from './supabase';
 import {filterRowsForViewAs,viewAsAccess} from './viewAs';
 
-export const paymentKinds={monthly:'Mensalidade',package:'Pacote de sessões',session:'Sessão avulsa',assessment:'Avaliação',other:'Outro'};
+export const paymentKinds={monthly:'Mensalidade',package:'Pack',session:'Sessão avulsa',assessment:'Avaliação',other:'Outro'};
 export const paymentMethods={mbway:'MB WAY',cash:'Dinheiro',transfer:'Transferência'};
 export const money=value=>new Intl.NumberFormat('pt-PT',{style:'currency',currency:'EUR'}).format((value||0)/100);
 export const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Lisbon',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());

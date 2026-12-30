@@ -68,7 +68,7 @@ export function studentHighlights(students,assessments,model,day){
  }
  for(const pack of model.packs){
   const student=students.find(s=>s.id===pack.student_id),remaining=pack.total-pack.used;
-  if(student&&remaining>0&&remaining<=2&&!model.payments.some(p=>p.id===pack.payment_id&&p.status==='cancelled'))alerts.push({id:pack.id,kind:'pack',student,tone:'amber',title:student.name+' · '+(remaining===1?'resta 1 sessão':'restam '+remaining+' sessões'),detail:pack.title,page:'agenda'});
+  if(student&&remaining>0&&remaining<=2&&!model.payments.some(p=>p.id===pack.payment_id&&p.status==='cancelled'))alerts.push({id:pack.id,kind:'pack',student,tone:'amber',title:student.name+' · '+(remaining===1?'resta 1 sessão':'restam '+remaining+' sessões'),detail:pack.title,page:'payments',href:'/pagamentos?ver=packs'});
  }
  return {alerts,celebrations};
 }
