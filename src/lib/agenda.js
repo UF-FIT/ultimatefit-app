@@ -60,3 +60,27 @@ export function sessionPackLabels(members,packs,numbers){
  }
  return [...found.values()];
 }
+// Nomes na grelha da semana, sempre numa só linha. Devolve opções da mais completa para a mais curta.
+const nameWords=name=>String(name||'').trim().split(/\s+/).filter(Boolean);
+const firstWord=name=>nameWords(name)[0]||'Aluno';
+const lastWord=name=>{const words=nameWords(name);return words.length>1?words[words.length-1]:'';};
+const firstLast=name=>[firstWord(name),lastWord(name)].filter(Boolean).join(' ');
+// Primeiros nomes que pertencem a mais do que um aluno (ex.: Ana, Filipe).
+export function repeatedFirstNames(names){const seen=new Set(),repeated=new Set();for(const name of names||[]){const first=firstWord(name);if(seen.has(first))repeated.add(first);seen.add(first);}return repeated;}
+// Um aluno: nome completo se couber. Duo: primeiros nomes, com apelido só em quem tem o primeiro nome repetido
+// ("Ana Silva + Daniel"); no segundo é dispensado se o apelido for igual ao do primeiro ("Susana + Filipe").
+export function eventNameOptions(names,repeated=new Set()){
+ const list=names?.length?names:['Aluno'];
+ let options;
+ if(list.length===1){
+  const words=nameWords(list[0]);
+  options=[words.join(' ')||'Aluno',words.length>3?[words[0],words[1],words[words.length-1]].join(' '):'',firstLast(list[0]),repeated.has(firstWord(list[0]))?'':firstWord(list[0])];
+ }else if(list.length===2){
+  const [a,b]=list;
+  const lead=repeated.has(firstWord(a))?firstLast(a):firstWord(a);
+  const second=repeated.has(firstWord(b))&&lastWord(b)!==lastWord(a)?firstLast(b):firstWord(b);
+  options=[lead+' + '+second,lead+' + '+firstWord(b),firstWord(a)+' + '+firstWord(b)];
+ }else options=[list.map(firstWord).join(' + ')];
+ return [...new Set(options.filter(Boolean))];
+}
+export function fitName(options,width,measure){return options.find(option=>measure(option)<=width)||options[options.length-1];}

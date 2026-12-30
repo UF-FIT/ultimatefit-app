@@ -57,3 +57,19 @@ test('número da aula dentro do pack', () => {
   assert.deepEqual(labels('s5'), ['4 de 10']);
   assert.deepEqual(labels('s5', 3), ['pack esgotado']);
 });
+
+const {eventNameOptions, repeatedFirstNames, fitName} = loadPure('src/lib/agenda.js', ['eventNameOptions', 'repeatedFirstNames', 'fitName']);
+
+test('nomes na grelha: uma linha, apelido só quando distingue', () => {
+  const repeated = repeatedFirstNames(['Ana Teste Silva', 'Ana Prova Jesus', 'Filipe Demo Oliveira', 'Filipe Santos', 'Susana Santos', 'Daniel Silva']);
+  const first = names => eventNameOptions(names, repeated)[0];
+  assert.equal(first(['Ana Teste da Silva', 'Daniel Silva']), 'Ana Silva + Daniel');
+  assert.equal(first(['Ana Prova Jesus', 'Adolfo Jesus']), 'Ana Jesus + Adolfo');
+  assert.equal(first(['Mariana Um', 'Isabel Dois']), 'Mariana + Isabel');
+  assert.equal(first(['Susana Santos', 'Filipe Santos']), 'Susana + Filipe');
+  const duo = eventNameOptions(['Elisabete Dias', 'Filipe Demo Oliveira'], repeated);
+  assert.deepEqual([...duo], ['Elisabete + Filipe Oliveira', 'Elisabete + Filipe']);
+  assert.equal(fitName(duo, 20, text => text.length), 'Elisabete + Filipe');
+  assert.equal(fitName(duo, 40, text => text.length), 'Elisabete + Filipe Oliveira');
+  assert.equal(fitName(eventNameOptions(['Marta Modelo dos Santos Rocha'], repeated), 20, text => text.length), 'Marta Modelo Rocha');
+});
