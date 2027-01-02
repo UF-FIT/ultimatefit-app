@@ -2,8 +2,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2.111.0'
 
 const CONFIRMATION_URL = 'https://app.ultimatefit.pt/cancelar-subscricao.html'
 
-function redirect(state: 'cancelled' | 'already' | 'invalid' | 'error', status = 303) {
-  const location = `${CONFIRMATION_URL}?state=${encodeURIComponent(state)}`
+function redirect(state: 'confirm' | 'cancelled' | 'already' | 'invalid' | 'error', status = 303, token = '') {
+  const location = `${CONFIRMATION_URL}?state=${encodeURIComponent(state)}${token ? `&token=${encodeURIComponent(token)}` : ''}`
   return new Response(null, {
     status,
     headers: {
@@ -37,6 +37,9 @@ Deno.serve(async (req) => {
 
   if (error || !preference) return redirect('invalid', 303)
   if (!preference.enabled) return redirect('already', 303)
+
+  // Abrir o link (GET) nunca cancela: os filtros de email abrem links sozinhos. Só o botão da página (POST) cancela.
+  if (req.method === 'GET') return redirect('confirm', 303, token)
 
   const now = new Date().toISOString()
   const { error: updateError } = await admin
