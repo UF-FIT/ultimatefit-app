@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ULTIMATE FIT · Ecrã</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;cursor:none;font-family:Arial,Helvetica,sans-serif}
+#stage{position:absolute;top:50%;left:50%;width:100vw;height:100vh;transform:translate(-50%,-50%);background:#000;overflow:hidden}
+#stage.r90,#stage.r270{width:100vh;height:100vw}
+#stage.r90{transform:translate(-50%,-50%) rotate(90deg)}
+#stage.r270{transform:translate(-50%,-50%) rotate(270deg)}
+.slide{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .5s}
+.slide.show{opacity:1}
+#splash{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#splash img{width:24vmin;height:24vmin}
+#splash p{font-size:3.2vmin;color:#b4b4bb;margin:4vmin 6vmin 0;line-height:1.4}
+form{display:none;margin-top:4vmin}
+form.on{display:block}
+input,button{font-size:4vmin;padding:1.6vmin 2.4vmin;border-radius:1.6vmin;border:.3vmin solid #444;background:#111;color:#fff}
+input{width:28vmin;text-align:center}
+button{background:#facc15;border-color:#facc15;color:#000;font-weight:bold}
+input:focus,button:focus{outline:.5vmin solid #fff}
+</style>
+</head>
+<body>
+<div id="stage"><div id="splash">
+  <img src="/brand/uf-mark-512-v6.png" alt="ULTIMATE FIT">
+  <p id="msg">A ligar…</p>
+  <form id="form"><input id="code" maxlength="6" autocomplete="off" autocapitalize="none" aria-label="Código do ecrã"> <button>Ligar</button></form>
+</div></div>
+<script>
+(function () {
+  'use strict';
+  // JavaScript simples de propósito: tem de correr em boxes Android antigas.
+  var API = 'https://puxxsvyquenxlvvvirka.supabase.co';
+  var KEY = 'sb_publishable_IPTv5ddMHJk5SnXpc-iDHQ_-CqjUaAN'; // chave pública
+  var FILES = API + '/storage/v1/object/public/signage-media/';
+  var MEDIA_CACHE = 'uf-tv-media';
+  var stage = document.getElementById('stage'), splash = document.getElementById('splash');
+  var msg = document.getElementById('msg'), form = document.getElementById('form'), codeInput = document.getElementById('code');
+  var memory = {};       // path -> Blob, só quando a cache do aparelho não está disponível
+  var ready = {};        // path -> true quando já está guardado neste aparelho
+  var broken = {};       // path -> quando falhou a reprodução
+  var feed = null, index = -1, current = null, token = 0, syncing = false, timer = 0, problem = '';
+
+  function read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function write(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* sem armazenamento */ } }
+
+  var match = location.pathname.match(/^\/tv\/([a-z0-9]{6})\/?$/i);
+  var code = match ? match[1].toLowerCase() : read('uf-tv-code');
+
+  function ask(text) {
+    msg.textContent = text; form.className = 'on'; splash.style.display = ''; codeInput.focus();
+  }
+  form.onsubmit = function (e) {
+    e.preventDefault();
+    var value = codeInput.value.replace(/\s/g, '').toLowerCase();
+    if (/^[a-z0-9]{6}$/.test(value)) location.href = '/tv/' + value;
+  };
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/tv-sw.js', { scope: '/tv' }).catch(function () {});
+  if (!code) { ask('Escreve o código deste ecrã. Está na app, em Backoffice › Ecrãs.'); return; }
+  write('uf-tv-code', code);
+
+  function openCache() {
+    if (!('caches' in window)) return Promise.resolve(null);
+    return caches.open(MEDIA_CACHE).catch(function () { return null; });
+  }
+  function getBlob(item) {
+    if (memory[item.path]) return Promise.resolve(memory[item.path]);
+    return openCache().then(function (cache) {
+      if (!cache) return null;
+      return cache.match(FILES + item.path).then(function (res) { return res ? res.blob() : null; })
+        .then(function (blob) {
+          if (blob && blob.size !== Number(item.size)) return cache.delete(FILES + item.path).then(function () { return null; });
+          return blob;
+        });
+    }).catch(function () { return null; });
+  }
+  // Cada ficheiro é descarregado uma única vez e fica guardado na box.
+  function ensure(item) {
+    if (ready[item.path]) return Promise.resolve();
+    return getBlob(item).then(function (blob) {
+      if (blob) { ready[item.path] = true; return; }
+      return fetch(FILES + item.path).then(function (res) {
+        if (!res.ok) throw new Error('http ' + res.status);
+        return res.blob();
+      }).then(function (data) {
+        if (data.size !== Number(item.size)) throw new Error('incompleto');
+        return openCache().then(function (cache) {
+          if (!cache) throw new Error('sem cache');
+          return cache.put(FILES + item.path, new Response(data, { headers: { 'Content-Type': data.type } }));
+        }).catch(function () { memory[item.path] = data; })
+          .then(function () { ready[item.path] = true; });
+      });
+    });
+  }
+  function prune(items) {
+    var keep = {};
+    items.forEach(function (item) { keep[item.path] = true; });
+    Object.keys(memory).forEach(function (path) { if (!keep[path]) delete memory[path]; });
+    Object.keys(ready).forEach(function (path) { if (!keep[path]) delete ready[path]; });
+    return openCache().then(function (cache) {
+      if (!cache) return;
+      return cache.keys().then(function (keys) {
+        return Promise.all(keys.map(function (req) { if (!keep[req.url.split('/').pop()]) return cache.delete(req); }));
+      });
+    }).catch(function () {});
+  }
+
+  function apply(next) {
+    feed = next;
+    stage.className = next.rotation ? 'r' + next.rotation : '';
+    if (!current) start();
+    else if (!next.items.some(function (item) { return item.id === current.item.id || item.path === current.item.path; })) advance();
+  }
+  function sync() {
+    if (syncing) return;
+    syncing = true;
+    fetch(API + '/rest/v1/rpc/signage_feed', {
+      method: 'POST', cache: 'no-store',
+      headers: { apikey: KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_code: code, p_problem: problem || null })
+    }).then(function (res) { if (!res.ok) throw new Error('http'); return res.json(); }).then(function (next) {
+      if (!next) {
+        feed = null; stop(); write('uf-tv-feed:' + code, '');
+        ask('Este código não existe. Confirma-o na app, em Backoffice › Ecrãs.');
+        return;
+      }
+      form.className = '';
+      write('uf-tv-feed:' + code, JSON.stringify(next));
+      apply(next);
+      if (!next.items.length) msg.textContent = '';
+      var failed = '';
+      return next.items.reduce(function (chain, item) {
+        return chain.then(function () {
+          return ensure(item).then(function () { if (!current) start(); }, function () { failed = 'Não foi possível descarregar “' + item.title + '”.'; });
+        });
+      }, Promise.resolve()).then(function () {
+        var bad = next.items.filter(function (item) { return broken[item.path]; })[0];
+        problem = failed || (bad ? 'A box não conseguiu abrir “' + bad.title + '”. Exporta em MP4 (H.264).' : '');
+        return prune(next.items);
+      });
+    }).catch(function () {
+      if (!current) msg.textContent = 'Sem ligação à internet. A tentar de novo…';
+    }).then(function () { syncing = false; });
+  }
+
+  function playable() {
+    if (!feed) return [];
+    var now = Date.now();
+    return feed.items.filter(function (item) { return ready[item.path] && !(broken[item.path] && now - broken[item.path] < 600000); });
+  }
+  function drop(slide) {
+    if (!slide) return;
+    var el = slide.el;
+    el.className = 'slide'; el.onended = el.onerror = el.onplaying = el.onload = null;
+    if (slide.item.kind === 'video') el.pause();
+    setTimeout(function () {
+      if (slide.item.kind === 'video') { el.removeAttribute('src'); el.load(); }
+      if (el.parentNode) el.parentNode.removeChild(el);
+      URL.revokeObjectURL(slide.url);
+    }, 550);
+  }
+  function stop() { token++; clearTimeout(timer); drop(current); current = null; splash.style.display = ''; }
+  function start() { if (!current) advance(); }
+
+  function advance() {
+    clearTimeout(timer);
+    var list = playable();
+    if (!list.length) {
+      stop();
+      if (feed && feed.items.length) { msg.textContent = 'A preparar os conteúdos…'; timer = setTimeout(advance, 5000); }
+      return;
+    }
+    // continua a seguir ao que estava a passar, mesmo que a lista tenha mudado
+    var at = -1;
+    if (current) list.forEach(function (item, i) { if (item.id === current.item.id) at = i; });
+    index = at >= 0 ? (at + 1) % list.length : (current ? Math.max(index, 0) % list.length : 0);
+    var item = list[index];
+    if (current && current.item.path === item.path) { current.item = item; replay(current); return; }
+    show(item);
+  }
+  function replay(slide) {
+    if (slide.item.kind === 'image') { timer = setTimeout(advance, slide.item.seconds * 1000); return; }
+    slide.el.currentTime = 0;
+    var p = slide.el.play(); if (p && p.catch) p.catch(function () { fail(slide.item); });
+  }
+  function fail(item) { broken[item.path] = Date.now(); advance(); }
+
+  function show(item) {
+    var mine = ++token;
+    getBlob(item).then(function (blob) {
+      if (mine !== token) return;
+      if (!blob) { delete ready[item.path]; timer = setTimeout(advance, 1000); return; }
+      var url = URL.createObjectURL(blob);
+      var el = document.createElement(item.kind === 'video' ? 'video' : 'img');
+      var slide = { el: el, item: item, url: url };
+      var shown = false;
+      function reveal() {
+        if (shown || mine !== token) return;
+        shown = true; delete broken[item.path];
+        var old = current; current = slide;
+        splash.style.display = 'none';
+        el.className = 'slide show';
+        drop(old);
+        clearTimeout(timer);
+        if (item.kind === 'image') timer = setTimeout(advance, item.seconds * 1000);
+        else watch(slide);
+      }
+      function bad() {
+        if (mine !== token) return;
+        clearTimeout(timer);
+        if (!shown) { token++; drop(slide); }
+        fail(item);
+      }
+      el.className = 'slide';
+      el.onerror = bad;
+      if (item.kind === 'video') {
+        el.muted = true; el.defaultMuted = true; el.autoplay = true;
+        el.setAttribute('muted', ''); el.setAttribute('playsinline', '');
+        el.onplaying = reveal;
+        el.onended = function () { if (current === slide) advance(); };
+      } else el.onload = reveal;
+      stage.appendChild(el);
+      el.src = url;
+      if (item.kind === 'video') { var p = el.play(); if (p && p.catch) p.catch(function (e) { if (e && e.name !== 'AbortError') bad(); }); }
+      clearTimeout(timer);
+      timer = setTimeout(function () { if (!shown) bad(); }, 20000);
+    });
+  }
+  // Se um vídeo ficar preso, passa ao seguinte.
+  function watch(slide) {
+    var last = -1, still = 0;
+    var check = setInterval(function () {
+      if (current !== slide) { clearInterval(check); return; }
+      if (slide.el.currentTime === last) still++; else still = 0;
+      last = slide.el.currentTime;
+      if (still >= 4) { clearInterval(check); fail(slide.item); }
+    }, 5000);
+  }
+
+  // Arranca logo com o que está guardado, mesmo sem internet.
+  try {
+    var saved = JSON.parse(read('uf-tv-feed:' + code) || 'null');
+    if (saved) {
+      feed = saved; stage.className = saved.rotation ? 'r' + saved.rotation : '';
+      Promise.all(saved.items.map(function (item) { return getBlob(item).then(function (blob) { if (blob) ready[item.path] = true; }); })).then(start);
+    }
+  } catch (e) { /* lista guardada inválida */ }
+  sync();
+  setInterval(sync, 60000);
+  window.addEventListener('online', sync);
+  // Recarrega a página de madrugada, para receber melhorias.
+  var opened = Date.now();
+  setInterval(function () { if (new Date().getHours() === 4 && Date.now() - opened > 7200000 && navigator.onLine) location.reload(); }, 600000);
+  // Num browser normal, um toque ou OK no comando abre em ecrã inteiro.
+  function full() { var d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) { var p = d.requestFullscreen(); if (p && p.catch) p.catch(function () {}); } }
+  document.addEventListener('click', full);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && form.className !== 'on') full(); });
+  if (navigator.wakeLock) document.addEventListener('visibilitychange', wake), wake();
+  function wake() { if (document.visibilityState === 'visible') navigator.wakeLock.request('screen').catch(function () {}); }
+})();
+</script>
+</body>
+</html>

@@ -56,7 +56,8 @@ Detalhe em `docs/HIERARQUIA_E_PERMISSOES.md`.
 - Desafios: criação, ranking, registos diários.
 - Pilates (alunos em `studio_group_members`, mensalidades em `studio_group_charges`), Nutrição. "Marcar pago" marca só como pago (sem método nem quem recebeu).
 - Gestão (finanças): separadores Mês / Movimentos / Relatórios.
-- Backoffice em mosaicos: Manutenção, Professores (lista compacta), Comunicações (campanhas de email).
+- Backoffice em mosaicos: Manutenção, Professores (lista compacta), Comunicações (campanhas de email), Ecrãs.
+- **Ecrãs (televisões do estúdio)**: Backoffice › Ecrãs (só admins) cria um ecrã por televisão, carrega vídeos/imagens (máx. 50 MB por ficheiro), define ordem, segundos por imagem e posição (horizontal/vertical). Cada box Android abre `app.ultimatefit.pt/tv/<código>` no Fully Kiosk Browser. Página da televisão: `public/tv.html` (JavaScript simples, sem React, para boxes antigas) + `public/tv-sw.js` (arranque sem internet). Pergunta a lista a cada 60 s pela RPC pública `signage_feed(código)`; cada ficheiro é descarregado uma só vez e guardado na box (plano gratuito: 5 GB de tráfego/mês). Tabelas `signage_*`, bucket público `signage-media`, migração `20261228160000_studio_screens.sql`.
 
 **Aluno**
 - Barra de baixo: até 5 secções ficam todas visíveis; mais de 5 → 4 + "Menu" ao centro com as restantes. Avaliações saem da barra se a preferência for "não pretende"/"não aplicável".

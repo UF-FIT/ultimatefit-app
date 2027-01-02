@@ -1,0 +1,45 @@
+/* Backoffice › Ecrãs (televisões do estúdio) */
+.ufTv{display:grid;gap:12px;max-width:720px}
+.ufTv h3{font-size:13px;font-weight:800;margin:10px 0 -4px;color:#fff}
+html body .ufTv button{appearance:none;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;color:#fff;background:#18181b;border:1px solid #2a2a2e;min-height:44px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-transform:none;letter-spacing:0}
+html body .ufTv button:disabled{opacity:.4;cursor:default}
+html body .ufTv .ufTvYellow{background:#facc15;border-color:#facc15;color:#000}
+html body .ufTv .full{width:100%}
+html body .ufTv .ufTvDanger{background:#dc2626;border-color:#dc2626;width:100%}
+html body .ufTv .ufTvIcon{width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border-radius:50%!important;color:#e4e4e7}
+html body .ufTv .ufTvIcon.y{background:#facc15;border-color:#facc15;color:#000}
+.ufTvScreens{display:grid;gap:10px}
+html body .ufTvScreens>button{justify-content:flex-start;text-align:left;gap:14px;padding:12px 14px;background:#111113;border-color:rgba(255,255,255,.08);border-radius:20px!important}
+.ufTvScreens>button>svg{color:#55555c;flex:none}
+.ufTvThumb{flex:none;width:72px;height:44px;border-radius:8px;overflow:hidden;background:#1b1b1d;color:#8b8b93;display:grid;place-items:center}
+.ufTvThumb.tall{width:44px;height:72px;margin:0 14px}
+.ufTvThumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ufTvText{flex:1;min-width:0;display:grid;gap:3px}
+.ufTvText b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ufTvText small{font-size:12px;font-weight:500;color:#9b9ba3}
+.ufTvStatus{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#b4b4bb}
+.ufTvStatus i{width:8px;height:8px;border-radius:50%;background:#55555c;flex:none}
+.ufTvStatus i.on{background:#4ade80}.ufTvStatus i.warn{background:#facc15}
+.ufTvAdd{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ufTvList{list-style:none;margin:0;padding:2px 14px;background:#111113;border:1px solid rgba(255,255,255,.08);border-radius:20px}
+.ufTvList li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #1d1d20}
+.ufTvList li:first-child{border-top:0}
+.ufTvList .ufTvThumb{width:52px;height:52px}
+.ufTvMove{display:flex;gap:4px;flex:none}
+.ufTvSecs{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#d4d4d8}
+.ufTvSecs span{min-width:34px;text-align:center}
+html body .ufTv .ufTvSecs button{width:30px;min-width:30px;height:30px;min-height:30px;padding:0;border-radius:50%!important}
+.ufTvSeg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+html body .ufTv .ufTvSeg button{padding:0 6px;font-size:12.5px;color:#b4b4bb}
+html body .ufTv .ufTvSeg button.on{border-color:#facc15;color:#facc15}
+html body .ufTv .ufTvLink{justify-content:space-between;width:100%;font-weight:500;min-height:48px}
+.ufTvLink b{color:#facc15;letter-spacing:.04em}
+.ufTvEmpty{margin:0;padding:26px 18px;text-align:center;color:#9b9ba3;font-size:13.5px;border:1px dashed #2a2a2e;border-radius:20px}
+.ufTvWarn{padding:11px 14px;border-radius:14px;border:1px solid rgba(250,204,21,.4);background:rgba(250,204,21,.08);color:#fde68a;font-size:13px}
+.ufTvOverlay{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:16px}
+.ufTvSheet{width:min(460px,100%);max-height:85dvh;overflow:auto;background:#121212;border:1px solid #242427;border-radius:20px;padding:16px;display:grid;gap:12px}
+.ufTvSheetHead{display:flex;align-items:center;justify-content:space-between}
+.ufTvSheetHead h2{margin:0;font-size:17px}
+.ufTvSheet p{margin:0;color:#b4b4bb;font-size:13.5px;line-height:1.5}
+.ufTvSheet form{display:grid;gap:12px}
+.ufTvSheet input{width:100%;box-sizing:border-box;height:48px;padding:0 14px;border-radius:14px;border:1px solid #2a2a2e;background:#0b0b0c;color:#fff;font:inherit;font-size:16px}

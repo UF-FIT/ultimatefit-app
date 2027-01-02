@@ -34,6 +34,7 @@ import LazyLineChart from './components/charts/LazyLineChart';
 const PaymentsModule=lazy(()=>import('./components/PaymentsModule'));
 const AgendaModule=lazy(()=>import('./components/AgendaModule'));
 const StudioManagement=lazy(()=>import('./components/StudioManagement'));
+const ScreensModule=lazy(()=>import('./components/ScreensModule'));
 const EmailCommunicationsModule=lazy(()=>import('./components/EmailCommunicationsModule'));
 import {StudentHome} from './components/StudentHomeStrip';
 import TrainingActivityCalendar from './components/TrainingActivityCalendar';
@@ -141,9 +142,9 @@ function routeFromPath(pathname,role){
  if(assessmentDetailMatch) return {page:'assessments',context:{studentId:decodeURIComponent(assessmentDetailMatch[1]),assessmentId:decodeURIComponent(assessmentDetailMatch[2])}};
  const assessmentStudentMatch=rawPath.match(/^\/avaliacoes\/aluno\/([^/?#]+)/i);
  if(assessmentStudentMatch) return {page:'assessments',context:{studentId:decodeURIComponent(assessmentStudentMatch[1])}};
- const backofficeMatch=rawPath.match(/^\/backoffice\/(definicoes|professores|comunicacoes|manutencao)/i);
+ const backofficeMatch=rawPath.match(/^\/backoffice\/(definicoes|professores|comunicacoes|manutencao|ecras)/i);
  if(backofficeMatch){
-  const tabBySlug={definicoes:'settings',professores:'trainers',comunicacoes:'emails',manutencao:'maintenance'};
+  const tabBySlug={definicoes:'settings',professores:'trainers',comunicacoes:'emails',manutencao:'maintenance',ecras:'screens'};
   return {page:'settings',context:{tab:tabBySlug[backofficeMatch[1].toLowerCase()]||'settings'}};
  }
  if(path.startsWith('/estudio')) return {page:'studio',context:{}};
@@ -169,7 +170,7 @@ function pathForPage(key,role,context={}){
  if(key==='assessments'&&context?.studentId&&context?.assessmentId) return `/avaliacoes/aluno/${encodeURIComponent(context.studentId)}/avaliacao/${encodeURIComponent(context.assessmentId)}`;
  if(key==='assessments'&&context?.studentId) return `/avaliacoes/aluno/${encodeURIComponent(context.studentId)}`;
  if(key==='settings'&&context?.tab){
-  const slugByTab={settings:'definicoes',trainers:'professores',emails:'comunicacoes',maintenance:'manutencao'};
+  const slugByTab={settings:'definicoes',trainers:'professores',emails:'comunicacoes',maintenance:'manutencao',screens:'ecras'};
   return `/backoffice/${slugByTab[context.tab]||'definicoes'}`;
  }
  const item=pagePaths[key]||pagePaths.dashboard;
@@ -392,6 +393,7 @@ function SettingsPage({context={},onNavigate}){
  const back=()=>changeSection('settings');
  if(section==='trainers') return <div className="backofficePage ufBoDetail"><DetailBar title="Professores" onBack={back}/><Trainers/></div>;
  if(section==='emails') return <div className="backofficePage ufBoDetail"><DetailBar title="Comunicações" onBack={back}/><Suspense fallback={<PageFallback/>}><EmailCommunicationsModule/></Suspense></div>;
+ if(section==='screens') return <div className="backofficePage ufBoDetail"><Suspense fallback={<PageFallback/>}><ScreensModule onBack={back}/></Suspense></div>;
  if(section==='maintenance') return <div className="backofficePage ufBoDetail"><DetailBar title="Manutenção" onBack={back}/>
   <Card className="pad maintenanceSettings"><div className="maintenanceSettingsHead"><div><h2>Modo manutenção</h2><p>Alunos e professores veem um ecrã de manutenção. A administração mantém acesso.</p></div><button disabled={runtimeLoading} className={runtime.maintenanceMode?'toggle on':'toggle'} aria-pressed={!!runtime.maintenanceMode} onClick={()=>setRuntime(v=>({...v,maintenanceMode:!v.maintenanceMode}))}><span/></button></div><label>Mensagem apresentada na app<textarea rows="3" value={runtime.maintenanceMessage||''} onChange={e=>setRuntime(v=>({...v,maintenanceMessage:e.target.value}))} placeholder="Ex.: Estamos a atualizar a ULTIMATE FIT APP. Voltamos às 22h."/></label>{runtimeError&&<div className="errorBanner">{runtimeError}</div>}{runtimeMessage&&<div className="successBanner"><CheckCircle2 size={17}/>{runtimeMessage}</div>}<button className="primary" disabled={runtimeLoading||runtimeSaving} onClick={persistRuntime}>{runtimeSaving?'A guardar…':'Guardar'}</button></Card>
  </div>;
